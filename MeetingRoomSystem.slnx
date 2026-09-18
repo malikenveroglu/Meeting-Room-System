@@ -1,0 +1,22 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/Modules/" />
+  <Folder Name="/src/Modules/Identity/">
+    <Project Path="src/Modules/Identity/MeetingRoomSystem.Modules.Identity/MeetingRoomSystem.Modules.Identity.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Rooms/">
+    <Project Path="src/Modules/Rooms/MeetingRoomSystem.Modules.Rooms/MeetingRoomSystem.Modules.Rooms.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Booking/">
+    <Project Path="src/Modules/Booking/MeetingRoomSystem.Modules.Booking/MeetingRoomSystem.Modules.Booking.csproj" />
+  </Folder>
+  <Folder Name="/src/Shared/">
+    <Project Path="src/Shared/MeetingRoomSystem.Shared/MeetingRoomSystem.Shared.csproj" Id="3ba48e0f-2ca0-477c-9fc3-1c104ee56a91" />
+  </Folder>
+  <Project Path="MeetingRoomSystem.Api/MeetingRoomSystem.Api.csproj">
+    <BuildDependency Project="src/Modules/Booking/MeetingRoomSystem.Modules.Booking/MeetingRoomSystem.Modules.Booking.csproj" />
+    <BuildDependency Project="src/Modules/Identity/MeetingRoomSystem.Modules.Identity/MeetingRoomSystem.Modules.Identity.csproj" />
+    <BuildDependency Project="src/Modules/Rooms/MeetingRoomSystem.Modules.Rooms/MeetingRoomSystem.Modules.Rooms.csproj" />
+  </Project>
+  <Project Path="MeetingRoomSystem.Web/MeetingRoomSystem.Web.csproj" />
+</Solution>
