@@ -1,18 +1,33 @@
-using MeetingRoomSystem.Modules.Identity;
 using MeetingRoomSystem.Api.Middleware;
+using MeetingRoomSystem.Modules.Identity;
+using MeetingRoomSystem.Modules.Rooms;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-builder.Services.AddControllers();
+
+//builder.Services.AddControllers();
+//builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        // Enum-lar JSON-da rəqəm (0,1,2) yox, ad ("Name","Capacity"...) kimi gedib-gəlsin —
+        // həm oxunaqlı olur, həm də Swagger UI-da dropdown kimi göstərilməsini təmin edir.
+        options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
+    });
 builder.Services.AddEndpointsApiExplorer();
+
+// Minimal API endpoint-ləri (Rooms/Booking) yuxarıdakı JsonOptions-dan yox, bu
+// HttpJsonOptions-dan istifadə edir — ona görə eyni converter-i burda da qeyd etmək lazımdır.
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
+});
 builder.Services.AddSwaggerGen(options =>
 {
-    // Swagger UI-da "Authorize" düyməsi ilə JWT token daxil etmək üçün
     options.AddSecurityDefinition("Bearer", new Microsoft.OpenApi.Models.OpenApiSecurityScheme
     {
         In = Microsoft.OpenApi.Models.ParameterLocation.Header,
-        Description = "Yalnız token-in özünü yapışdırın, \"Bearer \" yazmağa ehtiyac yoxdur",
+        Description = "Yalnız token-in özünü yapışdırın, \"Bearer \" yazmağa ehtiyac yoxdur — Swagger onu avtomatik əlavə edir",
         Name = "Authorization",
         Type = Microsoft.OpenApi.Models.SecuritySchemeType.Http,
         Scheme = "bearer",
@@ -34,13 +49,10 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 
-// Hər modul öz DbContext-ini, servislərini və (Identity üçün) auth sxemini özü qeydiyyatdan keçirir.
-// Program.cs yalnız modulları bir yerə yığır, biznes məntiqi burda yazılmır.
 builder.Services.AddIdentityModule(builder.Configuration);
-// TODO (2-ci addım): builder.Services.AddRoomsModule(builder.Configuration.GetConnectionString("DefaultConnection")!);
-// TODO (3-cü addım): builder.Services.AddBookingModule(builder.Configuration.GetConnectionString("DefaultConnection")!);
+builder.Services.AddRoomsModule(builder.Configuration.GetConnectionString("DefaultConnection")!);
 
-// CORS — MVC (Web) layihəsi fərqli portdan HttpClient ilə bura müraciət edəcək
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowWebClient", policy =>
@@ -53,11 +65,10 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// Rollar (Employee/Admin) DB-də yoxdursa, tətbiq başlayanda bir dəfə yaradılır
 await app.Services.SeedIdentityRolesAsync();
+
 await app.Services.SeedDefaultAdminAsync();
 
-// Configure the HTTP request pipeline.
 app.UseGlobalExceptionHandling();
 
 if (app.Environment.IsDevelopment())
@@ -69,11 +80,11 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseCors("AllowWebClient");
 
-app.UseAuthentication(); // Identity modulu qeydiyyatdan keçirib, sırası vacibdir: Authentication -> Authorization
+app.UseAuthentication(); 
 app.UseAuthorization();
 
 app.MapControllers();
 
-// TODO (2-ci/3-cü addım): app.MapRoomEndpoints(); app.MapBookingEndpoints();
+app.MapRoomsModule();
 
 app.Run();
