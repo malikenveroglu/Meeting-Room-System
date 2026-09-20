@@ -7,6 +7,8 @@ using MeetingRoomSystem.Modules.Rooms.Features.Floors.Commands.UpdateFloor;
 using MeetingRoomSystem.Modules.Rooms.Features.Floors.Commands.DeleteFloor;
 using MeetingRoomSystem.Modules.Rooms.Features.Floors.Queries.GetAllFloors;
 using MeetingRoomSystem.Modules.Rooms.Features.Floors.Queries.GetFloorById;
+using MeetingRoomSystem.Modules.Rooms.Features.Floors.Queries.GetArchivedFloors;
+using MeetingRoomSystem.Modules.Rooms.Features.Floors.Commands.HardDeleteFloor;
 
 namespace MeetingRoomSystem.Modules.Rooms.Endpoints
 {
@@ -33,6 +35,8 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
             group.MapPost("/", CreateFloor).RequireAuthorization(p => p.RequireRole("Admin"));
             group.MapPut("/{id}", UpdateFloor).RequireAuthorization(p => p.RequireRole("Admin"));
             group.MapDelete("/{id}", DeleteFloor).RequireAuthorization(p => p.RequireRole("Admin"));
+            group.MapGet("/archived", GetArchivedFloors).RequireAuthorization(p => p.RequireRole("Admin"));
+            group.MapDelete("/{id}/hard", HardDeleteFloor).RequireAuthorization(p => p.RequireRole("Admin"));
         }
 
         private static async Task<IResult> GetAllFloors(IMediator mediator, string? search)
@@ -63,6 +67,17 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
         private static async Task<IResult> GetFloorById(long id, IMediator mediator)
         {
             var result = await mediator.Send(new GetFloorByIdQuery(id));
+            return Results.Ok(result);
+        }
+        private static async Task<IResult> GetArchivedFloors(IMediator mediator)
+        {
+            var result = await mediator.Send(new GetArchivedFloorsQuery());
+            return Results.Ok(result);
+        }
+
+        private static async Task<IResult> HardDeleteFloor(long id, IMediator mediator)
+        {
+            var result = await mediator.Send(new HardDeleteFloorCommand(id));
             return Results.Ok(result);
         }
     }

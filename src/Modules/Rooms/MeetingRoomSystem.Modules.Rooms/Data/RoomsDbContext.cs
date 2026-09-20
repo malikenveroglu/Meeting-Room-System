@@ -13,6 +13,9 @@ namespace MeetingRoomSystem.Modules.Rooms.Data
         public DbSet<Floor> Floors { get; set; } = null!;
         public DbSet<Equipment> Equipment { get; set; } = null!;
         public DbSet<RoomEquipment> RoomEquipments { get; set; } = null!;
+        public DbSet<DeletedRoomLog> DeletedRoomLogs { get; set; } = null!;
+        public DbSet<DeletedFloorLog> DeletedFloorLogs { get; set; } = null!;
+        public DbSet<DeletedEquipmentLog> DeletedEquipmentLogs { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder builder)
         {

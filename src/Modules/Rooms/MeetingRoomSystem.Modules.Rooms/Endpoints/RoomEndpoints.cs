@@ -8,6 +8,8 @@ using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.UpdateRoom;
 using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.DeleteRoom;
 using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetAllRooms;
 using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetRoomById;
+using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetArchivedRooms;
+using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.HardDeleteRoom;
 
 namespace MeetingRoomSystem.Modules.Rooms.Endpoints
 {
@@ -17,7 +19,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
         {
             var group = app.MapGroup("/api/rooms").WithTags("Rooms");
 
-            // F1: otaq kataloqu — axtarış + filtr + sıralama, hamısı birlikdə kombinə oluna bilər.
+            
             group.MapGet("/", GetAllRooms)
             .RequireAuthorization()
             .WithOpenApi(operation =>
@@ -25,8 +27,8 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
                 operation.Parameters[0].Description = "Səhifə nömrəsi, 1-dən başlayır (default: 1)";
                 operation.Parameters[1].Description = "Bir səhifədə neçə otaq göstərilsin (default: 10, maksimum: 100)";
                 operation.Parameters[2].Description = "Otaq adında axtarış (məs. \"Konfrans\")";
-                operation.Parameters[3].Description = "Minimum tutum (bundan az tutumlu otaqlar çıxarılır)";
-                operation.Parameters[4].Description = "Maksimum tutum (bundan çox tutumlu otaqlar çıxarılır)";
+                operation.Parameters[3].Description = "Minimum tutum (bundan çox tutumlu otaqlar çıxarılır)";
+                operation.Parameters[4].Description = "Maksimum tutum (bundan az tutumlu otaqlar çıxarılır)";
                 operation.Parameters[5].Description = "Mərtəbənin ID-si (GET /api/floors-dan əldə et)";
                 operation.Parameters[6].Description = "Otaqda olmalı avadanlıqların ID-ləri (GET /api/equipment-dən əldə et) — hamısı eyni anda olmalıdır";
                 operation.Parameters[7].Description = "Sıralama meyarı: Name, Capacity və ya FloorName";
@@ -36,34 +38,36 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
 
             group.MapGet("/{id}", GetRoomById).RequireAuthorization();
 
-            // F8: yalnız Admin — otaq idarəetməsi
+           
             group.MapPost("/", CreateRoom).RequireAuthorization(p => p.RequireRole("Admin"));
             group.MapPut("/{id}", UpdateRoom).RequireAuthorization(p => p.RequireRole("Admin"));
             group.MapDelete("/{id}", DeleteRoom).RequireAuthorization(p => p.RequireRole("Admin"));
+            group.MapGet("/archived", GetArchivedRooms).RequireAuthorization(p => p.RequireRole("Admin"));
+            group.MapDelete("/{id}/hard", HardDeleteRoom).RequireAuthorization(p => p.RequireRole("Admin"));
         }
 
         private static async Task<IResult> GetAllRooms(
                 IMediator mediator,
-                string? search,
-                int? minCapacity,
-                int? maxCapacity,
-                long? floorId,
-                long[]? equipmentIds,
-                RoomSortBy sortBy = RoomSortBy.Name,
-                bool descending = false,
                 int page = 1,
-                int pageSize = 10)
+                int pageSize = 10,
+                string? search = null,
+                int? minCapacity = null,
+                int? maxCapacity = null,
+                long? floorId = null,
+                long[]? equipmentIds = null,
+                RoomSortBy sortBy = RoomSortBy.Name,
+                bool descending = false)
         {
             var query = new GetAllRoomsQuery(
-                search,
-                minCapacity,
-                maxCapacity,
-                floorId,
-                equipmentIds?.ToList(),
-                sortBy,
-                descending,
-                page,
-                pageSize);
+                Search: search,
+                MinCapacity: minCapacity,
+                MaxCapacity: maxCapacity,
+                FloorId: floorId,
+                EquipmentIds: equipmentIds?.ToList(),
+                SortBy: sortBy,
+                Descending: descending,
+                Page: page,
+                PageSize: pageSize);
 
             var result = await mediator.Send(query);
             return Results.Ok(result);
@@ -91,6 +95,18 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
         private static async Task<IResult> DeleteRoom(long id, IMediator mediator)
         {
             var result = await mediator.Send(new DeleteRoomCommand(id));
+            return Results.Ok(result);
+        }
+
+        private static async Task<IResult> GetArchivedRooms(IMediator mediator)
+        {
+            var result = await mediator.Send(new GetArchivedRoomsQuery());
+            return Results.Ok(result);
+        }
+
+        private static async Task<IResult> HardDeleteRoom(long id, IMediator mediator)
+        {
+            var result = await mediator.Send(new HardDeleteRoomCommand(id));
             return Results.Ok(result);
         }
     }

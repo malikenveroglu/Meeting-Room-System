@@ -7,6 +7,8 @@ using MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.UpdateEquipmen
 using MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.DeleteEquipment;
 using MeetingRoomSystem.Modules.Rooms.Features.Equipment.Queries.GetAllEquipment;
 using MeetingRoomSystem.Modules.Rooms.Features.Equipment.Queries.GetEquipmentById;
+using MeetingRoomSystem.Modules.Rooms.Features.Equipment.Queries.GetArchivedEquipment;
+using MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.HardDeleteEquipment;
 
 namespace MeetingRoomSystem.Modules.Rooms.Endpoints
 {
@@ -33,6 +35,8 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
             group.MapPost("/", CreateEquipment).RequireAuthorization(p => p.RequireRole("Admin"));
             group.MapPut("/{id}", UpdateEquipment).RequireAuthorization(p => p.RequireRole("Admin"));
             group.MapDelete("/{id}", DeleteEquipment).RequireAuthorization(p => p.RequireRole("Admin"));
+            group.MapGet("/archived", GetArchivedEquipment).RequireAuthorization(p => p.RequireRole("Admin"));
+            group.MapDelete("/{id}/hard", HardDeleteEquipment).RequireAuthorization(p => p.RequireRole("Admin"));
         }
 
         private static async Task<IResult> GetAllEquipment(IMediator mediator, string? search)
@@ -63,6 +67,17 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
         private static async Task<IResult> GetEquipmentById(long id, IMediator mediator)
         {
             var result = await mediator.Send(new GetEquipmentByIdQuery(id));
+            return Results.Ok(result);
+        }
+        private static async Task<IResult> GetArchivedEquipment(IMediator mediator)
+        {
+            var result = await mediator.Send(new GetArchivedEquipmentQuery());
+            return Results.Ok(result);
+        }
+
+        private static async Task<IResult> HardDeleteEquipment(long id, IMediator mediator)
+        {
+            var result = await mediator.Send(new HardDeleteEquipmentCommand(id));
             return Results.Ok(result);
         }
     }
