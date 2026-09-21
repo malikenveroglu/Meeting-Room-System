@@ -1,0 +1,22 @@
+﻿using Microsoft.EntityFrameworkCore;
+using MeetingRoomSystem.Modules.Booking.Entities;
+
+namespace MeetingRoomSystem.Modules.Booking.Data
+{
+    public class BookingsDbContext : DbContext, IBookingsDbContext
+    {
+        public BookingsDbContext(DbContextOptions<BookingsDbContext> options) : base(options)
+        {
+        }
+
+        public DbSet<Entities.Booking> Bookings { get; set; } = null!;
+
+        protected override void OnModelCreating(ModelBuilder builder)
+        {
+            base.OnModelCreating(builder);
+
+            builder.HasDefaultSchema(DbSchemas.Booking);
+            builder.ApplyConfigurationsFromAssembly(typeof(BookingsDbContext).Assembly);
+        }
+    }
+}
