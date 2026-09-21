@@ -1,0 +1,62 @@
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using MeetingRoomSystem.Modules.Rooms.Data;
+using MeetingRoomSystem.Modules.Rooms.Entities;
+using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.CreateRoom;
+using MeetingRoomSystem.Shared.Exceptions;
+
+namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.UpdateRoom
+{
+    public class UpdateRoomHandler : IRequestHandler<UpdateRoomCommand, RoomResponse>
+    {
+        private readonly IRoomsDbContext _context;
+
+        public UpdateRoomHandler(IRoomsDbContext context)
+        {
+            _context = context;
+        }
+
+        public async Task<RoomResponse> Handle(UpdateRoomCommand request, CancellationToken cancellationToken)
+        {
+            var room = _context.Rooms
+                .Include(r => r.RoomEquipments)
+                .FirstOrDefault(r => r.Id == request.Id);
+            if (room == null)
+                throw new NotFoundException("Otaq tapılmadı.");
+
+            var nameTaken = _context.Rooms.Any(r => r.Name == request.Name && r.Id != request.Id);
+            if (nameTaken)
+                throw new ConflictException($"'{request.Name}' adlı otaq artıq mövcuddur.");
+
+            var floor = _context.Floors.FirstOrDefault(f => f.Id == request.FloorId);
+            if (floor == null)
+                throw new NotFoundException("Seçilmiş mərtəbə tapılmadı.");
+
+            var distinctEquipmentIds = (request.EquipmentIds ?? new List<long>()).Distinct().ToList();
+            var equipmentCount = _context.Equipment.Count(e => distinctEquipmentIds.Contains(e.Id));
+            if (equipmentCount != distinctEquipmentIds.Count)
+                throw new NotFoundException("Seçilmiş avadanlıqlardan biri və ya bir neçəsi tapılmadı.");
+
+            room.Name = request.Name;
+            room.Capacity = request.Capacity;
+            room.FloorId = request.FloorId;
+            room.UpdatedAt = DateTime.UtcNow;
+
+            // Avadanlıq siyahısını tam yenilə: köhnələri sil, yenilərini əlavə et
+            room.RoomEquipments.Clear();
+            foreach (var eqId in distinctEquipmentIds)
+            {
+                room.RoomEquipments.Add(new RoomEquipment { RoomId = room.Id, EquipmentId = eqId });
+            }
+
+            await _context.SaveChangesAsync(cancellationToken);
+
+            var equipmentNames = await _context.Equipment
+                .Where(e => distinctEquipmentIds.Contains(e.Id))
+                .Select(e => new EquipmentItem(e.Id, e.Name))
+                .ToListAsync(cancellationToken);
+
+            return new RoomResponse(room.Id, room.Name, room.Capacity, floor.Id, floor.Name, equipmentNames);
+        }
+    }
+}
