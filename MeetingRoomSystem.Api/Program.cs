@@ -1,6 +1,7 @@
 using MeetingRoomSystem.Api.Middleware;
 using MeetingRoomSystem.Modules.Identity;
 using MeetingRoomSystem.Modules.Rooms;
+using MeetingRoomSystem.Modules.Booking;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -51,6 +52,7 @@ builder.Services.AddSwaggerGen(options =>
 
 builder.Services.AddIdentityModule(builder.Configuration);
 builder.Services.AddRoomsModule(builder.Configuration.GetConnectionString("DefaultConnection")!);
+builder.Services.AddBookingModule(builder.Configuration.GetConnectionString("DefaultConnection")!);
 
 
 builder.Services.AddCors(options =>
@@ -86,5 +88,7 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.MapRoomsModule();
+
+app.MapBookingModule();
 
 app.Run();
