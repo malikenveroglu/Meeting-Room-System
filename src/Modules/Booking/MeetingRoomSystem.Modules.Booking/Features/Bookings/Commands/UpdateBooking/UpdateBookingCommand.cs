@@ -6,7 +6,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
     public record UpdateBookingRequest(
         string Title,
         DateTime StartTime,
-        DateTime EndTime);
+        DateTime EndTime,
+        List<string>? Participants = null);
 
     public record UpdateBookingCommand(
         long Id,
@@ -14,5 +15,6 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
         DateTime StartTime,
         DateTime EndTime,
         string CurrentUserId,
-        bool IsAdmin) : IRequest<BookingResponse>;
+        bool IsAdmin,
+        List<string>? Participants = null) : IRequest<BookingResponse>;
 }

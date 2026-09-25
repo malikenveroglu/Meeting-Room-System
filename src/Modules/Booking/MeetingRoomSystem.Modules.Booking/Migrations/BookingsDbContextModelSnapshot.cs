@@ -49,6 +49,10 @@ namespace MeetingRoomSystem.Modules.Booking.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("Participants")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<long>("RoomId")
                         .HasColumnType("bigint");
 

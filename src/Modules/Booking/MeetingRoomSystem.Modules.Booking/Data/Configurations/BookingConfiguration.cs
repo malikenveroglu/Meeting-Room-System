@@ -1,4 +1,6 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using MeetingRoomSystem.Modules.Booking.Entities;
 
@@ -31,11 +33,19 @@ namespace MeetingRoomSystem.Modules.Booking.Data.Configurations
             builder.Property(b => b.EndTime).IsRequired();
             builder.Property(b => b.Status).IsRequired();
 
+            builder.Property(b => b.Participants)
+                .HasConversion(
+                    v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                    v => JsonSerializer.Deserialize<List<string>>(v, (JsonSerializerOptions?)null) ?? new List<string>())
+                .Metadata.SetValueComparer(new ValueComparer<List<string>>(
+                    (a, b) => (a ?? new()).SequenceEqual(b ?? new()),
+                    v => v.Aggregate(0, (hash, s) => HashCode.Combine(hash, s.GetHashCode())),
+                    v => v.ToList()));
+
             builder.Property(b => b.CreatedAt)
                 .IsRequired()
                 .HasDefaultValueSql("GETUTCDATE()");
 
-            
             builder.HasIndex(b => new { b.RoomId, b.StartTime, b.EndTime });
 
             builder.HasIndex(b => b.OrganiserId);

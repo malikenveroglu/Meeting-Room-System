@@ -28,9 +28,10 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetRoomCal
                 .OrderBy(b => b.StartTime)
                 .ToListAsync(cancellationToken);
 
-            return bookings.Select(b => new BookingResponse(
-                b.Id, b.RoomId, b.RoomName, b.OrganiserId, b.OrganiserName,
-                b.Title, b.StartTime, b.EndTime, b.Status)).ToList();
+                return bookings.Select(b => new BookingResponse(
+                       b.Id, b.RoomId, b.RoomName, b.OrganiserId, b.OrganiserName,
+                       b.Title, b.StartTime, b.EndTime, b.Participants, b.Status))
+                .ToList();
         }
     }
 }

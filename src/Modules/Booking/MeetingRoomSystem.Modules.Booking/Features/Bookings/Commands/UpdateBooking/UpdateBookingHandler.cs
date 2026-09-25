@@ -42,13 +42,15 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
             booking.Title = request.Title;
             booking.StartTime = request.StartTime;
             booking.EndTime = request.EndTime;
+            if (request.Participants != null)
+                booking.Participants = request.Participants;
             booking.UpdatedAt = DateTime.UtcNow;
 
             await _context.SaveChangesAsync(cancellationToken);
 
             return new BookingResponse(
                 booking.Id, booking.RoomId, booking.RoomName, booking.OrganiserId, booking.OrganiserName,
-                booking.Title, booking.StartTime, booking.EndTime, booking.Status);
+                booking.Title, booking.StartTime, booking.EndTime, booking.Participants, booking.Status);
         }
     }
 }

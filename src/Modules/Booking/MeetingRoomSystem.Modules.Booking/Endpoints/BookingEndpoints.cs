@@ -10,6 +10,7 @@ using MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CancelBooking
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetAvailableRooms;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetRoomCalendar;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetMyBookings;
+using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBookingsByDate;
 
 namespace MeetingRoomSystem.Modules.Booking.Endpoints
 {
@@ -53,6 +54,14 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
                     operation.Parameters[2].Description = "Bir səhifədə neçə bron göstərilsin (default: 10, maksimum: 100)";
                     return operation;
                 });
+
+            group.MapGet("/day", GetBookingsByDate)
+                .RequireAuthorization()
+                .WithOpenApi(operation =>
+                {
+                    operation.Parameters[0].Description = "Baxılacaq gün (saat hissəsi nəzərə alınmır, yalnız tarix)";
+                    return operation;
+                });
         }
 
         private static async Task<IResult> CreateBooking(CreateBookingRequest request, ClaimsPrincipal user, IMediator mediator)
@@ -62,7 +71,7 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
 
             var command = new CreateBookingCommand(
                 request.RoomId, request.Title, request.StartTime, request.EndTime,
-                organiserId, organiserName);
+                organiserId, organiserName, request.Participants);
 
             var result = await mediator.Send(command);
             return Results.Created($"/api/bookings/{result.Id}", result);
@@ -74,7 +83,7 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
             var isAdmin = user.IsInRole("Admin");
 
             var command = new UpdateBookingCommand(
-                id, request.Title, request.StartTime, request.EndTime, currentUserId, isAdmin);
+                id, request.Title, request.StartTime, request.EndTime, currentUserId, isAdmin, request.Participants);
 
             var result = await mediator.Send(command);
             return Results.Ok(result);
@@ -110,6 +119,12 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
         {
             var currentUserId = user.FindFirstValue(ClaimTypes.NameIdentifier)!;
             var result = await mediator.Send(new GetMyBookingsQuery(currentUserId, upcomingOnly, page, pageSize));
+            return Results.Ok(result);
+        }
+
+        private static async Task<IResult> GetBookingsByDate(IMediator mediator, DateTime date)
+        {
+            var result = await mediator.Send(new GetBookingsByDateQuery(date));
             return Results.Ok(result);
         }
     }

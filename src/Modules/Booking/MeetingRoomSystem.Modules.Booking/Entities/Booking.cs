@@ -12,6 +12,8 @@
         public DateTime StartTime { get; set; }
         public DateTime EndTime { get; set; }
 
+        public List<string> Participants { get; set; } = new();
+
         public BookingStatus Status { get; set; } = BookingStatus.Confirmed;
     }
 }

@@ -41,6 +41,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
                 Title = request.Title,
                 StartTime = request.StartTime,
                 EndTime = request.EndTime,
+                Participants = request.Participants ?? new List<string>(),
                 Status = BookingStatus.Confirmed,
             };
 
@@ -49,7 +50,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
 
             return new BookingResponse(
                 booking.Id, booking.RoomId, booking.RoomName, booking.OrganiserId, booking.OrganiserName,
-                booking.Title, booking.StartTime, booking.EndTime, booking.Status);
+                booking.Title, booking.StartTime, booking.EndTime, booking.Participants, booking.Status);
         }
     }
 }
