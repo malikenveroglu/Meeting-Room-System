@@ -54,6 +54,8 @@ builder.Services.AddIdentityModule(builder.Configuration);
 builder.Services.AddRoomsModule(builder.Configuration.GetConnectionString("DefaultConnection")!);
 builder.Services.AddBookingModule(builder.Configuration.GetConnectionString("DefaultConnection")!);
 
+// Sadə "server ayaqdadırmı?" yoxlaması
+builder.Services.AddHealthChecks();
 
 builder.Services.AddCors(options =>
 {
@@ -90,5 +92,7 @@ app.MapControllers();
 app.MapRoomsModule();
 
 app.MapBookingModule();
+
+app.MapHealthChecks("/health");
 
 app.Run();

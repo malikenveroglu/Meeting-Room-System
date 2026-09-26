@@ -18,8 +18,6 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
         {
             var group = app.MapGroup("/api/floors").WithTags("Floors");
 
-            // F1: bütün istifadəçilər mərtəbə siyahısını görə bilər (otaq seçərkən lazımdır)
-            // /api/floors?search=1
             group.MapGet("/", GetAllFloors)
             .RequireAuthorization()
             .WithOpenApi(operation =>
@@ -28,14 +26,11 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
                 return operation;
             });
 
-            // F8: redaktə formunu doldurmaq üçün tək mərtəbəni gətirir
             group.MapGet("/{id}", GetFloorById).RequireAuthorization();
-
-            // F8: yalnız Admin — mərtəbə idarəetməsi
             group.MapPost("/", CreateFloor).RequireAuthorization(p => p.RequireRole("Admin"));
+            group.MapGet("/archived", GetArchivedFloors).RequireAuthorization(p => p.RequireRole("Admin"));
             group.MapPut("/{id}", UpdateFloor).RequireAuthorization(p => p.RequireRole("Admin"));
             group.MapDelete("/{id}", DeleteFloor).RequireAuthorization(p => p.RequireRole("Admin"));
-            group.MapGet("/archived", GetArchivedFloors).RequireAuthorization(p => p.RequireRole("Admin"));
             group.MapDelete("/{id}/hard", HardDeleteFloor).RequireAuthorization(p => p.RequireRole("Admin"));
         }
 
