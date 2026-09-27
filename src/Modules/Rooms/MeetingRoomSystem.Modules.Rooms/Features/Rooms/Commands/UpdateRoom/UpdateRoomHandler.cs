@@ -37,12 +37,16 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.UpdateRoom
             if (equipmentCount != distinctEquipmentIds.Count)
                 throw new NotFoundException("Seçilmiş avadanlıqlardan biri və ya bir neçəsi tapılmadı.");
 
+            var (pricePerHour, pricePerMonth) = RoomTierRates.GetRates(request.Tier);
+
             room.Name = request.Name;
             room.Capacity = request.Capacity;
             room.FloorId = request.FloorId;
+            room.Tier = request.Tier;
+            room.PricePerHour = pricePerHour;
+            room.PricePerMonth = pricePerMonth;
             room.UpdatedAt = DateTime.UtcNow;
 
-            // Avadanlıq siyahısını tam yenilə: köhnələri sil, yenilərini əlavə et
             room.RoomEquipments.Clear();
             foreach (var eqId in distinctEquipmentIds)
             {
@@ -56,7 +60,9 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.UpdateRoom
                 .Select(e => new EquipmentItem(e.Id, e.Name))
                 .ToListAsync(cancellationToken);
 
-            return new RoomResponse(room.Id, room.Name, room.Capacity, floor.Id, floor.Name, equipmentNames);
+            return new RoomResponse(
+                room.Id, room.Name, room.Capacity, floor.Id, floor.Name, equipmentNames,
+                room.Tier, room.PricePerHour, room.PricePerMonth);
         }
     }
 }

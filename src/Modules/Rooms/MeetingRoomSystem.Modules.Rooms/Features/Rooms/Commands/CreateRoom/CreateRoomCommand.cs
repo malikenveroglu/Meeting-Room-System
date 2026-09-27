@@ -1,4 +1,5 @@
 using MediatR;
+using MeetingRoomSystem.Modules.Rooms.Entities;
 
 namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.CreateRoom
 {
@@ -6,7 +7,8 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.CreateRoom
         string Name,
         int Capacity,
         long FloorId,
-        List<long> EquipmentIds) : IRequest<RoomResponse>;
+        List<long> EquipmentIds,
+        RoomTier Tier) : IRequest<RoomResponse>;
 
     public record RoomResponse(
         long Id,
@@ -14,7 +16,10 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.CreateRoom
         int Capacity,
         long FloorId,
         string FloorName,
-        List<EquipmentItem> Equipment);
+        List<EquipmentItem> Equipment,
+        RoomTier Tier,
+        decimal PricePerHour,
+        decimal PricePerMonth);
 
     public record EquipmentItem(long Id, string Name);
 }

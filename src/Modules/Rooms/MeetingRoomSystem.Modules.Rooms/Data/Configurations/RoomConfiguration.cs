@@ -21,6 +21,17 @@ namespace MeetingRoomSystem.Modules.Rooms.Data.Configurations
             builder.Property(r => r.Capacity)
                 .IsRequired();
 
+            builder.Property(r => r.Tier)
+                .IsRequired();
+
+            builder.Property(r => r.PricePerHour)
+                .IsRequired()
+                .HasColumnType("decimal(10,2)");
+
+            builder.Property(r => r.PricePerMonth)
+                .IsRequired()
+                .HasColumnType("decimal(10,2)");
+
             builder.Property(r => r.CreatedAt)
                 .IsRequired()
                 .HasDefaultValueSql("GETUTCDATE()");

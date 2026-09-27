@@ -213,6 +213,15 @@ namespace MeetingRoomSystem.Modules.Rooms.Data.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<decimal>("PricePerHour")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<decimal>("PricePerMonth")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<int>("Tier")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
 

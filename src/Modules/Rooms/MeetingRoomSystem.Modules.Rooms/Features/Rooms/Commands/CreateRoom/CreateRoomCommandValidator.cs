@@ -18,6 +18,9 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.CreateRoom
 
             RuleForEach(x => x.EquipmentIds)
                 .GreaterThan(0);
+
+            RuleFor(x => x.Tier)
+                .IsInEnum().WithMessage("Tier Standard, Premium və ya VIP olmalıdır.");
         }
     }
 }

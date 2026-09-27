@@ -24,14 +24,12 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetAllRooms
                     .ThenInclude(re => re.Equipment)
                 .AsQueryable();
 
-            // --- SEARCH: otaq adında axtarış ---
             if (!string.IsNullOrWhiteSpace(request.Search))
             {
                 var search = request.Search.Trim();
                 query = query.Where(r => EF.Functions.Like(r.Name, $"%{search}%"));
             }
 
-            // --- FILTERING: tutum, mərtəbə, avadanlıq ---
             if (request.MinCapacity is > 0)
                 query = query.Where(r => r.Capacity >= request.MinCapacity);
 
@@ -47,15 +45,13 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetAllRooms
 
             if (equipmentIds.Count > 0)
             {
-                // Otaqda seçilmiş avadanlıqların HAMISI olmalıdır (AND məntiqi)
                 foreach (var equipmentId in equipmentIds)
                 {
-                    var id = equipmentId; // closure üçün lokal dəyişən
+                    var id = equipmentId; 
                     query = query.Where(r => r.RoomEquipments.Any(re => re.EquipmentId == id));
                 }
             }
 
-            // --- SORTING ---
             query = request.SortBy switch
             {
                 RoomSortBy.Capacity => request.Descending
@@ -69,8 +65,6 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetAllRooms
                     : query.OrderBy(r => r.Name),
             };
 
-            // --- PAGINATION ---
-            // page < 1 və ya pageSize sərhəddən kənar dəyərlər göndərilsə belə, sistemi qoruyuruq
             var page = request.Page < 1 ? 1 : request.Page;
             var pageSize = request.PageSize < 1 ? 10 : Math.Min(request.PageSize, 100);
 
@@ -87,7 +81,10 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetAllRooms
                 r.Capacity,
                 r.FloorId,
                 r.Floor.Name,
-                r.RoomEquipments.Select(re => new EquipmentItem(re.Equipment.Id, re.Equipment.Name)).ToList()
+                r.RoomEquipments.Select(re => new EquipmentItem(re.Equipment.Id, re.Equipment.Name)).ToList(),
+                r.Tier,
+                r.PricePerHour,
+                r.PricePerMonth
             )).ToList();
 
             return new PagedResult<RoomResponse>(items, page, pageSize, totalCount);

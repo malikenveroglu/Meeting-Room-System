@@ -27,13 +27,16 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetRoomById
                 throw new NotFoundException("Otaq tapılmadı.");
 
             return new RoomResponse(
-                room.Id,
-                room.Name,
-                room.Capacity,
-                room.FloorId,
-                room.Floor.Name,
-                room.RoomEquipments.Select(re => new EquipmentItem(re.Equipment.Id, re.Equipment.Name)).ToList()
-            );
+                    room.Id,
+                    room.Name,
+                    room.Capacity,
+                    room.FloorId,
+                    room.Floor.Name,
+                    room.RoomEquipments.Select(re => new EquipmentItem(re.Equipment.Id, re.Equipment.Name)).ToList(),
+                    room.Tier,
+                    room.PricePerHour,
+                    room.PricePerMonth
+                );
         }
     }
 }
