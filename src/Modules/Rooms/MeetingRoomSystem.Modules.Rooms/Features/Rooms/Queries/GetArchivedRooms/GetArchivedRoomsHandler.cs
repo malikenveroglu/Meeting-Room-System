@@ -26,13 +26,16 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetArchivedRoom
                 .ToListAsync(cancellationToken);
 
             return rooms.Select(r => new RoomResponse(
-                r.Id,
-                r.Name,
-                r.Capacity,
-                r.FloorId,
-                r.Floor.Name,
-                r.RoomEquipments.Select(re => new EquipmentItem(re.Equipment.Id, re.Equipment.Name)).ToList()
-            )).ToList();
+                    r.Id,
+                    r.Name,
+                    r.Capacity,
+                    r.FloorId,
+                    r.Floor.Name,
+                    r.RoomEquipments.Select(re => new EquipmentItem(re.Equipment.Id, re.Equipment.Name)).ToList(),
+                    r.Tier,
+                    r.PricePerHour,
+                    r.PricePerMonth
+                )).ToList();
         }
     }
 }

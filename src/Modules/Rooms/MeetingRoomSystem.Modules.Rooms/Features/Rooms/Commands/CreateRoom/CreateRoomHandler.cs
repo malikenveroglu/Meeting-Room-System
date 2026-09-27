@@ -30,11 +30,16 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.CreateRoom
             if (equipmentCount != distinctEquipmentIds.Count)
                 throw new NotFoundException("Seçilmiş avadanlıqlardan biri və ya bir neçəsi tapılmadı.");
 
+            var (pricePerHour, pricePerMonth) = RoomTierRates.GetRates(request.Tier);
+
             var room = new Room
             {
                 Name = request.Name,
                 Capacity = request.Capacity,
                 FloorId = request.FloorId,
+                Tier = request.Tier,
+                PricePerHour = pricePerHour,
+                PricePerMonth = pricePerMonth,
             };
 
             room.RoomEquipments = distinctEquipmentIds
@@ -49,7 +54,9 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.CreateRoom
                 .Select(e => new EquipmentItem(e.Id, e.Name))
                 .ToListAsync(cancellationToken);
 
-            return new RoomResponse(room.Id, room.Name, room.Capacity, floor.Id, floor.Name, equipmentNames);
+            return new RoomResponse(
+                room.Id, room.Name, room.Capacity, floor.Id, floor.Name, equipmentNames,
+                room.Tier, room.PricePerHour, room.PricePerMonth);
         }
     }
 }
