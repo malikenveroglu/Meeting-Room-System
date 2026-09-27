@@ -37,15 +37,13 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
             });
 
             group.MapGet("/{id}", GetRoomById).RequireAuthorization();
-
-           
             group.MapPost("/", CreateRoom).RequireAuthorization(p => p.RequireRole("Admin"));
+            group.MapGet("/archived", GetArchivedRooms).RequireAuthorization(p => p.RequireRole("Admin"));
             group.MapPut("/{id}", UpdateRoom).RequireAuthorization(p => p.RequireRole("Admin"));
             group.MapDelete("/{id}", DeleteRoom).RequireAuthorization(p => p.RequireRole("Admin"));
-            group.MapGet("/archived", GetArchivedRooms).RequireAuthorization(p => p.RequireRole("Admin"));
             group.MapDelete("/{id}/hard", HardDeleteRoom).RequireAuthorization(p => p.RequireRole("Admin"));
         }
-
+        
         private static async Task<IResult> GetAllRooms(
                 IMediator mediator,
                 int page = 1,

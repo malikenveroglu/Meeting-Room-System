@@ -1,0 +1,19 @@
+﻿namespace MeetingRoomSystem.Modules.Booking.Entities
+{
+    public class Booking : BaseAccountableEntity
+    {
+        public long RoomId { get; set; }
+        public string RoomName { get; set; } = string.Empty;
+
+        public string OrganiserId { get; set; } = string.Empty;
+        public string OrganiserName { get; set; } = string.Empty;
+
+        public string Title { get; set; } = string.Empty;
+        public DateTime StartTime { get; set; }
+        public DateTime EndTime { get; set; }
+
+        public List<string> Participants { get; set; } = new();
+
+        public BookingStatus Status { get; set; } = BookingStatus.Confirmed;
+    }
+}

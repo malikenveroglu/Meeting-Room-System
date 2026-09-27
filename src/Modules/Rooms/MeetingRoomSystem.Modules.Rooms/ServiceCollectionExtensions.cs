@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using MeetingRoomSystem.Modules.Rooms.Data;
+using MeetingRoomSystem.Shared.Behaviors;
 
 namespace MeetingRoomSystem.Modules.Rooms
 {
@@ -13,7 +14,6 @@ namespace MeetingRoomSystem.Modules.Rooms
             services.AddDbContext<RoomsDbContext>(options =>
                 options.UseSqlServer(connectionString, sql =>
                 {
-                    // Identity modulu ilə eyni konvensiya: hər modulun öz migration-tarixçəsi
                     sql.MigrationsHistoryTable("__EFMigrationsHistory", DbSchemas.Rooms);
                 }));
 
@@ -21,6 +21,7 @@ namespace MeetingRoomSystem.Modules.Rooms
 
             services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(ServiceCollectionExtensions).Assembly));
             services.AddValidatorsFromAssembly(typeof(ServiceCollectionExtensions).Assembly);
+            services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
 
             return services;
         }

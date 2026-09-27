@@ -1,0 +1,22 @@
+﻿using MediatR;
+
+namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBookingStats
+{
+    public record GetBookingStatsQuery() : IRequest<BookingStatsResponse>;
+
+    public record BookingStatsResponse(
+        int TotalBookings,
+        int ConfirmedCount,
+        int CancelledCount,
+        double CancellationRatePercent,
+        int TodayBookingsCount,
+        int UpcomingBookingsCount,
+        int TotalParticipants,
+        RoomStat? MostBookedRoom,
+        FloorStat? BusiestFloor,
+        OrganiserStat? TopOrganiser);
+
+    public record RoomStat(string RoomName, int BookingCount);
+    public record FloorStat(string FloorName, int BookingCount);
+    public record OrganiserStat(string OrganiserName, int BookingCount);
+}

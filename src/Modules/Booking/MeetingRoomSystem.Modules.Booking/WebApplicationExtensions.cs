@@ -1,0 +1,13 @@
+﻿using Microsoft.AspNetCore.Builder;
+using MeetingRoomSystem.Modules.Booking.Endpoints;
+
+namespace MeetingRoomSystem.Modules.Booking
+{
+    public static class WebApplicationExtensions
+    {
+        public static void MapBookingModule(this WebApplication app)
+        {
+            app.MapBookingEndpoints();
+        }
+    }
+}

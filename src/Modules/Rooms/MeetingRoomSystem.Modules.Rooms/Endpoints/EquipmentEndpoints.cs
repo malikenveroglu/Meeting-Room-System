@@ -18,8 +18,6 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
         {
             var group = app.MapGroup("/api/equipment").WithTags("Equipment");
 
-            // F1: bütün istifadəçilər avadanlıq siyahısını görə bilər (otaq filtrləmək üçün)
-            // /api/equipment?search=proyektor
             group.MapGet("/", GetAllEquipment)
                 .RequireAuthorization()
                 .WithOpenApi(operation =>
@@ -28,16 +26,14 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
                     return operation;
                 });
 
-            // F8: redaktə formunu doldurmaq üçün tək avadanlığı gətirir
             group.MapGet("/{id}", GetEquipmentById).RequireAuthorization();
-
-            // F8: yalnız Admin — avadanlıq idarəetməsi
             group.MapPost("/", CreateEquipment).RequireAuthorization(p => p.RequireRole("Admin"));
+            group.MapGet("/archived", GetArchivedEquipment).RequireAuthorization(p => p.RequireRole("Admin"));
             group.MapPut("/{id}", UpdateEquipment).RequireAuthorization(p => p.RequireRole("Admin"));
             group.MapDelete("/{id}", DeleteEquipment).RequireAuthorization(p => p.RequireRole("Admin"));
-            group.MapGet("/archived", GetArchivedEquipment).RequireAuthorization(p => p.RequireRole("Admin"));
             group.MapDelete("/{id}/hard", HardDeleteEquipment).RequireAuthorization(p => p.RequireRole("Admin"));
         }
+        
 
         private static async Task<IResult> GetAllEquipment(IMediator mediator, string? search)
         {
