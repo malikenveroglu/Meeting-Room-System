@@ -1,4 +1,6 @@
 ﻿using FluentValidation;
+using MeetingRoomSystem.Modules.Booking.Entities;
+using MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBooking;
 
 namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBooking
 {
@@ -15,6 +17,15 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
             RuleFor(x => x.EndTime)
                 .GreaterThan(x => x.StartTime)
                 .WithMessage("Bitmə vaxtı başlanğıc vaxtından sonra olmalıdır.");
+
+            RuleFor(x => x.Type)
+                .IsInEnum().WithMessage("Bron tipi Hourly və ya Monthly olmalıdır.");
+
+            RuleFor(x => x)
+                .Must(x => (x.EndTime - x.StartTime).TotalDays >= CreateBookingCommandValidator.MinMonthlyBookingDays)
+                .When(x => x.Type == BookingType.Monthly)
+                .WithMessage($"Aylıq (Monthly) tarif üçün bron müddəti minimum {CreateBookingCommandValidator.MinMonthlyBookingDays} gün olmalıdır.")
+                .WithName("Type");
 
             RuleForEach(x => x.Participants)
                 .NotEmpty().WithMessage("İştirakçı adı boş ola bilməz.")

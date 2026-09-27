@@ -1,4 +1,5 @@
 ﻿using MediatR;
+using MeetingRoomSystem.Modules.Booking.Entities;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBooking;
 
 namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBooking
@@ -7,6 +8,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
         string Title,
         DateTime StartTime,
         DateTime EndTime,
+        BookingType Type,
         List<string>? Participants = null);
 
     public record UpdateBookingCommand(
@@ -14,6 +16,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
         string Title,
         DateTime StartTime,
         DateTime EndTime,
+        BookingType Type,
         string CurrentUserId,
         bool IsAdmin,
         List<string>? Participants = null) : IRequest<BookingResponse>;

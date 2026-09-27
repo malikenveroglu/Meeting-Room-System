@@ -33,6 +33,12 @@ namespace MeetingRoomSystem.Modules.Booking.Data.Configurations
             builder.Property(b => b.EndTime).IsRequired();
             builder.Property(b => b.Status).IsRequired();
 
+            builder.Property(b => b.Type).IsRequired();
+
+            builder.Property(b => b.TotalPrice)
+                .IsRequired()
+                .HasColumnType("decimal(10,2)");
+
             builder.Property(b => b.Participants)
                 .HasConversion(
                     v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),

@@ -32,6 +32,9 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
             if (hasOverlap)
                 throw new ConflictException("Bu otaq seçilmiş vaxt aralığında artıq bron edilib.");
 
+            var totalPrice = BookingPriceCalculator.Calculate(
+                request.Type, request.StartTime, request.EndTime, room.PricePerHour, room.PricePerMonth);
+
             var booking = new Entities.Booking
             {
                 RoomId = room.Id,
@@ -43,6 +46,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
                 EndTime = request.EndTime,
                 Participants = request.Participants ?? new List<string>(),
                 Status = BookingStatus.Confirmed,
+                Type = request.Type,
+                TotalPrice = totalPrice,
             };
 
             _context.Bookings.Add(booking);
@@ -50,7 +55,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
 
             return new BookingResponse(
                 booking.Id, booking.RoomId, booking.RoomName, booking.OrganiserId, booking.OrganiserName,
-                booking.Title, booking.StartTime, booking.EndTime, booking.Participants, booking.Status);
+                booking.Title, booking.StartTime, booking.EndTime, booking.Participants, booking.Status,
+                booking.Type, booking.TotalPrice);
         }
     }
 }

@@ -8,6 +8,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
         string Title,
         DateTime StartTime,
         DateTime EndTime,
+        BookingType Type,
         List<string>? Participants = null);
 
     public record CreateBookingCommand(
@@ -15,6 +16,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
         string Title,
         DateTime StartTime,
         DateTime EndTime,
+        BookingType Type,
         string OrganiserId,
         string OrganiserName,
         List<string>? Participants = null) : IRequest<BookingResponse>;
@@ -29,5 +31,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
         DateTime StartTime,
         DateTime EndTime,
         List<string> Participants,
-        BookingStatus Status);
+        BookingStatus Status,
+        BookingType Type,
+        decimal TotalPrice);
 }
