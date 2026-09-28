@@ -14,7 +14,6 @@ using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetMyBookings;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBookingsByDate;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetAllBookings;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBookingById;
-using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBookingStats;
 using MeetingRoomSystem.Modules.Booking.Entities;
 
 namespace MeetingRoomSystem.Modules.Booking.Endpoints
@@ -87,8 +86,6 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
                     return operation;
                 });
 
-            group.MapGet("/stats", GetBookingStats)
-                .RequireAuthorization(p => p.RequireRole("Admin"));
 
             group.MapPut("/{id}", UpdateBooking).RequireAuthorization();
             group.MapDelete("/{id}", CancelBooking).RequireAuthorization();
@@ -154,12 +151,6 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
         {
             var query = new GetAllBookingsQuery(status, dateFrom, dateTo, roomId, organiserId, search, page, pageSize);
             var result = await mediator.Send(query);
-            return Results.Ok(result);
-        }
-
-        private static async Task<IResult> GetBookingStats(IMediator mediator)
-        {
-            var result = await mediator.Send(new GetBookingStatsQuery());
             return Results.Ok(result);
         }
 
