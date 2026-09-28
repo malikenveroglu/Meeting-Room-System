@@ -12,6 +12,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
         int TodayBookingsCount,
         int UpcomingBookingsCount,
         int TotalParticipants,
+        decimal TotalRevenue,
+        decimal AverageBookingPrice,
         RoomStat? MostBookedRoom,
         FloorStat? BusiestFloor,
         OrganiserStat? TopOrganiser);

@@ -11,8 +11,9 @@
         public string Title { get; set; } = string.Empty;
         public DateTime StartTime { get; set; }
         public DateTime EndTime { get; set; }
-
         public List<string> Participants { get; set; } = new();
+        public BookingType Type { get; set; } = BookingType.Hourly;
+        public decimal TotalPrice { get; set; }
 
         public BookingStatus Status { get; set; } = BookingStatus.Confirmed;
     }

@@ -29,6 +29,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
                     b.StartTime,
                     b.EndTime,
                     b.Status,
+                    b.TotalPrice,
                     ParticipantsCount = b.Participants.Count
                 })
                 .ToListAsync(cancellationToken);
@@ -44,6 +45,9 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
             var todayCount = bookings.Count(b => b.StartTime.Date == today);
             var upcomingCount = confirmed.Count(b => b.EndTime >= now);
             var totalParticipants = confirmed.Sum(b => b.ParticipantsCount);
+
+            var totalRevenue = confirmed.Sum(b => b.TotalPrice);
+            var averageBookingPrice = confirmedCount == 0 ? 0 : Math.Round(totalRevenue / confirmedCount, 2);
 
             RoomStat? mostBookedRoom = null;
             if (bookings.Count > 0)
@@ -84,6 +88,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
             return new BookingStatsResponse(
                 totalBookings, confirmedCount, cancelledCount, cancellationRate,
                 todayCount, upcomingCount, totalParticipants,
+                totalRevenue, averageBookingPrice,
                 mostBookedRoom, busiestFloor, topOrganiser);
         }
     }

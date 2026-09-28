@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using MeetingRoomSystem.Modules.Booking.Data;
 using MeetingRoomSystem.Modules.Booking.Entities;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBooking;
+using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetRoomById;
 using MeetingRoomSystem.Shared.Exceptions;
 
 namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBooking
@@ -10,10 +11,12 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
     public class UpdateBookingHandler : IRequestHandler<UpdateBookingCommand, BookingResponse>
     {
         private readonly IBookingsDbContext _context;
+        private readonly IMediator _mediator;
 
-        public UpdateBookingHandler(IBookingsDbContext context)
+        public UpdateBookingHandler(IBookingsDbContext context, IMediator mediator)
         {
             _context = context;
+            _mediator = mediator;
         }
 
         public async Task<BookingResponse> Handle(UpdateBookingCommand request, CancellationToken cancellationToken)
@@ -39,9 +42,15 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
             if (hasOverlap)
                 throw new ConflictException("Bu otaq seçilmiş vaxt aralığında artıq bron edilib.");
 
+            var room = await _mediator.Send(new GetRoomByIdQuery(booking.RoomId), cancellationToken);
+            var totalPrice = BookingPriceCalculator.Calculate(
+                request.Type, request.StartTime, request.EndTime, room.PricePerHour, room.PricePerMonth);
+
             booking.Title = request.Title;
             booking.StartTime = request.StartTime;
             booking.EndTime = request.EndTime;
+            booking.Type = request.Type;
+            booking.TotalPrice = totalPrice;
             if (request.Participants != null)
                 booking.Participants = request.Participants;
             booking.UpdatedAt = DateTime.UtcNow;
@@ -50,7 +59,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
 
             return new BookingResponse(
                 booking.Id, booking.RoomId, booking.RoomName, booking.OrganiserId, booking.OrganiserName,
-                booking.Title, booking.StartTime, booking.EndTime, booking.Participants, booking.Status);
+                booking.Title, booking.StartTime, booking.EndTime, booking.Participants, booking.Status,
+                booking.Type, booking.TotalPrice);
         }
     }
 }

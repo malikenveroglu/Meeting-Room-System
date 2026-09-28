@@ -109,7 +109,7 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
             var organiserName = user.FindFirstValue(ClaimTypes.Name) ?? organiserId;
 
             var command = new CreateBookingCommand(
-                request.RoomId, request.Title, request.StartTime, request.EndTime,
+                request.RoomId, request.Title, request.StartTime, request.EndTime, request.Type,
                 organiserId, organiserName, request.Participants);
 
             var result = await mediator.Send(command);
@@ -169,8 +169,7 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
             var isAdmin = user.IsInRole("Admin");
 
             var command = new UpdateBookingCommand(
-                id, request.Title, request.StartTime, request.EndTime, currentUserId, isAdmin, request.Participants);
-
+                id, request.Title, request.StartTime, request.EndTime, request.Type, currentUserId, isAdmin, request.Participants);
             var result = await mediator.Send(command);
             return Results.Ok(result);
         }
