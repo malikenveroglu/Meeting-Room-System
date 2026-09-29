@@ -7,6 +7,9 @@
   <Folder Name="/src/Modules/Rooms/">
     <Project Path="src/Modules/Rooms/MeetingRoomSystem.Modules.Rooms/MeetingRoomSystem.Modules.Rooms.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Analytics/">
+    <Project Path="src/Modules/Analytics/Analytics/Analytics.csproj" Id="f92ac614-e2bd-4f39-9fa5-fc309e69ff10" />
+  </Folder>
   <Folder Name="/src/Modules/Booking/">
     <Project Path="src/Modules/Booking/MeetingRoomSystem.Modules.Booking/MeetingRoomSystem.Modules.Booking.csproj" />
   </Folder>
