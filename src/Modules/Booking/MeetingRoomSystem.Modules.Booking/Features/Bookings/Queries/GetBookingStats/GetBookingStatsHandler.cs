@@ -19,7 +19,15 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
 
         public async Task<BookingStatsResponse> Handle(GetBookingStatsQuery request, CancellationToken cancellationToken)
         {
-            var bookings = await _context.Bookings
+            var query = _context.Bookings.AsQueryable();
+
+            if (request.From.HasValue)
+                query = query.Where(b => b.StartTime >= request.From.Value);
+
+            if (request.To.HasValue)
+                query = query.Where(b => b.StartTime <= request.To.Value);
+
+            var bookings = await query
                 .Select(b => new
                 {
                     b.RoomId,
