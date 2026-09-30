@@ -1,0 +1,24 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>net8.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="MediatR" Version="14.2.0" />
+		<PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="8.0.30" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+
+	
+	<ItemGroup>
+		<ProjectReference Include="..\..\Booking\MeetingRoomSystem.Modules.Booking\MeetingRoomSystem.Modules.Booking.csproj" />
+		<ProjectReference Include="..\..\..\Shared\MeetingRoomSystem.Shared\MeetingRoomSystem.Shared.csproj" />
+	</ItemGroup>
+
+</Project>

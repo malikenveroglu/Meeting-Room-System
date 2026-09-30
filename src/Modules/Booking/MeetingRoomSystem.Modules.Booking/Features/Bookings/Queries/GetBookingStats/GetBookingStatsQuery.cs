@@ -2,7 +2,9 @@
 
 namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBookingStats
 {
-    public record GetBookingStatsQuery() : IRequest<BookingStatsResponse>;
+    public record GetBookingStatsQuery(
+    DateTime? From = null,
+    DateTime? To = null) : IRequest<BookingStatsResponse>;
 
     public record BookingStatsResponse(
         int TotalBookings,

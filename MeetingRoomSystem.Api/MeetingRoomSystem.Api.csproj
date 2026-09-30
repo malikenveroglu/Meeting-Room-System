@@ -16,6 +16,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<ProjectReference Include="..\src\Modules\Analytics\Analytics\Analytics.csproj" />
 		<ProjectReference Include="..\src\Modules\Identity\MeetingRoomSystem.Modules.Identity\MeetingRoomSystem.Modules.Identity.csproj" />
 		<ProjectReference Include="..\src\Modules\Rooms\MeetingRoomSystem.Modules.Rooms\MeetingRoomSystem.Modules.Rooms.csproj" />
 		<ProjectReference Include="..\src\Modules\Booking\MeetingRoomSystem.Modules.Booking\MeetingRoomSystem.Modules.Booking.csproj" />

@@ -2,6 +2,7 @@ using MeetingRoomSystem.Api.Middleware;
 using MeetingRoomSystem.Modules.Identity;
 using MeetingRoomSystem.Modules.Rooms;
 using MeetingRoomSystem.Modules.Booking;
+using MeetingRoomSystem.Modules.Analytics;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -53,6 +54,7 @@ builder.Services.AddSwaggerGen(options =>
 builder.Services.AddIdentityModule(builder.Configuration);
 builder.Services.AddRoomsModule(builder.Configuration.GetConnectionString("DefaultConnection")!);
 builder.Services.AddBookingModule(builder.Configuration.GetConnectionString("DefaultConnection")!);
+builder.Services.AddAnalyticsModule();
 
 // Sadə "server ayaqdadırmı?" yoxlaması
 builder.Services.AddHealthChecks();
@@ -92,6 +94,8 @@ app.MapControllers();
 app.MapRoomsModule();
 
 app.MapBookingModule();
+
+app.MapAnalyticsModule();
 
 app.MapHealthChecks("/health");
 
