@@ -51,10 +51,7 @@ namespace MeetingRoomSystem.Web.Controllers
 
             await SignInUserAsync(auth);
 
-            if (!string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
-                return Redirect(model.ReturnUrl);
-
-            return RedirectToAction("Index", "Home");
+            return RedirectAfterLogin(model.ReturnUrl, auth.Role);
         }
 
         public IActionResult Register()
@@ -95,13 +92,25 @@ namespace MeetingRoomSystem.Web.Controllers
         public async Task<IActionResult> Logout()
         {
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-            return RedirectToAction("Index", "Home");
+            return RedirectToAction("Login", "Account");
         }
 
         public IActionResult AccessDenied()
         {
             return View();
         }
+
+        private IActionResult RedirectAfterLogin(string? returnUrl, string role)
+        {
+            if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+                return Redirect(returnUrl);
+
+            if (string.Equals(role, "Admin", StringComparison.OrdinalIgnoreCase))
+                return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
+
+            return RedirectToAction("Index", "Home");
+        }
+
 
         private async Task SignInUserAsync(ApiAuthResponse auth)
         {

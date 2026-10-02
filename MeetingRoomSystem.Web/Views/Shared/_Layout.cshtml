@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+    <meta charset="utf-8" />
+    <title>
+        @if (IsSectionDefined("Title"))
+        {
+            @await RenderSectionAsync("Title")
+        }
+        else
+        {
+            @:RoomSync
+        }
+    </title>
+    <link rel="stylesheet" href="~/css/site.css" />
+</head>
+<body>
+    <header>
+        <nav class="navbar">
+            <a asp-controller="Home" asp-action="Index" class="brand">RoomSync</a>
+
+            <div class="nav-links">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Admin Panel</a>
+                    }
+                    <span class="nav-user">Salam, @User.Identity!.Name</span>
+                    <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="inline-form">
+                        <button type="submit" class="link-button">Çıxış</button>
+                    </form>
+                }
+                else
+                {
+                    <a asp-controller="Account" asp-action="Login">Giriş</a>
+                    <a asp-controller="Account" asp-action="Register">Qeydiyyat</a>
+                }
+            </div>
+        </nav>
+    </header>
+
+    <main role="main">
+        @RenderBody()
+    </main>
+
+    <footer>
+        <p>&copy; 2026 - Meeting Room Booking System</p>
+    </footer>
+</body>
+</html>

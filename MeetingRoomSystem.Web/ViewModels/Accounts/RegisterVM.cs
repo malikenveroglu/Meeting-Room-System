@@ -18,6 +18,7 @@ namespace MeetingRoomSystem.Web.ViewModels.Accounts
         public string Email { get; set; } = null!;
 
         [Required(ErrorMessage = "Parol tələb olunur.")]
+        [MinLength(6, ErrorMessage = "Parol ən azı 6 simvoldan ibarət olmalıdır.")]
         [DataType(DataType.Password)]
         public string Password { get; set; } = null!;
 

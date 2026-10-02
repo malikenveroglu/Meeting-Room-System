@@ -1,0 +1,86 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Accounts.RegisterVM
+@{
+    Layout = null;
+}
+<!doctype html>
+<html lang="az">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Qeydiyyat - RoomSync</title>
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@@fontsource/source-sans-3@@5.0.12/index.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@@1.13.1/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/admin-lte@@4.10.0/dist/css/adminlte.min.css" />
+</head>
+<body class="register-page bg-body-secondary">
+    <main class="register-box">
+        <h1 class="register-logo">
+            <a asp-controller="Home" asp-action="Index"><b>Room</b>Sync</a>
+        </h1>
+        <div class="card">
+            <div class="card-body register-card-body">
+                <p class="register-box-msg">Yeni hesab yaradın</p>
+
+                <form asp-controller="Account" asp-action="Register" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <label class="visually-hidden" asp-for="Name"></label>
+                    <div class="input-group mb-1">
+                        <input asp-for="Name" class="form-control" placeholder="Ad" autofocus />
+                        <div class="input-group-text"><span class="bi bi-person"></span></div>
+                    </div>
+                    <span asp-validation-for="Name" class="text-danger d-block mb-2"></span>
+
+                    <label class="visually-hidden" asp-for="Surname"></label>
+                    <div class="input-group mb-1">
+                        <input asp-for="Surname" class="form-control" placeholder="Soyad" />
+                        <div class="input-group-text"><span class="bi bi-person"></span></div>
+                    </div>
+                    <span asp-validation-for="Surname" class="text-danger d-block mb-2"></span>
+
+                    <label class="visually-hidden" asp-for="Username"></label>
+                    <div class="input-group mb-1">
+                        <input asp-for="Username" class="form-control" placeholder="İstifadəçi adı" autocomplete="username" />
+                        <div class="input-group-text"><span class="bi bi-at"></span></div>
+                    </div>
+                    <span asp-validation-for="Username" class="text-danger d-block mb-2"></span>
+
+                    <label class="visually-hidden" asp-for="Email"></label>
+                    <div class="input-group mb-1">
+                        <input asp-for="Email" class="form-control" placeholder="Email" autocomplete="email" />
+                        <div class="input-group-text"><span class="bi bi-envelope"></span></div>
+                    </div>
+                    <span asp-validation-for="Email" class="text-danger d-block mb-2"></span>
+
+                    <label class="visually-hidden" asp-for="Password"></label>
+                    <div class="input-group mb-1">
+                        <input asp-for="Password" class="form-control" placeholder="Parol" autocomplete="new-password" />
+                        <div class="input-group-text"><span class="bi bi-lock-fill"></span></div>
+                    </div>
+                    <span asp-validation-for="Password" class="text-danger d-block mb-2"></span>
+
+                    <label class="visually-hidden" asp-for="ConfirmPassword"></label>
+                    <div class="input-group mb-1">
+                        <input asp-for="ConfirmPassword" class="form-control" placeholder="Parolu təkrar edin" autocomplete="new-password" />
+                        <div class="input-group-text"><span class="bi bi-lock-fill"></span></div>
+                    </div>
+                    <span asp-validation-for="ConfirmPassword" class="text-danger d-block mb-3"></span>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">Qeydiyyatdan keç</button>
+                    </div>
+                </form>
+
+                <p class="mb-0 mt-3">
+                    <a asp-controller="Account" asp-action="Login" class="text-center">Artıq hesabınız var? Daxil olun</a>
+                </p>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@@popperjs/core@@2.11.8/dist/umd/popper.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@@5.3.8/dist/js/bootstrap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/admin-lte@@4.10.0/dist/js/adminlte.min.js"></script>
+</body>
+</html>
