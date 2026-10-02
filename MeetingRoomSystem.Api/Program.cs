@@ -71,6 +71,9 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+Directory.CreateDirectory(Path.Combine(app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot"), "uploads", "rooms"));
+Directory.CreateDirectory(Path.Combine(app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot"), "uploads", "equipment"));
+
 await app.Services.SeedIdentityRolesAsync();
 
 await app.Services.SeedDefaultAdminAsync();
@@ -84,6 +87,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseStaticFiles();
 app.UseCors("AllowWebClient");
 
 app.UseAuthentication(); 

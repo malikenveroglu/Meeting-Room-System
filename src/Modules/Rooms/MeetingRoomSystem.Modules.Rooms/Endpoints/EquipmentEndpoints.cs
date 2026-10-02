@@ -1,14 +1,17 @@
 using MediatR;
+using MeetingRoomSystem.Modules.Rooms.Data;
+using MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.CreateEquipment;
+using MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.DeleteEquipment;
+using MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.HardDeleteEquipment;
+using MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.UpdateEquipment;
+using MeetingRoomSystem.Modules.Rooms.Features.Equipment.Queries.GetAllEquipment;
+using MeetingRoomSystem.Modules.Rooms.Features.Equipment.Queries.GetArchivedEquipment;
+using MeetingRoomSystem.Modules.Rooms.Features.Equipment.Queries.GetEquipmentById;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.CreateEquipment;
-using MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.UpdateEquipment;
-using MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.DeleteEquipment;
-using MeetingRoomSystem.Modules.Rooms.Features.Equipment.Queries.GetAllEquipment;
-using MeetingRoomSystem.Modules.Rooms.Features.Equipment.Queries.GetEquipmentById;
-using MeetingRoomSystem.Modules.Rooms.Features.Equipment.Queries.GetArchivedEquipment;
-using MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.HardDeleteEquipment;
+using Microsoft.EntityFrameworkCore;
 
 namespace MeetingRoomSystem.Modules.Rooms.Endpoints
 {
@@ -32,6 +35,8 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
             group.MapPut("/{id}", UpdateEquipment).RequireAuthorization(p => p.RequireRole("Admin"));
             group.MapDelete("/{id}", DeleteEquipment).RequireAuthorization(p => p.RequireRole("Admin"));
             group.MapDelete("/{id}/hard", HardDeleteEquipment).RequireAuthorization(p => p.RequireRole("Admin"));
+            group.MapPost("/{id}/photo", UploadEquipmentPhoto).RequireAuthorization(p => p.RequireRole("Admin"));
+            group.MapDelete("/{id}/photo", DeleteEquipmentPhoto).RequireAuthorization(p => p.RequireRole("Admin"));
         }
         
 
@@ -75,6 +80,40 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
         {
             var result = await mediator.Send(new HardDeleteEquipmentCommand(id));
             return Results.Ok(result);
+        }
+
+        private static async Task<IResult> UploadEquipmentPhoto(
+    long id, IFormFile photo, IRoomsDbContext context, IWebHostEnvironment env, CancellationToken cancellationToken)
+        {
+            var equipment = await context.Equipment.FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
+            if (equipment == null)
+                return Results.NotFound(new { error = "Avadanlıq tapılmadı." });
+
+            var savedUrl = await PhotoStorage.SaveAsync(photo, env, "equipment");
+            if (savedUrl == null)
+                return Results.BadRequest(new { error = "Yalnız jpg, jpeg, png və ya webp formatlı, 5MB-dan kiçik şəkil yükləyə bilərsiniz." });
+
+            PhotoStorage.DeleteIfExists(equipment.PhotoUrl, env);
+            equipment.PhotoUrl = savedUrl;
+            equipment.UpdatedAt = DateTime.UtcNow;
+            await context.SaveChangesAsync(cancellationToken);
+
+            return Results.Ok(new { photoUrl = equipment.PhotoUrl });
+        }
+
+        private static async Task<IResult> DeleteEquipmentPhoto(
+            long id, IRoomsDbContext context, IWebHostEnvironment env, CancellationToken cancellationToken)
+        {
+            var equipment = await context.Equipment.FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
+            if (equipment == null)
+                return Results.NotFound(new { error = "Avadanlıq tapılmadı." });
+
+            PhotoStorage.DeleteIfExists(equipment.PhotoUrl, env);
+            equipment.PhotoUrl = null;
+            equipment.UpdatedAt = DateTime.UtcNow;
+            await context.SaveChangesAsync(cancellationToken);
+
+            return Results.Ok(new { photoUrl = (string?)null });
         }
     }
 }

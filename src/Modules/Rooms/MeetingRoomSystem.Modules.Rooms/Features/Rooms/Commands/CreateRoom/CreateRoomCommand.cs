@@ -19,7 +19,8 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.CreateRoom
         List<EquipmentItem> Equipment,
         RoomTier Tier,
         decimal PricePerHour,
-        decimal PricePerMonth);
+        decimal PricePerMonth,
+        string? PhotoUrl = null);
 
     public record EquipmentItem(long Id, string Name);
 }

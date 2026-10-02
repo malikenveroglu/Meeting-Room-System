@@ -62,7 +62,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.UpdateRoom
 
             return new RoomResponse(
                 room.Id, room.Name, room.Capacity, floor.Id, floor.Name, equipmentNames,
-                room.Tier, room.PricePerHour, room.PricePerMonth);
+                room.Tier, room.PricePerHour, room.PricePerMonth, room.PhotoUrl);
         }
     }
 }

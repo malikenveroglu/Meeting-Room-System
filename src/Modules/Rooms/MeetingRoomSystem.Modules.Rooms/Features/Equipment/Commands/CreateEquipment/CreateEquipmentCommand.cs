@@ -4,5 +4,5 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.CreateEqui
 {
     public record CreateEquipmentCommand(string Name) : IRequest<EquipmentResponse>;
 
-    public record EquipmentResponse(long Id, string Name);
+    public record EquipmentResponse(long Id, string Name, string? PhotoUrl = null);
 }
