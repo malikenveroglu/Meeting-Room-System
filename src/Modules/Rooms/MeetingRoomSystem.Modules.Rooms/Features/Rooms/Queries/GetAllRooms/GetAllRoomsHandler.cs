@@ -84,7 +84,8 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetAllRooms
                 r.RoomEquipments.Select(re => new EquipmentItem(re.Equipment.Id, re.Equipment.Name)).ToList(),
                 r.Tier,
                 r.PricePerHour,
-                r.PricePerMonth
+                r.PricePerMonth,
+                r.PhotoUrl
             )).ToList();
 
             return new PagedResult<RoomResponse>(items, page, pageSize, totalCount);

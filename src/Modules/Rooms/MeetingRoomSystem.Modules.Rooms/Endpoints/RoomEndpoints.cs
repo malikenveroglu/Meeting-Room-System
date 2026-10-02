@@ -10,6 +10,9 @@ using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetAllRooms;
 using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetRoomById;
 using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetArchivedRooms;
 using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.HardDeleteRoom;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.EntityFrameworkCore;
+using MeetingRoomSystem.Modules.Rooms.Data;
 
 namespace MeetingRoomSystem.Modules.Rooms.Endpoints
 {
@@ -42,6 +45,8 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
             group.MapPut("/{id}", UpdateRoom).RequireAuthorization(p => p.RequireRole("Admin"));
             group.MapDelete("/{id}", DeleteRoom).RequireAuthorization(p => p.RequireRole("Admin"));
             group.MapDelete("/{id}/hard", HardDeleteRoom).RequireAuthorization(p => p.RequireRole("Admin"));
+            group.MapPost("/{id}/photo", UploadRoomPhoto).RequireAuthorization(p => p.RequireRole("Admin"));
+            group.MapDelete("/{id}/photo", DeleteRoomPhoto).RequireAuthorization(p => p.RequireRole("Admin"));
         }
         
         private static async Task<IResult> GetAllRooms(
@@ -106,6 +111,40 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
         {
             var result = await mediator.Send(new HardDeleteRoomCommand(id));
             return Results.Ok(result);
+        }
+
+        private static async Task<IResult> UploadRoomPhoto(
+    long id, IFormFile photo, IRoomsDbContext context, IWebHostEnvironment env, CancellationToken cancellationToken)
+        {
+            var room = await context.Rooms.FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
+            if (room == null)
+                return Results.NotFound(new { error = "Otaq tapılmadı." });
+
+            var savedUrl = await PhotoStorage.SaveAsync(photo, env, "rooms");
+            if (savedUrl == null)
+                return Results.BadRequest(new { error = "Yalnız jpg, jpeg, png və ya webp formatlı, 5MB-dan kiçik şəkil yükləyə bilərsiniz." });
+
+            PhotoStorage.DeleteIfExists(room.PhotoUrl, env);
+            room.PhotoUrl = savedUrl;
+            room.UpdatedAt = DateTime.UtcNow;
+            await context.SaveChangesAsync(cancellationToken);
+
+            return Results.Ok(new { photoUrl = room.PhotoUrl });
+        }
+
+        private static async Task<IResult> DeleteRoomPhoto(
+            long id, IRoomsDbContext context, IWebHostEnvironment env, CancellationToken cancellationToken)
+        {
+            var room = await context.Rooms.FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
+            if (room == null)
+                return Results.NotFound(new { error = "Otaq tapılmadı." });
+
+            PhotoStorage.DeleteIfExists(room.PhotoUrl, env);
+            room.PhotoUrl = null;
+            room.UpdatedAt = DateTime.UtcNow;
+            await context.SaveChangesAsync(cancellationToken);
+
+            return Results.Ok(new { photoUrl = (string?)null });
         }
     }
 }

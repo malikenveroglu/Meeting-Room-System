@@ -7,10 +7,10 @@ namespace MeetingRoomSystem.Modules.Rooms.Entities
 
         public long FloorId { get; set; }
         public Floor Floor { get; set; } = null!;   
-
         public RoomTier Tier { get; set; } = RoomTier.Standard;
         public decimal PricePerHour { get; set; }
         public decimal PricePerMonth { get; set; }
+        public string? PhotoUrl { get; set; }
 
         public ICollection<RoomEquipment> RoomEquipments { get; set; } = new List<RoomEquipment>();
     }

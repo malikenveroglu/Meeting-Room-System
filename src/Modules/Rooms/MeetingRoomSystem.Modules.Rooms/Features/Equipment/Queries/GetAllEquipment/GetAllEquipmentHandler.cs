@@ -1,7 +1,8 @@
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 using MeetingRoomSystem.Modules.Rooms.Data;
+using MeetingRoomSystem.Modules.Rooms.Entities;
 using MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.CreateEquipment;
+using Microsoft.EntityFrameworkCore;
 
 namespace MeetingRoomSystem.Modules.Rooms.Features.Equipment.Queries.GetAllEquipment
 {
@@ -26,7 +27,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Equipment.Queries.GetAllEquip
 
             return await query
                 .OrderBy(e => e.Name)
-                .Select(e => new EquipmentResponse(e.Id, e.Name))
+                .Select(e => new EquipmentResponse(e.Id, e.Name, e.PhotoUrl))
                 .ToListAsync(cancellationToken);
         }
     }

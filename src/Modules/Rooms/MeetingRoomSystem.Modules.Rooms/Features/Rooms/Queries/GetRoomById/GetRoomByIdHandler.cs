@@ -35,7 +35,8 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetRoomById
                     room.RoomEquipments.Select(re => new EquipmentItem(re.Equipment.Id, re.Equipment.Name)).ToList(),
                     room.Tier,
                     room.PricePerHour,
-                    room.PricePerMonth
+                    room.PricePerMonth,
+                    room.PhotoUrl
                 );
         }
     }
