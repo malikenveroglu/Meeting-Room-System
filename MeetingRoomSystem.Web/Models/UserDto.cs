@@ -1,0 +1,4 @@
+﻿namespace MeetingRoomSystem.Web.Models
+{
+    public record UserDto(string Id, string Name, string Surname, string Email, string Role);
+}

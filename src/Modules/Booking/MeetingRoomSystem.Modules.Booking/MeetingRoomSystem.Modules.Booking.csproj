@@ -26,6 +26,7 @@
 	<ItemGroup>
 		<ProjectReference Include="..\..\Rooms\MeetingRoomSystem.Modules.Rooms\MeetingRoomSystem.Modules.Rooms.csproj" />
 		<ProjectReference Include="..\..\..\Shared\MeetingRoomSystem.Shared\MeetingRoomSystem.Shared.csproj" />
+		<ProjectReference Include="..\..\Identity\MeetingRoomSystem.Modules.Identity\MeetingRoomSystem.Modules.Identity.csproj" />
 	</ItemGroup>
 
 </Project>

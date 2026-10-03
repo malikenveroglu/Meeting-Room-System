@@ -359,10 +359,10 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
         {
             var client = _httpClientFactory.CreateClient("MeetingRoomApi");
 
-            var floorsResponse = await client.GetAsync("api/floors");
+            var floorsResponse = await client.GetAsync("api/floors?pageSize=1000");
             vm.AvailableFloors = floorsResponse.IsSuccessStatusCode
-                ? await floorsResponse.Content.ReadFromJsonAsync<List<FloorDto>>(JsonOptions) ?? new()
-                : new List<FloorDto>();
+                ? (await floorsResponse.Content.ReadFromJsonAsync<PagedResultDto<FloorDto>>(JsonOptions))?.Items ?? new()
+                : new();
 
             var equipmentResponse = await client.GetAsync("api/equipment?pageSize=1000");
             vm.AvailableEquipment = equipmentResponse.IsSuccessStatusCode

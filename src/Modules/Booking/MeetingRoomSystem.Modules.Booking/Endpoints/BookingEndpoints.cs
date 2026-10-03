@@ -15,6 +15,7 @@ using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBookingsByD
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetAllBookings;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBookingById;
 using MeetingRoomSystem.Modules.Booking.Entities;
+using MeetingRoomSystem.Modules.Identity.Features.Users.Queries.GetUserById;
 
 namespace MeetingRoomSystem.Modules.Booking.Endpoints
 {
@@ -105,6 +106,13 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
             var organiserId = user.FindFirstValue(ClaimTypes.NameIdentifier)!;
             var organiserName = user.FindFirstValue(ClaimTypes.Name) ?? organiserId;
 
+            if (!string.IsNullOrWhiteSpace(request.OrganiserId) && user.IsInRole("Admin"))
+            {
+                var targetUser = await mediator.Send(new GetUserByIdQuery(request.OrganiserId));
+                organiserId = targetUser.Id;
+                organiserName = $"{targetUser.Name} {targetUser.Surname}".Trim();
+            }
+
             var command = new CreateBookingCommand(
                 request.RoomId, request.Title, request.StartTime, request.EndTime, request.Type,
                 organiserId, organiserName, request.Participants);
@@ -147,12 +155,12 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
             IMediator mediator,
             BookingStatus? status, DateTime? dateFrom, DateTime? dateTo,
             long? roomId, string? organiserId, string? search,
-            int page = 1, int pageSize = 10)
-        {
-            var query = new GetAllBookingsQuery(status, dateFrom, dateTo, roomId, organiserId, search, page, pageSize);
+            int page = 1, int pageSize = 10, bool sortAscending = false)
+            {
+            var query = new GetAllBookingsQuery(status, dateFrom, dateTo, roomId, organiserId, search, page, pageSize, sortAscending);
             var result = await mediator.Send(query);
             return Results.Ok(result);
-        }
+            }
 
         private static async Task<IResult> UpdateBooking(long id, UpdateBookingRequest request, ClaimsPrincipal user, IMediator mediator)
         {

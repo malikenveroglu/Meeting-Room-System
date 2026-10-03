@@ -1,0 +1,60 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Admin.Bookings.BookingEditVM
+@using MeetingRoomSystem.Web.Utilities.Enums
+
+@section Title {
+    Bronu redaktə et
+}
+
+<h3 class="mb-3">Bronu redaktə et</h3>
+
+<div class="card">
+    <div class="card-body">
+        <dl class="row mb-4">
+            <dt class="col-sm-2">Otaq</dt>
+            <dd class="col-sm-10">@Model.RoomName</dd>
+            <dt class="col-sm-2">Təşkilatçı</dt>
+            <dd class="col-sm-10">@Model.OrganiserName</dd>
+        </dl>
+
+        <form asp-area="Admin" asp-controller="Bookings" asp-action="Edit" asp-route-id="@Model.Id" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <input type="hidden" asp-for="Id" />
+
+            <div class="mb-3">
+                <label asp-for="Title" class="form-label"></label>
+                <input asp-for="Title" class="form-control" />
+                <span asp-validation-for="Title" class="text-danger"></span>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Başlanğıc</label>
+                    <input type="datetime-local" name="StartTime" value="@Model.StartTime.ToString("yyyy-MM-ddTHH:mm")" class="form-control" />
+                    <span asp-validation-for="StartTime" class="text-danger"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Bitmə</label>
+                    <input type="datetime-local" name="EndTime" value="@Model.EndTime.ToString("yyyy-MM-ddTHH:mm")" class="form-control" />
+                    <span asp-validation-for="EndTime" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Type" class="form-label"></label>
+                <select asp-for="Type" asp-items="Html.GetEnumSelectList<BookingType>()" class="form-select"></select>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="ParticipantsRaw" class="form-label"></label>
+                <input asp-for="ParticipantsRaw" class="form-control" placeholder="Ad Soyad, Ad Soyad, ..." />
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-check-lg me-1"></i>Yadda saxla
+            </button>
+            <a asp-area="Admin" asp-controller="Bookings" asp-action="Index" class="btn btn-outline-secondary">
+                Ləğv et
+            </a>
+        </form>
+    </div>
+</div>

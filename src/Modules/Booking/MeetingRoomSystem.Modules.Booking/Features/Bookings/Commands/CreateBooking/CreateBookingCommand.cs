@@ -9,7 +9,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
         DateTime StartTime,
         DateTime EndTime,
         BookingType Type,
-        List<string>? Participants = null);
+        List<string>? Participants = null,
+        string? OrganiserId = null);
 
     public record CreateBookingCommand(
         long RoomId,

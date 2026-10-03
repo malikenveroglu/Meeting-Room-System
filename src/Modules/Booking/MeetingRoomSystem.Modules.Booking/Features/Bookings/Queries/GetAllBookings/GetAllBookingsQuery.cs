@@ -13,5 +13,6 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetAllBook
         string? OrganiserId = null,
         string? Search = null,
         int Page = 1,
-        int PageSize = 10) : IRequest<PagedResult<BookingResponse>>;
+        int PageSize = 10,
+        bool SortAscending = false) : IRequest<PagedResult<BookingResponse>>;
 }

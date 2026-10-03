@@ -11,6 +11,8 @@ using MeetingRoomSystem.Modules.Identity.Entities;
 using MeetingRoomSystem.Modules.Identity.Options;
 using MeetingRoomSystem.Modules.Identity.Services.Implementations;
 using MeetingRoomSystem.Modules.Identity.Services.Interfaces;
+using MediatR;
+using MeetingRoomSystem.Shared.Behaviors;
 
 namespace MeetingRoomSystem.Modules.Identity
 {
@@ -66,6 +68,8 @@ namespace MeetingRoomSystem.Modules.Identity
             });
 
             services.AddScoped<IAuthenticationService, AuthenticationService>();
+            services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(ServiceCollectionExtensions).Assembly));
+            services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
             services.AddValidatorsFromAssembly(typeof(ServiceCollectionExtensions).Assembly);
 
             return services;
