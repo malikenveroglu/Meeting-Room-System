@@ -1,0 +1,50 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Admin.Equipment.EquipmentFormVM
+@inject IConfiguration Configuration
+@{
+    var apiBaseUrl = (Configuration["ApiBaseUrl"] ?? "https://localhost:7000/").TrimEnd('/');
+}
+
+@section Title {
+    Avadanlığı redaktə et
+}
+
+<div class="mb-3">
+    <h3 class="mb-0">Avadanlığı redaktə et</h3>
+</div>
+
+<div class="card" style="max-width: 480px;">
+    <div class="card-body">
+        <form asp-area="Admin" asp-controller="Equipment" asp-action="Edit" asp-route-id="@Model.Id"
+              method="post" enctype="multipart/form-data">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <input type="hidden" asp-for="Id" />
+            <input type="hidden" asp-for="ExistingPhotoUrl" />
+
+            <div class="mb-3">
+                <label asp-for="Name" class="form-label"></label>
+                <input asp-for="Name" class="form-control" autofocus />
+                <span asp-validation-for="Name" class="text-danger"></span>
+            </div>
+
+            @if (!string.IsNullOrEmpty(Model.ExistingPhotoUrl))
+            {
+                <div class="mb-2">
+                    <img src="@(apiBaseUrl + Model.ExistingPhotoUrl)" alt="Cari şəkil"
+                         style="width:96px;height:96px;object-fit:cover;" class="rounded border" />
+                </div>
+            }
+
+            <div class="mb-3">
+                <label asp-for="Photo" class="form-label"></label>
+                <input asp-for="Photo" type="file" accept="image/*" class="form-control" />
+                <span asp-validation-for="Photo" class="text-danger"></span>
+                <div class="form-text">Yeni şəkil seçməsəniz, mövcud şəkil saxlanılacaq.</div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Yadda saxla</button>
+                <a asp-area="Admin" asp-controller="Equipment" asp-action="Index" class="btn btn-secondary">Ləğv et</a>
+            </div>
+        </form>
+    </div>
+</div>

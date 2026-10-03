@@ -56,7 +56,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.CreateRoom
 
             return new RoomResponse(
                 room.Id, room.Name, room.Capacity, floor.Id, floor.Name, equipmentNames,
-                room.Tier, room.PricePerHour, room.PricePerMonth, room.PhotoUrl);
+                room.Tier, room.PricePerHour, room.PricePerMonth, new List<RoomPhotoResponse>());
         }
     }
 }

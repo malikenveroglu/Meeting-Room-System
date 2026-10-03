@@ -16,9 +16,17 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Equipment.Queries.GetArchived
 
         public async Task<List<EquipmentResponse>> Handle(GetArchivedEquipmentQuery request, CancellationToken cancellationToken)
         {
-            var equipment = await _context.Equipment
+            var query = _context.Equipment
                 .IgnoreQueryFilters()
-                .Where(e => e.IsDeleted)
+                .Where(e => e.IsDeleted);
+
+            if (!string.IsNullOrWhiteSpace(request.Search))
+            {
+                var search = request.Search.Trim();
+                query = query.Where(e => EF.Functions.Like(e.Name, $"%{search}%"));
+            }
+
+            var equipment = await query
                 .OrderByDescending(e => e.UpdatedAt)
                 .ToListAsync(cancellationToken);
 

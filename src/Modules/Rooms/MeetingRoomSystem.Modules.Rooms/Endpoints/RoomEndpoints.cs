@@ -1,18 +1,21 @@
 using MediatR;
+using MeetingRoomSystem.Modules.Rooms.Data;
+using MeetingRoomSystem.Modules.Rooms.Entities;
+using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.CreateRoom;
+using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.DeleteRoom;
+using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.HardDeleteRoom;
+using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.UpdateRoom;
+using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetAllRooms;
+using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetArchivedRooms;
+using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetRoomById;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.AspNetCore.Routing;
-using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.CreateRoom;
-using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.UpdateRoom;
-using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.DeleteRoom;
-using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetAllRooms;
-using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetRoomById;
-using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetArchivedRooms;
-using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.HardDeleteRoom;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
-using MeetingRoomSystem.Modules.Rooms.Data;
+using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.RestoreRoom;
+using MeetingRoomSystem.Modules.Rooms.Entities;
 
 namespace MeetingRoomSystem.Modules.Rooms.Endpoints
 {
@@ -45,10 +48,18 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
             group.MapPut("/{id}", UpdateRoom).RequireAuthorization(p => p.RequireRole("Admin"));
             group.MapDelete("/{id}", DeleteRoom).RequireAuthorization(p => p.RequireRole("Admin"));
             group.MapDelete("/{id}/hard", HardDeleteRoom).RequireAuthorization(p => p.RequireRole("Admin"));
-            group.MapPost("/{id}/photo", UploadRoomPhoto).RequireAuthorization(p => p.RequireRole("Admin"));
-            group.MapDelete("/{id}/photo", DeleteRoomPhoto).RequireAuthorization(p => p.RequireRole("Admin"));
+            group.MapPut("/{id}/restore", RestoreRoom).RequireAuthorization(p => p.RequireRole("Admin"));
+            group.MapPost("/{id}/photos", UploadRoomPhotos)
+                 .RequireAuthorization(p => p.RequireRole("Admin"))
+                 .DisableAntiforgery();
+            group.MapPut("/{id}/photos/{photoId:long}/main", SetMainRoomPhoto)
+                .RequireAuthorization(p => p.RequireRole("Admin"))
+                .DisableAntiforgery();
+            group.MapDelete("/{id}/photos/{photoId:long}", DeleteRoomPhoto)
+                .RequireAuthorization(p => p.RequireRole("Admin"))
+                .DisableAntiforgery();
         }
-        
+
         private static async Task<IResult> GetAllRooms(
                 IMediator mediator,
                 int page = 1,
@@ -59,7 +70,10 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
                 long? floorId = null,
                 long[]? equipmentIds = null,
                 RoomSortBy sortBy = RoomSortBy.Name,
-                bool descending = false)
+                bool descending = false,
+                RoomTier? tier = null,
+                decimal? minPricePerHour = null,
+                decimal? maxPricePerHour = null)
         {
             var query = new GetAllRoomsQuery(
                 Search: search,
@@ -67,6 +81,9 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
                 MaxCapacity: maxCapacity,
                 FloorId: floorId,
                 EquipmentIds: equipmentIds?.ToList(),
+                Tier: tier,
+                MinPricePerHour: minPricePerHour,
+                MaxPricePerHour: maxPricePerHour,
                 SortBy: sortBy,
                 Descending: descending,
                 Page: page,
@@ -101,9 +118,28 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
             return Results.Ok(result);
         }
 
-        private static async Task<IResult> GetArchivedRooms(IMediator mediator)
+        private static async Task<IResult> GetArchivedRooms(
+                IMediator mediator,
+                string? search = null,
+                int? minCapacity = null,
+                int? maxCapacity = null,
+                long? floorId = null,
+                long[]? equipmentIds = null,
+                RoomTier? tier = null,
+                decimal? minPricePerHour = null,
+                decimal? maxPricePerHour = null)
         {
-            var result = await mediator.Send(new GetArchivedRoomsQuery());
+            var query = new GetArchivedRoomsQuery(
+                Search: search,
+                MinCapacity: minCapacity,
+                MaxCapacity: maxCapacity,
+                FloorId: floorId,
+                EquipmentIds: equipmentIds?.ToList(),
+                Tier: tier,
+                MinPricePerHour: minPricePerHour,
+                MaxPricePerHour: maxPricePerHour);
+
+            var result = await mediator.Send(query);
             return Results.Ok(result);
         }
 
@@ -113,38 +149,112 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
             return Results.Ok(result);
         }
 
-        private static async Task<IResult> UploadRoomPhoto(
-    long id, IFormFile photo, IRoomsDbContext context, IWebHostEnvironment env, CancellationToken cancellationToken)
+        private static async Task<IResult> RestoreRoom(long id, IMediator mediator)
         {
-            var room = await context.Rooms.FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
+            var result = await mediator.Send(new RestoreRoomCommand(id));
+            return Results.Ok(result);
+        }
+
+        private const int MaxPhotosPerRoom = 4;
+
+        private static async Task<IResult> UploadRoomPhotos(
+            long id, IFormFileCollection photos, IRoomsDbContext context, IWebHostEnvironment env, CancellationToken cancellationToken)
+        {
+            var room = await context.Rooms
+                .Include(r => r.Photos)
+                .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
+
             if (room == null)
                 return Results.NotFound(new { error = "Otaq tapılmadı." });
 
-            var savedUrl = await PhotoStorage.SaveAsync(photo, env, "rooms");
-            if (savedUrl == null)
-                return Results.BadRequest(new { error = "Yalnız jpg, jpeg, png və ya webp formatlı, 5MB-dan kiçik şəkil yükləyə bilərsiniz." });
+            if (photos == null || photos.Count == 0)
+                return Results.BadRequest(new { error = "Şəkil seçilməyib." });
 
-            PhotoStorage.DeleteIfExists(room.PhotoUrl, env);
-            room.PhotoUrl = savedUrl;
+            if (room.Photos.Count + photos.Count > MaxPhotosPerRoom)
+                return Results.BadRequest(new
+                {
+                    error = $"Bir otaq üçün maksimum {MaxPhotosPerRoom} şəkil əlavə edilə bilər (hazırda {room.Photos.Count} var)."
+                });
+
+            var needsMain = !room.Photos.Any();
+            var saved = new List<RoomPhoto>();
+
+            foreach (var photo in photos)
+            {
+                var savedUrl = await PhotoStorage.SaveAsync(photo, env, "rooms");
+                if (savedUrl == null)
+                {
+                    foreach (var s in saved)
+                        PhotoStorage.DeleteIfExists(s.PhotoUrl, env);
+
+                    return Results.BadRequest(new { error = "Yalnız jpg, jpeg, png və ya webp formatlı, 5MB-dan kiçik şəkillər yükləyə bilərsiniz." });
+                }
+
+                saved.Add(new RoomPhoto
+                {
+                    RoomId = room.Id,
+                    PhotoUrl = savedUrl,
+                    IsMain = needsMain && saved.Count == 0,
+                    CreatedAt = DateTime.UtcNow
+                });
+            }
+
+            context.RoomPhotos.AddRange(saved);
             room.UpdatedAt = DateTime.UtcNow;
             await context.SaveChangesAsync(cancellationToken);
 
-            return Results.Ok(new { photoUrl = room.PhotoUrl });
+            return Results.Ok(saved.Select(p => new RoomPhotoResponse(p.Id, p.PhotoUrl, p.IsMain)));
+        }
+
+        private static async Task<IResult> SetMainRoomPhoto(
+            long id, long photoId, IRoomsDbContext context, CancellationToken cancellationToken)
+        {
+            var photos = await context.RoomPhotos
+                .Where(p => p.RoomId == id)
+                .ToListAsync(cancellationToken);
+
+            var target = photos.FirstOrDefault(p => p.Id == photoId);
+            if (target == null)
+                return Results.NotFound(new { error = "Şəkil tapılmadı." });
+
+            foreach (var p in photos)
+                p.IsMain = p.Id == photoId;
+
+            await context.SaveChangesAsync(cancellationToken);
+
+            return Results.Ok();
         }
 
         private static async Task<IResult> DeleteRoomPhoto(
-            long id, IRoomsDbContext context, IWebHostEnvironment env, CancellationToken cancellationToken)
+            long id, long photoId, IRoomsDbContext context, IWebHostEnvironment env, CancellationToken cancellationToken)
         {
-            var room = await context.Rooms.FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
-            if (room == null)
-                return Results.NotFound(new { error = "Otaq tapılmadı." });
+            var photo = await context.RoomPhotos
+                .FirstOrDefaultAsync(p => p.Id == photoId && p.RoomId == id, cancellationToken);
 
-            PhotoStorage.DeleteIfExists(room.PhotoUrl, env);
-            room.PhotoUrl = null;
-            room.UpdatedAt = DateTime.UtcNow;
+            if (photo == null)
+                return Results.NotFound(new { error = "Şəkil tapılmadı." });
+
+            var wasMain = photo.IsMain;
+
+            PhotoStorage.DeleteIfExists(photo.PhotoUrl, env);
+            context.RoomPhotos.Remove(photo);
             await context.SaveChangesAsync(cancellationToken);
 
-            return Results.Ok(new { photoUrl = (string?)null });
+            if (wasMain)
+            {
+                var next = await context.RoomPhotos
+                    .Where(p => p.RoomId == id)
+                    .OrderBy(p => p.CreatedAt)
+                    .FirstOrDefaultAsync(cancellationToken);
+
+                if (next != null)
+                {
+                    next.IsMain = true;
+                    await context.SaveChangesAsync(cancellationToken);
+                }
+            }
+
+            return Results.Ok();
         }
     }
 }

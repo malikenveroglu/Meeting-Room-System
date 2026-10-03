@@ -1,0 +1,122 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Admin.Rooms.RoomFormVM
+@inject IConfiguration Configuration
+@{
+    var apiBaseUrl = (Configuration["ApiBaseUrl"] ?? "https://localhost:7000/").TrimEnd('/');
+    var remainingSlots = 4 - Model.ExistingPhotos.Count;
+}
+
+@section Title {
+    Otağı redaktə et
+}
+
+<div class="mb-3">
+    <h3 class="mb-0">Otağı redaktə et</h3>
+</div>
+
+<div class="card" style="max-width: 640px;">
+    <div class="card-body">
+        <form asp-area="Admin" asp-controller="Rooms" asp-action="Edit" asp-route-id="@Model.Id"
+              method="post" enctype="multipart/form-data">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <input type="hidden" asp-for="Id" />
+
+            <div class="mb-3">
+                <label asp-for="Name" class="form-label"></label>
+                <input asp-for="Name" class="form-control" autofocus />
+                <span asp-validation-for="Name" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Capacity" class="form-label"></label>
+                <input asp-for="Capacity" type="number" min="1" class="form-control" />
+                <span asp-validation-for="Capacity" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="FloorId" class="form-label"></label>
+                <select asp-for="FloorId" class="form-select">
+                    <option value="">— Mərtəbə seçin —</option>
+                    @foreach (var floor in Model.AvailableFloors)
+                    {
+                        <option value="@floor.Id" selected="@(floor.Id == Model.FloorId)">@floor.Name</option>
+                    }
+                </select>
+                <span asp-validation-for="FloorId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Tier" class="form-label"></label>
+                <select asp-for="Tier" asp-items="Html.GetEnumSelectList<MeetingRoomSystem.Web.Utilities.Enums.RoomTier>()" class="form-select"></select>
+                <span asp-validation-for="Tier" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Avadanlıqlar</label>
+                <div class="row">
+                    @foreach (var eq in Model.AvailableEquipment)
+                    {
+                        var isChecked = Model.SelectedEquipmentIds.Contains(eq.Id);
+                        <div class="col-6 col-md-4">
+                            <div class="form-check">
+                                <input type="checkbox" name="SelectedEquipmentIds" value="@eq.Id"
+                                       class="form-check-input" id="eq_@eq.Id" checked="@isChecked" />
+                                <label class="form-check-label" for="eq_@eq.Id">@eq.Name</label>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            @if (Model.ExistingPhotos.Count > 0)
+            {
+                <div class="mb-3">
+                    <label class="form-label">Mövcud şəkillər</label>
+                    <div class="d-flex flex-wrap gap-3">
+                        @foreach (var photo in Model.ExistingPhotos)
+                        {
+                            <div class="text-center">
+                                <img src="@(apiBaseUrl + photo.PhotoUrl)" alt="Otaq şəkli"
+                                     style="width:96px;height:96px;object-fit:cover;" class="rounded border d-block mb-1" />
+                                @if (photo.IsMain)
+                                {
+                                    <span class="badge text-bg-success d-block mb-1">Əsas</span>
+                                }
+                                else
+                                {
+                                    <form asp-area="Admin" asp-controller="Rooms" asp-action="SetMainPhoto"
+                                          asp-route-id="@Model.Id" asp-route-photoId="@photo.Id" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary mb-1">Əsas et</button>
+                                    </form>
+                                }
+                                <form asp-area="Admin" asp-controller="Rooms" asp-action="DeletePhoto"
+                                      asp-route-id="@Model.Id" asp-route-photoId="@photo.Id" method="post" class="d-inline"
+                                      onsubmit="return confirm('Bu şəkli silmək istədiyinizə əminsiniz?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                                </form>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+
+            @if (remainingSlots > 0)
+            {
+                <div class="mb-3">
+                    <label asp-for="Photos" class="form-label">Yeni şəkil əlavə et</label>
+                    <input asp-for="Photos" type="file" multiple accept="image/*" class="form-control" />
+                    <span asp-validation-for="Photos" class="text-danger"></span>
+                    <div class="form-text">Ən çoxu @remainingSlots şəkil əlavə edə bilərsiniz (maks. 4, hər biri 5MB-dan kiçik).</div>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-info">Maksimum şəkil sayına çatmısınız (4). Yenisini əlavə etmək üçün əvvəlcə birini silin.</div>
+            }
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Yadda saxla</button>
+                <a asp-area="Admin" asp-controller="Rooms" asp-action="Index" class="btn btn-secondary">Ləğv et</a>
+            </div>
+        </form>
+    </div>
+</div>

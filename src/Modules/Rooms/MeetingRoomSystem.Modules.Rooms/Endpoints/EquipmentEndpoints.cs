@@ -3,6 +3,7 @@ using MeetingRoomSystem.Modules.Rooms.Data;
 using MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.CreateEquipment;
 using MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.DeleteEquipment;
 using MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.HardDeleteEquipment;
+using MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.RestoreEquipment;
 using MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.UpdateEquipment;
 using MeetingRoomSystem.Modules.Rooms.Features.Equipment.Queries.GetAllEquipment;
 using MeetingRoomSystem.Modules.Rooms.Features.Equipment.Queries.GetArchivedEquipment;
@@ -33,16 +34,20 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
             group.MapPost("/", CreateEquipment).RequireAuthorization(p => p.RequireRole("Admin"));
             group.MapGet("/archived", GetArchivedEquipment).RequireAuthorization(p => p.RequireRole("Admin"));
             group.MapPut("/{id}", UpdateEquipment).RequireAuthorization(p => p.RequireRole("Admin"));
+            group.MapPut("/{id}/restore", RestoreEquipment).RequireAuthorization(p => p.RequireRole("Admin"));
             group.MapDelete("/{id}", DeleteEquipment).RequireAuthorization(p => p.RequireRole("Admin"));
             group.MapDelete("/{id}/hard", HardDeleteEquipment).RequireAuthorization(p => p.RequireRole("Admin"));
-            group.MapPost("/{id}/photo", UploadEquipmentPhoto).RequireAuthorization(p => p.RequireRole("Admin"));
-            group.MapDelete("/{id}/photo", DeleteEquipmentPhoto).RequireAuthorization(p => p.RequireRole("Admin"));
+            group.MapPost("/{id}/photo", UploadEquipmentPhoto)
+                 .RequireAuthorization(p => p.RequireRole("Admin"))
+                 .DisableAntiforgery();
+            group.MapDelete("/{id}/photo", DeleteEquipmentPhoto)
+                 .RequireAuthorization(p => p.RequireRole("Admin"))
+                 .DisableAntiforgery();
         }
-        
 
-        private static async Task<IResult> GetAllEquipment(IMediator mediator, string? search)
+        private static async Task<IResult> GetAllEquipment(IMediator mediator, string? search, int page = 1, int pageSize = 10)
         {
-            var result = await mediator.Send(new GetAllEquipmentQuery(search));
+            var result = await mediator.Send(new GetAllEquipmentQuery(search, page, pageSize));
             return Results.Ok(result);
         }
 
@@ -65,14 +70,21 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
             return Results.Ok(result);
         }
 
+        private static async Task<IResult> RestoreEquipment(long id, IMediator mediator)
+        {
+            var result = await mediator.Send(new RestoreEquipmentCommand(id));
+            return Results.Ok(result);
+        }
+
         private static async Task<IResult> GetEquipmentById(long id, IMediator mediator)
         {
             var result = await mediator.Send(new GetEquipmentByIdQuery(id));
             return Results.Ok(result);
         }
-        private static async Task<IResult> GetArchivedEquipment(IMediator mediator)
+
+        private static async Task<IResult> GetArchivedEquipment(IMediator mediator, string? search)
         {
-            var result = await mediator.Send(new GetArchivedEquipmentQuery());
+            var result = await mediator.Send(new GetArchivedEquipmentQuery(search));
             return Results.Ok(result);
         }
 
@@ -83,7 +95,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
         }
 
         private static async Task<IResult> UploadEquipmentPhoto(
-    long id, IFormFile photo, IRoomsDbContext context, IWebHostEnvironment env, CancellationToken cancellationToken)
+            long id, IFormFile photo, IRoomsDbContext context, IWebHostEnvironment env, CancellationToken cancellationToken)
         {
             var equipment = await context.Equipment.FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
             if (equipment == null)

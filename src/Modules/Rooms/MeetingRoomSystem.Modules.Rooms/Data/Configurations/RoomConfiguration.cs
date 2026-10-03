@@ -32,9 +32,6 @@ namespace MeetingRoomSystem.Modules.Rooms.Data.Configurations
                 .IsRequired()
                 .HasColumnType("decimal(10,2)");
 
-            builder.Property(r => r.PhotoUrl)
-                .HasMaxLength(300);
-
             builder.Property(r => r.CreatedAt)
                 .IsRequired()
                 .HasDefaultValueSql("GETUTCDATE()");

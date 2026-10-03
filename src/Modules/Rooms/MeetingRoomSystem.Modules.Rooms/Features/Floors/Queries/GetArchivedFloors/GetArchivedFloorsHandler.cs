@@ -16,9 +16,17 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Floors.Queries.GetArchivedFlo
 
         public async Task<List<FloorResponse>> Handle(GetArchivedFloorsQuery request, CancellationToken cancellationToken)
         {
-            var floors = await _context.Floors
+            var query = _context.Floors
                 .IgnoreQueryFilters()
-                .Where(f => f.IsDeleted)
+                .Where(f => f.IsDeleted);
+
+            if (!string.IsNullOrWhiteSpace(request.Search))
+            {
+                var search = request.Search.Trim();
+                query = query.Where(f => EF.Functions.Like(f.Name, $"%{search}%"));
+            }
+
+            var floors = await query
                 .OrderByDescending(f => f.UpdatedAt)
                 .ToListAsync(cancellationToken);
 

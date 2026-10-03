@@ -20,7 +20,9 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.CreateRoom
         RoomTier Tier,
         decimal PricePerHour,
         decimal PricePerMonth,
-        string? PhotoUrl = null);
+        List<RoomPhotoResponse>? Photos = null);
 
     public record EquipmentItem(long Id, string Name);
+
+    public record RoomPhotoResponse(long Id, string PhotoUrl, bool IsMain);
 }

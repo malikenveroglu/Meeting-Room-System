@@ -3,5 +3,5 @@ using MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.CreateEquipmen
 
 namespace MeetingRoomSystem.Modules.Rooms.Features.Equipment.Queries.GetArchivedEquipment
 {
-    public record GetArchivedEquipmentQuery : IRequest<List<EquipmentResponse>>;
+    public record GetArchivedEquipmentQuery(string? Search = null) : IRequest<List<EquipmentResponse>>;
 }

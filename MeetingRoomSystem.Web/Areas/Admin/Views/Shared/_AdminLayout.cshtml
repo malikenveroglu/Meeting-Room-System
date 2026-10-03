@@ -116,7 +116,27 @@
         <main class="app-main">
             <div class="app-content">
                 <div class="container-fluid">
-                    @RenderBody()
+                    <main class="app-main">
+                        <div class="app-content">
+                            <div class="container-fluid">
+                                @if (TempData["Success"] is string successMessage)
+                                {
+                                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                                        @successMessage
+                                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                                    </div>
+                                }
+                                @if (TempData["Error"] is string errorMessage)
+                                {
+                                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                                        @errorMessage
+                                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                                    </div>
+                                }
+                                @RenderBody()
+                            </div>
+                        </div>
+                    </main>
                 </div>
             </div>
         </main>

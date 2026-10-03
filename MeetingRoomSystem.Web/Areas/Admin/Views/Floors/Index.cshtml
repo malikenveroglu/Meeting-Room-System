@@ -1,5 +1,166 @@
-﻿@section Title {
+﻿@model MeetingRoomSystem.Web.Models.PagedResultDto<MeetingRoomSystem.Web.Models.FloorDto>
+@using MeetingRoomSystem.Web.Models
+@{
+    var search = ViewData["Search"] as string;
+    var archivedSearch = ViewData["ArchivedSearch"] as string;
+    var archivedItems = (List<FloorDto>)(ViewData["ArchivedItems"] ?? new List<FloorDto>());
+    var archivedPage = (int)(ViewData["ArchivedPage"] ?? 1);
+    var archivedTotalPages = (int)(ViewData["ArchivedTotalPages"] ?? 0);
+    var archivedTotalCount = (int)(ViewData["ArchivedTotalCount"] ?? 0);
+}
+
+@section Title {
     Mərtəbələr
 }
 
-<p>Mərtəbə və CRUD'lar</p>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Mərtəbələr</h3>
+    <a asp-area="Admin" asp-controller="Floors" asp-action="Create" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>Yeni mərtəbə
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <form method="get" class="d-flex" style="max-width: 320px;">
+            <input type="text" name="search" value="@search" class="form-control me-2" placeholder="Mərtəbə adı ilə axtar..." />
+            <input type="hidden" name="archivedSearch" value="@archivedSearch" />
+            <input type="hidden" name="archivedPage" value="@archivedPage" />
+            <button type="submit" class="btn btn-outline-secondary">
+                <i class="bi bi-search"></i>
+            </button>
+        </form>
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th>Ad</th>
+                    <th class="text-end" style="width: 160px;">Əməliyyatlar</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="2" class="text-center text-muted py-4">Heç bir mərtəbə tapılmadı.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td>@item.Name</td>
+                            <td class="text-end">
+                                <a asp-area="Admin" asp-controller="Floors" asp-action="Edit" asp-route-id="@item.Id"
+                                   class="btn btn-sm btn-outline-primary me-1" title="Redaktə et">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <form asp-area="Admin" asp-controller="Floors" asp-action="Delete" asp-route-id="@item.Id"
+                                      method="post" class="d-inline"
+                                      onsubmit="return confirm('«@item.Name» mərtəbəsini silmək istədiyinizə əminsiniz?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.TotalPages > 1)
+    {
+        <div class="card-footer d-flex justify-content-between align-items-center">
+            <small class="text-muted">Cəmi: @Model.TotalCount mərtəbə</small>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    @for (var p = 1; p <= Model.TotalPages; p++)
+                    {
+                        <li class="page-item @(p == Model.Page ? "active" : "")">
+                            <a class="page-link"
+                               asp-action="Index"
+                               asp-route-search="@search"
+                               asp-route-page="@p"
+                               asp-route-archivedSearch="@archivedSearch"
+                               asp-route-archivedPage="@archivedPage">@p</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        </div>
+    }
+</div>
+
+<div class="card mt-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-semibold"><i class="bi bi-archive me-1"></i>Arxivlənmiş mərtəbələr</span>
+        <form method="get" class="d-flex" style="max-width: 320px;">
+            <input type="text" name="archivedSearch" value="@archivedSearch" class="form-control me-2" placeholder="Mərtəbə adı ilə axtar..." />
+            <input type="hidden" name="search" value="@search" />
+            <input type="hidden" name="page" value="@Model.Page" />
+            <button type="submit" class="btn btn-outline-secondary">
+                <i class="bi bi-search"></i>
+            </button>
+        </form>
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th>Ad</th>
+                    <th class="text-end" style="width: 160px;">Əməliyyatlar</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (archivedItems.Count == 0)
+                {
+                    <tr>
+                        <td colspan="2" class="text-center text-muted py-4">Arxivlənmiş mərtəbə tapılmadı.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in archivedItems)
+                    {
+                        <tr>
+                            <td>@item.Name</td>
+                            <td class="text-end">
+                                <form asp-area="Admin" asp-controller="Floors" asp-action="Restore" asp-route-id="@item.Id"
+                                      method="post" class="d-inline"
+                                      onsubmit="return confirm('«@item.Name» mərtəbəsini aktivləşdirmək istədiyinizə əminsiniz?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-success" title="Aktivləşdir">
+                                        <i class="bi bi-arrow-counterclockwise me-1"></i>Aktivləşdir
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (archivedTotalPages > 1)
+    {
+        <div class="card-footer d-flex justify-content-between align-items-center">
+            <small class="text-muted">Cəmi: @archivedTotalCount arxiv</small>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    @for (var p = 1; p <= archivedTotalPages; p++)
+                    {
+                        <li class="page-item @(p == archivedPage ? "active" : "")">
+                            <a class="page-link"
+                               asp-action="Index"
+                               asp-route-search="@search"
+                               asp-route-page="@Model.Page"
+                               asp-route-archivedSearch="@archivedSearch"
+                               asp-route-archivedPage="@p">@p</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        </div>
+    }
+</div>
