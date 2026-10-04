@@ -31,24 +31,24 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
 
         [HttpGet]
         public async Task<IActionResult> Index(
-    string? search,
-    long? floorId,
-    int? minCapacity,
-    int? maxCapacity,
-    RoomTier? tier,
-    decimal? minPrice,
-    decimal? maxPrice,
-    long[]? equipmentIds,
-    int page = 1,
-    string? archivedSearch = null,
-    long? archivedFloorId = null,
-    int? archivedMinCapacity = null,
-    int? archivedMaxCapacity = null,
-    RoomTier? archivedTier = null,
-    decimal? archivedMinPrice = null,
-    decimal? archivedMaxPrice = null,
-    long[]? archivedEquipmentIds = null,
-    int archivedPage = 1)
+            string? search,
+            long? floorId,
+            int? minCapacity,
+            int? maxCapacity,
+            RoomTier? tier,
+            decimal? minPrice,
+            decimal? maxPrice,
+            long[]? equipmentIds,
+            int page = 1,
+            string? archivedSearch = null,
+            long? archivedFloorId = null,
+            int? archivedMinCapacity = null,
+            int? archivedMaxCapacity = null,
+            RoomTier? archivedTier = null,
+            decimal? archivedMinPrice = null,
+            decimal? archivedMaxPrice = null,
+            long[]? archivedEquipmentIds = null,
+            int archivedPage = 1)
         {
             var client = _httpClientFactory.CreateClient("MeetingRoomApi");
 
@@ -149,6 +149,77 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             ViewData["Floors"] = floors;
             ViewData["AvailableEquipment"] = availableEquipment;
             ViewData["ArchivedRooms"] = archivedPaged;
+
+            return View(result);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ActiveRooms(
+            string? search,
+            long? floorId,
+            int? minCapacity,
+            int? maxCapacity,
+            RoomTier? tier,
+            decimal? minPrice,
+            decimal? maxPrice,
+            long[]? equipmentIds,
+            int page = 1)
+        {
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+
+            var url = $"api/rooms?page={page}&pageSize=10";
+            if (!string.IsNullOrWhiteSpace(search))
+                url += $"&search={Uri.EscapeDataString(search)}";
+            if (floorId is > 0)
+                url += $"&floorId={floorId}";
+            if (minCapacity is > 0)
+                url += $"&minCapacity={minCapacity}";
+            if (maxCapacity is > 0)
+                url += $"&maxCapacity={maxCapacity}";
+            if (tier.HasValue)
+                url += $"&tier={(int)tier.Value}";
+            if (minPrice is > 0)
+                url += $"&minPricePerHour={minPrice}";
+            if (maxPrice is > 0)
+                url += $"&maxPricePerHour={maxPrice}";
+            if (equipmentIds != null)
+                foreach (var eqId in equipmentIds)
+                    url += $"&equipmentIds={eqId}";
+
+            var response = await client.GetAsync(url);
+            PagedResultDto<RoomDto> result;
+
+            if (!response.IsSuccessStatusCode)
+            {
+                TempData["Error"] = "Otaqlar yüklənərkən xəta baş verdi.";
+                result = new PagedResultDto<RoomDto>(new List<RoomDto>(), 1, 10, 0);
+            }
+            else
+            {
+                result = await response.Content.ReadFromJsonAsync<PagedResultDto<RoomDto>>(JsonOptions)
+                          ?? new PagedResultDto<RoomDto>(new List<RoomDto>(), 1, 10, 0);
+            }
+
+            var floorsResponse = await client.GetAsync("api/floors?pageSize=1000");
+            var floors = floorsResponse.IsSuccessStatusCode
+                ? (await floorsResponse.Content.ReadFromJsonAsync<PagedResultDto<FloorDto>>(JsonOptions))?.Items ?? new()
+                : new List<FloorDto>();
+
+            var equipmentResponse = await client.GetAsync("api/equipment?pageSize=1000");
+            var availableEquipment = equipmentResponse.IsSuccessStatusCode
+                ? (await equipmentResponse.Content.ReadFromJsonAsync<PagedResultDto<EquipmentDto>>(JsonOptions))?.Items ?? new()
+                : new List<EquipmentDto>();
+
+            ViewData["Search"] = search;
+            ViewData["FloorId"] = floorId;
+            ViewData["MinCapacity"] = minCapacity;
+            ViewData["MaxCapacity"] = maxCapacity;
+            ViewData["Tier"] = tier;
+            ViewData["MinPrice"] = minPrice;
+            ViewData["MaxPrice"] = maxPrice;
+            ViewData["SelectedEquipmentIds"] = equipmentIds?.ToList() ?? new List<long>();
+            ViewData["Floors"] = floors;
+            ViewData["AvailableEquipment"] = availableEquipment;
 
             return View(result);
         }

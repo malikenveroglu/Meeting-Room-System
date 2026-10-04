@@ -1,5 +1,6 @@
 using MediatR;
 using MeetingRoomSystem.Modules.Rooms.Data;
+using MeetingRoomSystem.Shared.Contracts;
 using MeetingRoomSystem.Shared.Exceptions;
 
 namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.DeleteRoom
@@ -7,10 +8,12 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.DeleteRoom
     public class DeleteRoomHandler : IRequestHandler<DeleteRoomCommand, DeleteRoomResponse>
     {
         private readonly IRoomsDbContext _context;
+        private readonly IMediator _mediator;
 
-        public DeleteRoomHandler(IRoomsDbContext context)
+        public DeleteRoomHandler(IRoomsDbContext context, IMediator mediator)
         {
             _context = context;
+            _mediator = mediator;
         }
 
         public async Task<DeleteRoomResponse> Handle(DeleteRoomCommand request, CancellationToken cancellationToken)
@@ -19,8 +22,9 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.DeleteRoom
             if (room == null)
                 throw new NotFoundException("Otaq tapılmadı.");
 
-            // TODO (3-cü addım, Booking modulu bağlananda): əgər otağın aktiv/gələcək bronları varsa,
-            // burda ConflictException atılmalıdır ki, bron edilmiş otaq silinməsin.
+            var hasActiveBookings = await _mediator.Send(new CheckRoomHasActiveBookingsQuery(room.Id), cancellationToken);
+            if (hasActiveBookings)
+                throw new ConflictException("Bu otağın aktiv və ya gələcək bronları var. Arxivləşdirmədən əvvəl həmin bronları ləğv edin.");
 
             room.IsDeleted = true;
             room.UpdatedAt = DateTime.UtcNow;

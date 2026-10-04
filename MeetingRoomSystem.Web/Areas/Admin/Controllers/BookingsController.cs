@@ -36,7 +36,8 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             string? organiserId,
             string? search,
             int page = 1,
-            int upcomingPage = 1)
+            int upcomingPage = 1,
+            int cancelledPage = 1)
         {
             var client = _httpClientFactory.CreateClient("MeetingRoomApi");
 
@@ -70,17 +71,6 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 ? (await usersResponse.Content.ReadFromJsonAsync<PagedResultDto<UserDto>>(JsonOptions))?.Items ?? new()
                 : new List<UserDto>();
 
-            var statsUrl = "api/analytics/dashboard";
-            var statsParams = new List<string>();
-            if (dateFrom.HasValue) statsParams.Add($"from={Uri.EscapeDataString(dateFrom.Value.ToString("o"))}");
-            if (dateTo.HasValue) statsParams.Add($"to={Uri.EscapeDataString(dateTo.Value.ToString("o"))}");
-            if (statsParams.Count > 0) statsUrl += "?" + string.Join("&", statsParams);
-
-            var statsResponse = await client.GetAsync(statsUrl);
-            var stats = statsResponse.IsSuccessStatusCode
-                ? (await statsResponse.Content.ReadFromJsonAsync<DashboardSummaryDto>(JsonOptions))?.Summary
-                : null;
-
             var bakuZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Baku");
             var nowBaku = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, bakuZone);
             var todayBaku = nowBaku.Date;
@@ -99,6 +89,14 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 upcomingResult = await upcomingResponse.Content.ReadFromJsonAsync<PagedResultDto<BookingDto>>(JsonOptions) ?? upcomingResult;
             }
 
+            var cancelledResult = new PagedResultDto<BookingDto>(new List<BookingDto>(), cancelledPage, 10, 0);
+            var cancelledResponse = await client.GetAsync(
+                $"api/bookings?status=Cancelled&page={cancelledPage}&pageSize=10");
+            if (cancelledResponse.IsSuccessStatusCode)
+            {
+                cancelledResult = await cancelledResponse.Content.ReadFromJsonAsync<PagedResultDto<BookingDto>>(JsonOptions) ?? cancelledResult;
+            }
+
             ViewData["Status"] = status;
             ViewData["DateFrom"] = dateFrom;
             ViewData["DateTo"] = dateTo;
@@ -107,9 +105,168 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             ViewData["Search"] = search;
             ViewData["Rooms"] = rooms;
             ViewData["Organisers"] = organisers;
-            ViewData["Stats"] = stats;
             ViewData["TodayBookings"] = todayBookings;
             ViewData["UpcomingBookings"] = upcomingResult;
+            ViewData["CancelledBookings"] = cancelledResult;
+
+            return View(result);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> AllBookings(
+            BookingStatus? status,
+            DateTime? dateFrom,
+            DateTime? dateTo,
+            long? roomId,
+            string? organiserId,
+            string? search,
+            int page = 1)
+        {
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+
+            var url = $"api/bookings?page={page}&pageSize={PageSize}";
+            if (status.HasValue) url += $"&status={status.Value}";
+            if (dateFrom.HasValue) url += $"&dateFrom={Uri.EscapeDataString(dateFrom.Value.ToString("o"))}";
+            if (dateTo.HasValue) url += $"&dateTo={Uri.EscapeDataString(dateTo.Value.ToString("o"))}";
+            if (roomId is > 0) url += $"&roomId={roomId}";
+            if (!string.IsNullOrWhiteSpace(organiserId)) url += $"&organiserId={Uri.EscapeDataString(organiserId)}";
+            if (!string.IsNullOrWhiteSpace(search)) url += $"&search={Uri.EscapeDataString(search)}";
+
+            var result = new PagedResultDto<BookingDto>(new List<BookingDto>(), page, PageSize, 0);
+
+            var response = await client.GetAsync(url);
+            if (response.IsSuccessStatusCode)
+            {
+                result = await response.Content.ReadFromJsonAsync<PagedResultDto<BookingDto>>(JsonOptions) ?? result;
+            }
+            else
+            {
+                TempData["Error"] = "Bronlar yüklənərkən xəta baş verdi.";
+            }
+
+            var roomsResponse = await client.GetAsync("api/rooms?pageSize=1000");
+            var rooms = roomsResponse.IsSuccessStatusCode
+                ? (await roomsResponse.Content.ReadFromJsonAsync<PagedResultDto<RoomDto>>(JsonOptions))?.Items ?? new()
+                : new List<RoomDto>();
+
+            var usersResponse = await client.GetAsync("api/accounts?pageSize=1000");
+            var organisers = usersResponse.IsSuccessStatusCode
+                ? (await usersResponse.Content.ReadFromJsonAsync<PagedResultDto<UserDto>>(JsonOptions))?.Items ?? new()
+                : new List<UserDto>();
+
+            ViewData["Status"] = status;
+            ViewData["DateFrom"] = dateFrom;
+            ViewData["DateTo"] = dateTo;
+            ViewData["RoomId"] = roomId;
+            ViewData["OrganiserId"] = organiserId;
+            ViewData["Search"] = search;
+            ViewData["Rooms"] = rooms;
+            ViewData["Organisers"] = organisers;
+
+            return View(result);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> UpcomingBookings(
+            DateTime? dateFrom,
+            DateTime? dateTo,
+            long? roomId,
+            string? organiserId,
+            string? search,
+            int page = 1)
+        {
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+
+            var bakuZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Baku");
+            var nowBaku = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, bakuZone);
+            var tomorrowBaku = nowBaku.Date.AddDays(1);
+
+            var effectiveFrom = dateFrom.HasValue && dateFrom.Value.Date > tomorrowBaku ? dateFrom.Value.Date : tomorrowBaku;
+
+            var url = $"api/bookings?status=Confirmed&dateFrom={effectiveFrom:yyyy-MM-dd}&sortAscending=true&page={page}&pageSize={PageSize}";
+            if (dateTo.HasValue) url += $"&dateTo={Uri.EscapeDataString(dateTo.Value.ToString("o"))}";
+            if (roomId is > 0) url += $"&roomId={roomId}";
+            if (!string.IsNullOrWhiteSpace(organiserId)) url += $"&organiserId={Uri.EscapeDataString(organiserId)}";
+            if (!string.IsNullOrWhiteSpace(search)) url += $"&search={Uri.EscapeDataString(search)}";
+
+            var result = new PagedResultDto<BookingDto>(new List<BookingDto>(), page, PageSize, 0);
+            var response = await client.GetAsync(url);
+            if (response.IsSuccessStatusCode)
+            {
+                result = await response.Content.ReadFromJsonAsync<PagedResultDto<BookingDto>>(JsonOptions) ?? result;
+            }
+            else
+            {
+                TempData["Error"] = "Gələcək bronlar yüklənərkən xəta baş verdi.";
+            }
+
+            var roomsResponse = await client.GetAsync("api/rooms?pageSize=1000");
+            var rooms = roomsResponse.IsSuccessStatusCode
+                ? (await roomsResponse.Content.ReadFromJsonAsync<PagedResultDto<RoomDto>>(JsonOptions))?.Items ?? new()
+                : new List<RoomDto>();
+
+            var usersResponse = await client.GetAsync("api/accounts?pageSize=1000");
+            var organisers = usersResponse.IsSuccessStatusCode
+                ? (await usersResponse.Content.ReadFromJsonAsync<PagedResultDto<UserDto>>(JsonOptions))?.Items ?? new()
+                : new List<UserDto>();
+
+            ViewData["DateFrom"] = dateFrom;
+            ViewData["DateTo"] = dateTo;
+            ViewData["RoomId"] = roomId;
+            ViewData["OrganiserId"] = organiserId;
+            ViewData["Search"] = search;
+            ViewData["Rooms"] = rooms;
+            ViewData["Organisers"] = organisers;
+
+            return View(result);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> CancelledBookings(
+            DateTime? dateFrom,
+            DateTime? dateTo,
+            long? roomId,
+            string? organiserId,
+            string? search,
+            int page = 1)
+        {
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+
+            var url = $"api/bookings?status=Cancelled&page={page}&pageSize={PageSize}";
+            if (dateFrom.HasValue) url += $"&dateFrom={Uri.EscapeDataString(dateFrom.Value.ToString("o"))}";
+            if (dateTo.HasValue) url += $"&dateTo={Uri.EscapeDataString(dateTo.Value.ToString("o"))}";
+            if (roomId is > 0) url += $"&roomId={roomId}";
+            if (!string.IsNullOrWhiteSpace(organiserId)) url += $"&organiserId={Uri.EscapeDataString(organiserId)}";
+            if (!string.IsNullOrWhiteSpace(search)) url += $"&search={Uri.EscapeDataString(search)}";
+
+            var result = new PagedResultDto<BookingDto>(new List<BookingDto>(), page, PageSize, 0);
+            var response = await client.GetAsync(url);
+            if (response.IsSuccessStatusCode)
+            {
+                result = await response.Content.ReadFromJsonAsync<PagedResultDto<BookingDto>>(JsonOptions) ?? result;
+            }
+            else
+            {
+                TempData["Error"] = "Ləğv edilmiş bronlar yüklənərkən xəta baş verdi.";
+            }
+
+            var roomsResponse = await client.GetAsync("api/rooms?pageSize=1000");
+            var rooms = roomsResponse.IsSuccessStatusCode
+                ? (await roomsResponse.Content.ReadFromJsonAsync<PagedResultDto<RoomDto>>(JsonOptions))?.Items ?? new()
+                : new List<RoomDto>();
+
+            var usersResponse = await client.GetAsync("api/accounts?pageSize=1000");
+            var organisers = usersResponse.IsSuccessStatusCode
+                ? (await usersResponse.Content.ReadFromJsonAsync<PagedResultDto<UserDto>>(JsonOptions))?.Items ?? new()
+                : new List<UserDto>();
+
+            ViewData["DateFrom"] = dateFrom;
+            ViewData["DateTo"] = dateTo;
+            ViewData["RoomId"] = roomId;
+            ViewData["OrganiserId"] = organiserId;
+            ViewData["Search"] = search;
+            ViewData["Rooms"] = rooms;
+            ViewData["Organisers"] = organisers;
 
             return View(result);
         }

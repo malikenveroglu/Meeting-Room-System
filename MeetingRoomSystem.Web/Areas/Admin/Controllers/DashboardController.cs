@@ -1,5 +1,9 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using MeetingRoomSystem.Web.Models;
 
 namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
 {
@@ -9,14 +13,60 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
     {
         private readonly IHttpClientFactory _httpClientFactory;
 
+        private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+        {
+            Converters = { new JsonStringEnumConverter() }
+        };
+
         public DashboardController(IHttpClientFactory httpClientFactory)
         {
             _httpClientFactory = httpClientFactory;
         }
 
-        public IActionResult Index()
+        [HttpGet]
+        public async Task<IActionResult> Index(DateTime? dateFrom, DateTime? dateTo)
         {
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+
+            var roomsCountTask = client.GetAsync("api/rooms?pageSize=1");
+            var floorsCountTask = client.GetAsync("api/floors?pageSize=1");
+            var equipmentCountTask = client.GetAsync("api/equipment?pageSize=1");
+            var usersCountTask = client.GetAsync("api/accounts?pageSize=1");
+
+            await Task.WhenAll(roomsCountTask, floorsCountTask, equipmentCountTask, usersCountTask);
+
+            var roomsCount = await ReadTotalCountAsync(await roomsCountTask);
+            var floorsCount = await ReadTotalCountAsync(await floorsCountTask);
+            var equipmentCount = await ReadTotalCountAsync(await equipmentCountTask);
+            var usersCount = await ReadTotalCountAsync(await usersCountTask);
+
+            var statsUrl = "api/analytics/dashboard";
+            var statsParams = new List<string>();
+            if (dateFrom.HasValue) statsParams.Add($"from={Uri.EscapeDataString(dateFrom.Value.ToString("o"))}");
+            if (dateTo.HasValue) statsParams.Add($"to={Uri.EscapeDataString(dateTo.Value.ToString("o"))}");
+            if (statsParams.Count > 0) statsUrl += "?" + string.Join("&", statsParams);
+
+            var statsResponse = await client.GetAsync(statsUrl);
+            var stats = statsResponse.IsSuccessStatusCode
+                ? (await statsResponse.Content.ReadFromJsonAsync<DashboardSummaryDto>(JsonOptions))?.Summary
+                : null;
+
+            ViewData["RoomsCount"] = roomsCount;
+            ViewData["FloorsCount"] = floorsCount;
+            ViewData["EquipmentCount"] = equipmentCount;
+            ViewData["UsersCount"] = usersCount;
+            ViewData["Stats"] = stats;
+            ViewData["DateFrom"] = dateFrom;
+            ViewData["DateTo"] = dateTo;
+
             return View();
+        }
+
+        private static async Task<int> ReadTotalCountAsync(HttpResponseMessage response)
+        {
+            if (!response.IsSuccessStatusCode) return 0;
+            var result = await response.Content.ReadFromJsonAsync<PagedResultDto<object>>(JsonOptions);
+            return result?.TotalCount ?? 0;
         }
     }
 }

@@ -76,6 +76,33 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
         }
 
         [HttpGet]
+        public async Task<IActionResult> ActiveEquipment(string? search, int page = 1)
+        {
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+
+            var activeUrl = $"api/equipment?page={page}&pageSize={PageSize}";
+            if (!string.IsNullOrWhiteSpace(search))
+                activeUrl += $"&search={Uri.EscapeDataString(search)}";
+
+            var activeResult = new PagedResultDto<EquipmentDto>(new List<EquipmentDto>(), page, PageSize, 0);
+
+            var activeResponse = await client.GetAsync(activeUrl);
+            if (activeResponse.IsSuccessStatusCode)
+            {
+                activeResult = await activeResponse.Content.ReadFromJsonAsync<PagedResultDto<EquipmentDto>>(JsonOptions)
+                               ?? activeResult;
+            }
+            else
+            {
+                TempData["Error"] = "Avadanlıqlar yüklənərkən xəta baş verdi.";
+            }
+
+            ViewData["Search"] = search;
+
+            return View(activeResult);
+        }
+
+        [HttpGet]
         public IActionResult Create()
         {
             return View(new EquipmentFormVM());

@@ -73,6 +73,33 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
         }
 
         [HttpGet]
+        public async Task<IActionResult> ActiveFloors(string? search, int page = 1)
+        {
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+
+            var activeUrl = $"api/floors?page={page}&pageSize={PageSize}";
+            if (!string.IsNullOrWhiteSpace(search))
+                activeUrl += $"&search={Uri.EscapeDataString(search)}";
+
+            var activeResult = new PagedResultDto<FloorDto>(new List<FloorDto>(), page, PageSize, 0);
+
+            var activeResponse = await client.GetAsync(activeUrl);
+            if (activeResponse.IsSuccessStatusCode)
+            {
+                activeResult = await activeResponse.Content.ReadFromJsonAsync<PagedResultDto<FloorDto>>(JsonOptions)
+                               ?? activeResult;
+            }
+            else
+            {
+                TempData["Error"] = "Mərtəbələr yüklənərkən xəta baş verdi.";
+            }
+
+            ViewData["Search"] = search;
+
+            return View(activeResult);
+        }
+
+        [HttpGet]
         public IActionResult Create()
         {
             return View(new FloorFormVM());

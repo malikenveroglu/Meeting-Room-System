@@ -18,5 +18,8 @@
         FloorStatDto? BusiestFloor,
         OrganiserStatDto? TopOrganiser);
 
-    public record DashboardSummaryDto(BookingStatsDto Summary);
+    public record RevenuePointDto(DateTime PeriodStart, int BookingCount, decimal Revenue);
+    public record RevenueTrendDto(List<RevenuePointDto> Points, decimal TotalRevenue);
+
+    public record DashboardSummaryDto(BookingStatsDto Summary, RevenueTrendDto? RevenueTrend);
 }
