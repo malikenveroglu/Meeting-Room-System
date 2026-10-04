@@ -1,0 +1,738 @@
+﻿@{
+    ViewData["Title"] = "Boring";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="mb-0">🎮 Boring</h3>
+        <small class="text-muted">Üç kiçik oyun — sıxılanda bir az əylən.</small>
+    </div>
+    <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Dashboard
+    </a>
+</div>
+
+<!-- ================= GAME 1: Ship / Icebergs ================= -->
+<div class="card mb-4">
+    <div class="card-body text-center">
+        <h4 class="mb-1">🚢 Gəmi Oyunu</h4>
+        <small class="text-muted d-block mb-2">Boşluq / Yuxarı ox düyməsi, klik və ya toxunma ilə tullan. Buz dağlarından yayın!</small>
+
+        <div class="d-flex justify-content-center gap-4 mb-2">
+            <div><strong>Xal:</strong> <span id="score">0</span></div>
+            <div><strong>Ən yaxşı:</strong> <span id="highScore">0</span></div>
+        </div>
+
+        <div style="position:relative; display:inline-block;">
+            <canvas id="gameCanvas" width="800" height="280" style="background:linear-gradient(to bottom,#1e3c72,#2a5298); border-radius:8px; max-width:100%; touch-action:none;"></canvas>
+
+            <div id="startOverlay" style="position:absolute; top:0; left:0; width:100%; height:100%; display:flex; align-items:center; justify-content:center; color:#fff; font-size:1.2rem; background:rgba(0,0,0,0.35); border-radius:8px; cursor:pointer;">
+                Başlamaq üçün klikləyin / Boşluq düyməsinə basın
+            </div>
+
+            <button id="restartBtn" class="btn btn-primary" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); display:none;">
+                Yenidən başla
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ================= GAME 2: Noah - Animal Catching ================= -->
+<div class="card mb-4">
+    <div class="card-body text-center">
+        <h4 class="mb-1">🐘 Heyvan Toplama</h4>
+        <small class="text-muted d-block mb-2">Sol/Sağ ox düymələri (və ya ekranın sol/sağ yarısına toxunma) ilə Nuhu hərəkət etdirib düşən heyvanları tut. 3 canın var — buraxdığın hər heyvan 1 can aparır!</small>
+
+        <div class="d-flex justify-content-center gap-4 mb-2">
+            <div><strong>Toplanan:</strong> <span id="arkScore">0</span> / 20</div>
+            <div><strong>Can:</strong> <span id="arkLives">❤️❤️❤️</span></div>
+            <div><strong>Ən yaxşı:</strong> <span id="arkHighScore">0</span></div>
+        </div>
+
+        <div style="position:relative; display:inline-block;">
+            <canvas id="arkCanvas" width="800" height="280" style="background:linear-gradient(to bottom,#bfe6ff,#eaf7ff); border-radius:8px; max-width:100%; touch-action:none;"></canvas>
+
+            <div id="arkStartOverlay" style="position:absolute; top:0; left:0; width:100%; height:100%; display:flex; align-items:center; justify-content:center; color:#1a3a5c; font-size:1.2rem; background:rgba(255,255,255,0.45); border-radius:8px; cursor:pointer;">
+                Başlamaq üçün klikləyin / ox düymələrinə basın
+            </div>
+
+            <button id="arkRestartBtn" class="btn btn-primary" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); display:none;">
+                Yenidən başla
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ================= GAME 3: Noah - Flood Runner ================= -->
+<div class="card">
+    <div class="card-body text-center">
+        <h4 class="mb-1">🌊 Tufandan Qaçış</h4>
+        <small class="text-muted d-block mb-2">Yuxarı/Aşağı ox düymələri (və ya toxunma ilə yuxarı/aşağı sürüşdür) ilə platformalar arasında keç. Su get-gedə qalxır — aşağıda qalma! Uçan qalıqlardan da yayın.</small>
+
+        <div class="d-flex justify-content-center gap-4 mb-2">
+            <div><strong>Sağ qalma vaxtı:</strong> <span id="floodScore">0</span> san.</div>
+            <div><strong>Ən yaxşı:</strong> <span id="floodHighScore">0</span> san.</div>
+        </div>
+
+        <div style="position:relative; display:inline-block;">
+            <canvas id="floodCanvas" width="800" height="280" style="background:linear-gradient(to bottom,#2a5298,#1e3c72); border-radius:8px; max-width:100%; touch-action:none;"></canvas>
+
+            <div id="floodStartOverlay" style="position:absolute; top:0; left:0; width:100%; height:100%; display:flex; align-items:center; justify-content:center; color:#fff; font-size:1.2rem; background:rgba(0,0,0,0.35); border-radius:8px; cursor:pointer;">
+                Başlamaq üçün klikləyin / ox düymələrinə basın
+            </div>
+
+            <button id="floodRestartBtn" class="btn btn-primary" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); display:none;">
+                Yenidən başla
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // ================= GAME 1: Ship / Icebergs =================
+        (function () {
+            const canvas = document.getElementById('gameCanvas');
+            const ctx = canvas.getContext('2d');
+            const scoreEl = document.getElementById('score');
+            const highScoreEl = document.getElementById('highScore');
+            const startOverlay = document.getElementById('startOverlay');
+            const restartBtn = document.getElementById('restartBtn');
+
+            const W = canvas.width, H = canvas.height;
+            const GROUND_Y = H - 40;
+            const GRAVITY = 0.6;
+            const JUMP_VELOCITY = -11;
+
+            const START_SPEED = 3.0;
+            const MAX_SPEED = 12.5;
+            const SPEED_PER_SCORE = 0.05;
+            const SPEED_PER_FRAME = 0.0015;
+            const MIN_SPAWN_GAP = 42;
+            const BASE_SPAWN_GAP = 110;
+
+            let ship, obstacles, score, speed, frame, gameOver, started;
+            let highScore = parseInt(localStorage.getItem('boringShipHighScore') || '0', 10);
+            highScoreEl.textContent = highScore;
+
+            function reset() {
+                ship = { x: 70, y: GROUND_Y - 30, w: 44, h: 30, vy: 0, onGround: true };
+                obstacles = [];
+                score = 0;
+                speed = START_SPEED;
+                frame = 0;
+                gameOver = false;
+                started = false;
+                restartBtn.style.display = 'none';
+                startOverlay.style.display = 'flex';
+                scoreEl.textContent = '0';
+            }
+
+            function jump() {
+                if (!started) {
+                    started = true;
+                    startOverlay.style.display = 'none';
+                    return;
+                }
+                if (gameOver) return;
+                if (ship.onGround) {
+                    ship.vy = JUMP_VELOCITY;
+                    ship.onGround = false;
+                }
+            }
+
+            function spawnObstacle() {
+                const h = 24 + Math.random() * 28;
+                const w = 20 + Math.random() * 20;
+                obstacles.push({ x: W + 10, y: GROUND_Y - h, w: w, h: h });
+            }
+
+            function nextSpawnGap() {
+                const progress = Math.min(1, (speed - START_SPEED) / (MAX_SPEED - START_SPEED));
+                const gap = BASE_SPAWN_GAP - progress * (BASE_SPAWN_GAP - MIN_SPAWN_GAP);
+                return Math.max(MIN_SPAWN_GAP, Math.floor(gap + (Math.random() * 10 - 5)));
+            }
+
+            let nextSpawnAt = BASE_SPAWN_GAP;
+
+            function rectsOverlap(a, b) {
+                return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+            }
+
+            function update() {
+                if (!started || gameOver) return;
+                frame++;
+
+                speed = Math.min(MAX_SPEED, speed + SPEED_PER_FRAME);
+
+                ship.vy += GRAVITY;
+                ship.y += ship.vy;
+                if (ship.y >= GROUND_Y - ship.h) {
+                    ship.y = GROUND_Y - ship.h;
+                    ship.vy = 0;
+                    ship.onGround = true;
+                }
+
+                if (frame >= nextSpawnAt) {
+                    spawnObstacle();
+                    nextSpawnAt = frame + nextSpawnGap();
+                }
+
+                const shipHitbox = { x: ship.x + 8, y: ship.y + 6, w: ship.w - 16, h: ship.h - 10 };
+
+                for (let i = obstacles.length - 1; i >= 0; i--) {
+                    obstacles[i].x -= speed;
+
+                    const obHitbox = { x: obstacles[i].x + 4, y: obstacles[i].y + 4, w: obstacles[i].w - 8, h: obstacles[i].h - 6 };
+                    if (rectsOverlap(shipHitbox, obHitbox)) {
+                        endGame();
+                        break;
+                    }
+
+                    if (obstacles[i].x + obstacles[i].w < 0) {
+                        obstacles.splice(i, 1);
+                        score++;
+                        scoreEl.textContent = score;
+                        speed = Math.min(MAX_SPEED, speed + SPEED_PER_SCORE);
+                    }
+                }
+            }
+
+            function endGame() {
+                gameOver = true;
+                if (score > highScore) {
+                    highScore = score;
+                    localStorage.setItem('boringShipHighScore', String(highScore));
+                    highScoreEl.textContent = highScore;
+                }
+                restartBtn.style.display = 'block';
+            }
+
+            function drawShip() {
+                const x = ship.x, y = ship.y, w = ship.w, h = ship.h;
+
+                ctx.fillStyle = '#e8e8e8';
+                ctx.beginPath();
+                ctx.moveTo(x, y + h * 0.55);
+                ctx.lineTo(x + w * 0.12, y + h);
+                ctx.lineTo(x + w * 0.88, y + h);
+                ctx.lineTo(x + w, y + h * 0.55);
+                ctx.closePath();
+                ctx.fill();
+                ctx.strokeStyle = '#9aa0a6';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+
+                ctx.fillStyle = '#5c7cfa';
+                ctx.fillRect(x + w * 0.1, y + h * 0.8, w * 0.8, h * 0.12);
+
+                ctx.fillStyle = '#cfd4da';
+                ctx.fillRect(x + w * 0.22, y + h * 0.18, w * 0.4, h * 0.4);
+                ctx.strokeStyle = '#9aa0a6';
+                ctx.strokeRect(x + w * 0.22, y + h * 0.18, w * 0.4, h * 0.4);
+
+                ctx.fillStyle = '#2a5298';
+                ctx.fillRect(x + w * 0.32, y + h * 0.26, w * 0.12, h * 0.14);
+
+                ctx.strokeStyle = '#8a8a8a';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(x + w * 0.68, y + h * 0.18);
+                ctx.lineTo(x + w * 0.68, y - h * 0.35);
+                ctx.stroke();
+
+                ctx.fillStyle = '#d33';
+                ctx.beginPath();
+                ctx.moveTo(x + w * 0.68, y - h * 0.35);
+                ctx.lineTo(x + w * 0.68 + 12, y - h * 0.25);
+                ctx.lineTo(x + w * 0.68, y - h * 0.15);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            function draw() {
+                ctx.clearRect(0, 0, W, H);
+
+                ctx.fillStyle = 'rgba(255,255,255,0.15)';
+                ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
+
+                drawShip();
+
+                ctx.fillStyle = '#e8f6ff';
+                obstacles.forEach(o => {
+                    ctx.beginPath();
+                    ctx.moveTo(o.x, o.y + o.h);
+                    ctx.lineTo(o.x + o.w / 2, o.y);
+                    ctx.lineTo(o.x + o.w, o.y + o.h);
+                    ctx.closePath();
+                    ctx.fill();
+                });
+
+                if (gameOver) {
+                    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+                    ctx.fillRect(0, 0, W, H);
+                    ctx.fillStyle = '#fff';
+                    ctx.font = 'bold 28px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('Oyun bitdi!', W / 2, H / 2 - 10);
+                    ctx.font = '16px sans-serif';
+                    ctx.fillText('Xal: ' + score, W / 2, H / 2 + 20);
+                }
+            }
+
+            function loop() {
+                update();
+                draw();
+                requestAnimationFrame(loop);
+            }
+
+            canvas.addEventListener('mousedown', jump);
+            canvas.addEventListener('touchstart', function (e) { e.preventDefault(); jump(); }, { passive: false });
+            startOverlay.addEventListener('click', jump);
+            document.addEventListener('keydown', function (e) {
+                if (e.code === 'Space' || e.code === 'ArrowUp') {
+                    e.preventDefault();
+                    jump();
+                }
+            });
+            restartBtn.addEventListener('click', function () {
+                reset();
+            });
+
+            reset();
+            loop();
+        })();
+
+                // ================= GAME 2: Noah - Animal Catching (Ark Builder) =================
+        (function () {
+            const canvas = document.getElementById('arkCanvas');
+            const ctx = canvas.getContext('2d');
+            const scoreEl = document.getElementById('arkScore');
+            const livesEl = document.getElementById('arkLives');
+            const highScoreEl = document.getElementById('arkHighScore');
+            const startOverlay = document.getElementById('arkStartOverlay');
+            const restartBtn = document.getElementById('arkRestartBtn');
+
+            const W = canvas.width, H = canvas.height;
+            const GROUND_Y = H - 50;
+            const WIN_TARGET = 20;
+            const START_LIVES = 3;
+            const ANIMALS = ['🐘', '🦁', '🦒', '🐰'];
+
+            const MOVE_SPEED = 5;
+            const FALL_START_SPEED = 0.7;
+            const FALL_MAX_SPEED = 1.6;
+            const FALL_SPEED_PER_FRAME = 0.0004;
+            const FALL_DRAW_MULTIPLIER = 1.3;
+
+            let noah, animalsArr, caught, lives, fallSpeed, frame, nextSpawnAt;
+            let gameOver, won, started;
+            let keys = { left: false, right: false };
+
+            let highScore = parseInt(localStorage.getItem('arkCatchHighScore') || '0', 10);
+            highScoreEl.textContent = highScore;
+
+            function heartsText(n) {
+                return '❤️'.repeat(Math.max(0, n)) + '🖤'.repeat(Math.max(0, START_LIVES - n));
+            }
+
+            function reset() {
+                noah = { x: W / 2 - 15, y: GROUND_Y - 34, w: 30, h: 34 };
+                animalsArr = [];
+                caught = 0;
+                lives = START_LIVES;
+                fallSpeed = FALL_START_SPEED;
+                frame = 0;
+                nextSpawnAt = 60;
+                gameOver = false;
+                won = false;
+                started = false;
+                restartBtn.style.display = 'none';
+                startOverlay.style.display = 'flex';
+                scoreEl.textContent = '0';
+                livesEl.textContent = heartsText(lives);
+            }
+
+            function beginIfNeeded() {
+                if (!started) {
+                    started = true;
+                    startOverlay.style.display = 'none';
+                }
+            }
+
+            function spawnAnimal() {
+                const emoji = ANIMALS[Math.floor(Math.random() * ANIMALS.length)];
+                const x = 30 + Math.random() * (W - 60);
+                animalsArr.push({ x: x, y: -20, emoji: emoji, w: 28, h: 28 });
+            }
+
+            function rectsOverlap(a, b) {
+                return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+            }
+
+            function update() {
+                if (!started || gameOver || won) return;
+                frame++;
+
+                fallSpeed = Math.min(FALL_MAX_SPEED, fallSpeed + FALL_SPEED_PER_FRAME);
+
+                if (keys.left) noah.x -= MOVE_SPEED;
+                if (keys.right) noah.x += MOVE_SPEED;
+                noah.x = Math.max(0, Math.min(W - noah.w, noah.x));
+
+                if (frame >= nextSpawnAt) {
+                    spawnAnimal();
+                    nextSpawnAt = frame + 65 + Math.floor(Math.random() * 35);
+                }
+
+                const noahHitbox = { x: noah.x, y: noah.y, w: noah.w, h: noah.h };
+
+                for (let i = animalsArr.length - 1; i >= 0; i--) {
+                    const a = animalsArr[i];
+                    a.y += fallSpeed * FALL_DRAW_MULTIPLIER;
+
+                    const aHitbox = { x: a.x, y: a.y, w: a.w, h: a.h };
+                    if (rectsOverlap(noahHitbox, aHitbox)) {
+                        animalsArr.splice(i, 1);
+                        caught++;
+                        scoreEl.textContent = caught;
+                        if (caught >= WIN_TARGET) {
+                            winGame();
+                        }
+                        continue;
+                    }
+
+                    if (a.y > GROUND_Y + noah.h) {
+                        animalsArr.splice(i, 1);
+                        lives--;
+                        livesEl.textContent = heartsText(lives);
+                        if (lives <= 0) {
+                            endGame();
+                        }
+                    }
+                }
+            }
+
+            function endGame() {
+                gameOver = true;
+                saveHighScore();
+                restartBtn.style.display = 'block';
+            }
+
+            function winGame() {
+                won = true;
+                saveHighScore();
+                restartBtn.style.display = 'block';
+            }
+
+            function saveHighScore() {
+                if (caught > highScore) {
+                    highScore = caught;
+                    localStorage.setItem('arkCatchHighScore', String(highScore));
+                    highScoreEl.textContent = highScore;
+                }
+            }
+
+            function drawNoah() {
+                const x = noah.x, y = noah.y, w = noah.w, h = noah.h;
+                ctx.fillStyle = '#7b4a24';
+                ctx.fillRect(x + w * 0.25, y + h * 0.35, w * 0.5, h * 0.55);
+                ctx.fillStyle = '#f0c27b';
+                ctx.beginPath();
+                ctx.arc(x + w * 0.5, y + h * 0.18, w * 0.22, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#5c3d1e';
+                ctx.fillRect(x + w * 0.28, y + h * 0.02, w * 0.44, h * 0.14);
+            }
+
+            function draw() {
+                ctx.clearRect(0, 0, W, H);
+
+                ctx.fillStyle = 'rgba(70,120,170,0.25)';
+                ctx.fillRect(0, GROUND_Y + noah.h, W, H - (GROUND_Y + noah.h));
+                ctx.strokeStyle = 'rgba(0,0,0,0.15)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(0, GROUND_Y + noah.h);
+                ctx.lineTo(W, GROUND_Y + noah.h);
+                ctx.stroke();
+
+                animalsArr.forEach(a => {
+                    ctx.font = '26px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(a.emoji, a.x + a.w / 2, a.y + a.h);
+                });
+
+                drawNoah();
+
+                ctx.fillStyle = '#1a3a5c';
+                ctx.font = 'bold 14px sans-serif';
+                ctx.textAlign = 'left';
+                ctx.fillText('🚢 Gəmi doluşu: ' + caught + ' / ' + WIN_TARGET, 12, 22);
+
+                if (gameOver) {
+                    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+                    ctx.fillRect(0, 0, W, H);
+                    ctx.fillStyle = '#fff';
+                    ctx.font = 'bold 26px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('Canların bitdi!', W / 2, H / 2 - 10);
+                    ctx.font = '16px sans-serif';
+                    ctx.fillText('Toplanan heyvan: ' + caught, W / 2, H / 2 + 20);
+                } else if (won) {
+                    ctx.fillStyle = 'rgba(0,80,0,0.5)';
+                    ctx.fillRect(0, 0, W, H);
+                    ctx.fillStyle = '#fff';
+                    ctx.font = 'bold 26px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('Gəmi dolu — qalib gəldin!', W / 2, H / 2 - 10);
+                    ctx.font = '16px sans-serif';
+                    ctx.fillText('Toplanan heyvan: ' + caught, W / 2, H / 2 + 20);
+                }
+            }
+
+            function loop() {
+                update();
+                draw();
+                requestAnimationFrame(loop);
+            }
+
+            document.addEventListener('keydown', function (e) {
+                if (e.code === 'ArrowLeft') { keys.left = true; beginIfNeeded(); e.preventDefault(); }
+                if (e.code === 'ArrowRight') { keys.right = true; beginIfNeeded(); e.preventDefault(); }
+            });
+            document.addEventListener('keyup', function (e) {
+                if (e.code === 'ArrowLeft') keys.left = false;
+                if (e.code === 'ArrowRight') keys.right = false;
+            });
+
+            function touchHandler(e) {
+                e.preventDefault();
+                beginIfNeeded();
+                const rect = canvas.getBoundingClientRect();
+                const touchX = (e.touches[0].clientX - rect.left) * (W / rect.width);
+                if (touchX < W / 2) { keys.left = true; keys.right = false; }
+                else { keys.right = true; keys.left = false; }
+            }
+            canvas.addEventListener('touchstart', touchHandler, { passive: false });
+            canvas.addEventListener('touchmove', touchHandler, { passive: false });
+            canvas.addEventListener('touchend', function (e) {
+                e.preventDefault();
+                keys.left = false; keys.right = false;
+            }, { passive: false });
+
+            startOverlay.addEventListener('click', beginIfNeeded);
+            restartBtn.addEventListener('click', function () { reset(); });
+
+            reset();
+            loop();
+        })();
+
+                // ================= GAME 3: Noah - Flood Runner (lane climbing) =================
+        (function () {
+            const canvas = document.getElementById('floodCanvas');
+            const ctx = canvas.getContext('2d');
+            const scoreEl = document.getElementById('floodScore');
+            const highScoreEl = document.getElementById('floodHighScore');
+            const startOverlay = document.getElementById('floodStartOverlay');
+            const restartBtn = document.getElementById('floodRestartBtn');
+
+            const W = canvas.width, H = canvas.height;
+            const LANE_H = 40;
+            const LANES = [H - 50, H - 130, H - 210];
+            const NOAH_X = 90;
+
+            const WATER_START_RISE = 0.025;
+            const WATER_MAX_RISE = 0.55;
+            const WATER_RISE_PER_FRAME = 0.00004;
+
+            const DEBRIS_START_SPEED = 1.8;
+            const DEBRIS_MAX_SPEED = 4.5;
+            const DEBRIS_SPEED_PER_FRAME = 0.0008;
+
+            let laneIndex, waterLevel, waterRise, debrisSpeed, frame, nextSpawnAt;
+            let debris, gameOver, started;
+
+            let highScore = parseFloat(localStorage.getItem('floodRunnerHighScore') || '0');
+            highScoreEl.textContent = highScore.toFixed(1);
+
+            function reset() {
+                laneIndex = 0;
+                waterLevel = 0;
+                waterRise = WATER_START_RISE;
+                debrisSpeed = DEBRIS_START_SPEED;
+                frame = 0;
+                nextSpawnAt = 110;
+                debris = [];
+                gameOver = false;
+                started = false;
+                restartBtn.style.display = 'none';
+                startOverlay.style.display = 'flex';
+                scoreEl.textContent = '0';
+            }
+
+            function beginIfNeeded() {
+                if (!started) {
+                    started = true;
+                    startOverlay.style.display = 'none';
+                }
+            }
+
+            function climbUp() {
+                beginIfNeeded();
+                if (gameOver) return;
+                if (laneIndex < LANES.length - 1) laneIndex++;
+            }
+
+            function climbDown() {
+                beginIfNeeded();
+                if (gameOver) return;
+                if (laneIndex > 0) laneIndex--;
+            }
+
+            function spawnDebris() {
+                const lane = Math.floor(Math.random() * LANES.length);
+                debris.push({ x: W + 20, lane: lane, w: 24, h: 24 });
+            }
+
+            function rectsOverlap(a, b) {
+                return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+            }
+
+            function update() {
+                if (!started || gameOver) return;
+                frame++;
+
+                waterRise = Math.min(WATER_MAX_RISE, waterRise + WATER_RISE_PER_FRAME);
+                waterLevel += waterRise;
+                debrisSpeed = Math.min(DEBRIS_MAX_SPEED, debrisSpeed + DEBRIS_SPEED_PER_FRAME);
+
+                if (frame >= nextSpawnAt) {
+                    spawnDebris();
+                    nextSpawnAt = frame + 80 + Math.floor(Math.random() * 40);
+                }
+
+                const waterTopY = H - waterLevel;
+                const noahY = LANES[laneIndex] - 34;
+                const noahHitbox = { x: NOAH_X, y: noahY, w: 30, h: 34 };
+
+                for (let i = debris.length - 1; i >= 0; i--) {
+                    const d = debris[i];
+                    d.x -= debrisSpeed;
+
+                    const dHitbox = { x: d.x, y: LANES[d.lane] - d.h, w: d.w, h: d.h };
+                    if (d.lane === laneIndex && rectsOverlap(noahHitbox, dHitbox)) {
+                        endGame();
+                        break;
+                    }
+
+                    if (d.x + d.w < 0) {
+                        debris.splice(i, 1);
+                    }
+                }
+
+                if (waterTopY <= LANES[laneIndex] + 6) {
+                    endGame();
+                }
+
+                scoreEl.textContent = (frame / 60).toFixed(1);
+            }
+
+            function endGame() {
+                gameOver = true;
+                const survived = frame / 60;
+                if (survived > highScore) {
+                    highScore = survived;
+                    localStorage.setItem('floodRunnerHighScore', String(highScore));
+                    highScoreEl.textContent = highScore.toFixed(1);
+                }
+                restartBtn.style.display = 'block';
+            }
+
+            function drawNoah() {
+                const y = LANES[laneIndex] - 34;
+                const x = NOAH_X, w = 30, h = 34;
+                ctx.fillStyle = '#7b4a24';
+                ctx.fillRect(x + w * 0.25, y + h * 0.35, w * 0.5, h * 0.55);
+                ctx.fillStyle = '#f0c27b';
+                ctx.beginPath();
+                ctx.arc(x + w * 0.5, y + h * 0.18, w * 0.22, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#5c3d1e';
+                ctx.fillRect(x + w * 0.28, y + h * 0.02, w * 0.44, h * 0.14);
+            }
+
+            function draw() {
+                ctx.clearRect(0, 0, W, H);
+
+                LANES.forEach((y, idx) => {
+                    ctx.fillStyle = idx === laneIndex ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.18)';
+                    ctx.fillRect(40, y, W - 80, 6);
+                });
+
+                ctx.font = '22px sans-serif';
+                ctx.textAlign = 'center';
+                debris.forEach(d => {
+                    ctx.fillText('🪨', d.x + d.w / 2, LANES[d.lane]);
+                });
+
+                drawNoah();
+
+                const waterTopY = H - waterLevel;
+                ctx.fillStyle = 'rgba(100,170,230,0.55)';
+                ctx.fillRect(0, waterTopY, W, H - waterTopY);
+                ctx.fillStyle = 'rgba(100,170,230,0.9)';
+                ctx.fillRect(0, waterTopY, W, 4);
+
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 13px sans-serif';
+                ctx.textAlign = 'left';
+                ctx.fillText('Yuxarı/Aşağı ox düymələri ilə platforma dəyiş', 12, 22);
+
+                if (gameOver) {
+                    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+                    ctx.fillRect(0, 0, W, H);
+                    ctx.fillStyle = '#fff';
+                    ctx.font = 'bold 26px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('Daşqın səni tutdu!', W / 2, H / 2 - 10);
+                    ctx.font = '16px sans-serif';
+                    ctx.fillText('Sağ qalma vaxtı: ' + (frame / 60).toFixed(1) + ' san.', W / 2, H / 2 + 20);
+                }
+            }
+
+            function loop() {
+                update();
+                draw();
+                requestAnimationFrame(loop);
+            }
+
+            document.addEventListener('keydown', function (e) {
+                if (e.code === 'ArrowUp') { climbUp(); e.preventDefault(); }
+                if (e.code === 'ArrowDown') { climbDown(); e.preventDefault(); }
+            });
+
+            let touchStartY = null;
+            canvas.addEventListener('touchstart', function (e) {
+                e.preventDefault();
+                beginIfNeeded();
+                touchStartY = e.touches[0].clientY;
+            }, { passive: false });
+            canvas.addEventListener('touchend', function (e) {
+                e.preventDefault();
+                if (touchStartY === null) return;
+                const endY = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientY : touchStartY;
+                const dy = touchStartY - endY;
+                if (dy > 25) climbUp();
+                else if (dy < -25) climbDown();
+                touchStartY = null;
+            }, { passive: false });
+
+            startOverlay.addEventListener('click', beginIfNeeded);
+            restartBtn.addEventListener('click', function () { reset(); });
+
+            reset();
+            loop();
+        })();
+    </script>
+}

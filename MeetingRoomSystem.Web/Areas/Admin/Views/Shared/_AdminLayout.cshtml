@@ -20,6 +20,17 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@@1.13.1/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/admin-lte@@4.10.0/dist/css/adminlte.min.css" />
 
+        <style>
+        @@keyframes shipBob {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-2px) rotate(-4deg); }
+        }
+        .brand-ship {
+            animation: shipBob 2.4s ease-in-out infinite;
+            transform-origin: center bottom;
+        }
+    </style>
+
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body class="layout-fixed sidebar-expand-lg bg-body-tertiary">
@@ -63,9 +74,15 @@
 
         <!-- Sidebar -->
         <aside class="app-sidebar bg-body-secondary shadow" data-bs-theme="dark">
-            <div class="sidebar-brand">
-                <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="brand-link">
-                    <span class="brand-text fw-bold">RoomSync Admin</span>
+                        <div class="sidebar-brand">
+                <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="brand-link d-flex align-items-center justify-content-center gap-2">
+                    <svg class="brand-ship" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#d97757" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 15 L20 15 L18 20 Q12 22 6 20 Z"/>
+                        <path d="M12 3 V14"/>
+                        <path d="M12 4 L18 9.5 L12 10.5 Z"/>
+                        <path d="M12 5.5 L8 9.5 L12 10.5 Z"/>
+                    </svg>
+                    <span class="brand-text fw-bold">Noah's Room</span>
                 </a>
             </div>
 
@@ -80,31 +97,45 @@
                             </a>
                         </li>
                         <li class="nav-item">
+                            <a asp-area="Admin" asp-controller="Graphics" asp-action="Index"
+                               class="nav-link @(currentController == "Graphics" ? "active" : "")">
+                                <i class="nav-icon bi bi-bar-chart-line"></i>
+                                <p>Graphics</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
                             <a asp-area="Admin" asp-controller="Floors" asp-action="Index"
                                class="nav-link @(currentController == "Floors" ? "active" : "")">
                                 <i class="nav-icon bi bi-building"></i>
-                                <p>Mərtəbələr</p>
+                                <p>Floors</p>
                             </a>
                         </li>
                         <li class="nav-item">
                             <a asp-area="Admin" asp-controller="Equipment" asp-action="Index"
                                class="nav-link @(currentController == "Equipment" ? "active" : "")">
                                 <i class="nav-icon bi bi-tools"></i>
-                                <p>Avadanlıqlar</p>
+                                <p>Equipments</p>
                             </a>
                         </li>
                         <li class="nav-item">
                             <a asp-area="Admin" asp-controller="Rooms" asp-action="Index"
                                class="nav-link @(currentController == "Rooms" ? "active" : "")">
                                 <i class="nav-icon bi bi-door-open"></i>
-                                <p>Otaqlar</p>
+                                <p>Rooms</p>
                             </a>
                         </li>
                         <li class="nav-item">
                             <a asp-area="Admin" asp-controller="Bookings" asp-action="Index"
                                class="nav-link @(currentController == "Bookings" ? "active" : "")">
                                 <i class="nav-icon bi bi-calendar-check"></i>
-                                <p>Bronlar</p>
+                                <p>Bookings</p>
+                            </a>
+                        </li>
+                         <li class="nav-item">
+                            <a asp-area="Admin" asp-controller="Boring" asp-action="Index"
+                               class="nav-link @(currentController == "Boring" ? "active" : "")">
+                                <i class="nav-icon bi bi-joystick"></i>
+                                <p>Boring</p>
                             </a>
                         </li>
                     </ul>

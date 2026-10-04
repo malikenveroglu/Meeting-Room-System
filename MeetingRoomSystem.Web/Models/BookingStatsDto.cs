@@ -21,5 +21,18 @@
     public record RevenuePointDto(DateTime PeriodStart, int BookingCount, decimal Revenue);
     public record RevenueTrendDto(List<RevenuePointDto> Points, decimal TotalRevenue);
 
-    public record DashboardSummaryDto(BookingStatsDto Summary, RevenueTrendDto? RevenueTrend);
+    public record RoomPerformanceDto(long RoomId, string RoomName, int BookingCount, decimal TotalRevenue);
+    public record OrganiserPerformanceDto(string OrganiserId, string OrganiserName, int BookingCount, decimal TotalSpent);
+    public record CancellerDto(string OrganiserId, string OrganiserName, int CancelledCount);
+    public record CancellationPointDto(DateTime PeriodStart, int CancelledCount);
+    public record RoomCancellationDto(long RoomId, string RoomName, int CancelledCount);
+
+    public record DashboardSummaryDto(
+        BookingStatsDto Summary,
+        RevenueTrendDto? RevenueTrend,
+        List<RoomPerformanceDto>? TopRooms = null,
+        List<OrganiserPerformanceDto>? TopOrganisers = null,
+        List<CancellerDto>? TopCancellers = null,
+        List<CancellationPointDto>? CancellationTrend = null,
+        List<RoomCancellationDto>? RoomCancellations = null);
 }
