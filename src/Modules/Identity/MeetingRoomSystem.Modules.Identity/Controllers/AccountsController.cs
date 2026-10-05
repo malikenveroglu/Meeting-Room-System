@@ -4,7 +4,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using MeetingRoomSystem.Modules.Identity.DTOs;
+using MeetingRoomSystem.Modules.Identity.Features.Users.Commands.SetUserBlocked;
 using MeetingRoomSystem.Modules.Identity.Features.Users.Queries.GetAllUsers;
+using MeetingRoomSystem.Modules.Identity.Features.Users.Queries.GetUserById;
 using MeetingRoomSystem.Modules.Identity.Options;
 using MeetingRoomSystem.Modules.Identity.Services.Interfaces;
 
@@ -61,9 +63,35 @@ namespace MeetingRoomSystem.Modules.Identity.Controllers
 
         [Authorize(Roles = AppRoles.Admin)]
         [HttpGet]
-        public async Task<IActionResult> GetAllUsers(string? search, int page = 1, int pageSize = 10)
+        public async Task<IActionResult> GetAllUsers(string? search, bool? blocked, int page = 1, int pageSize = 10)
         {
-            var result = await _mediator.Send(new GetAllUsersQuery(search, page, pageSize));
+            var result = await _mediator.Send(new GetAllUsersQuery(search, page, pageSize, blocked));
+            return Ok(result);
+        }
+
+        [Authorize(Roles = AppRoles.Admin)]
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetUserById(string id)
+        {
+            var result = await _mediator.Send(new GetUserByIdQuery(id));
+            return Ok(result);
+        }
+
+        [Authorize(Roles = AppRoles.Admin)]
+        [HttpPut("{id}/block")]
+        public async Task<IActionResult> Block(string id)
+        {
+            var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var result = await _mediator.Send(new SetUserBlockedCommand(id, true, currentUserId));
+            return Ok(result);
+        }
+
+        [Authorize(Roles = AppRoles.Admin)]
+        [HttpPut("{id}/unblock")]
+        public async Task<IActionResult> Unblock(string id)
+        {
+            var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var result = await _mediator.Send(new SetUserBlockedCommand(id, false, currentUserId));
             return Ok(result);
         }
     }

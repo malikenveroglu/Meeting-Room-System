@@ -31,6 +31,14 @@ namespace MeetingRoomSystem.Modules.Identity.Features.Users.Queries.GetAllUsers
                     EF.Functions.Like(u.Email!, $"%{search}%"));
             }
 
+            if (request.Blocked.HasValue)
+            {
+                var threshold = UserBlocking.BlockedThreshold;
+                query = request.Blocked.Value
+                    ? query.Where(u => u.LockoutEnd != null && u.LockoutEnd >= threshold)
+                    : query.Where(u => u.LockoutEnd == null || u.LockoutEnd < threshold);
+            }
+
             var page = request.Page < 1 ? 1 : request.Page;
             var pageSize = request.PageSize < 1 ? 10 : Math.Min(request.PageSize, 1000);
 
@@ -47,7 +55,7 @@ namespace MeetingRoomSystem.Modules.Identity.Features.Users.Queries.GetAllUsers
             {
                 var roles = await _userManager.GetRolesAsync(user);
                 var role = roles.FirstOrDefault() ?? AppRoles.Employee;
-                items.Add(new UserDto(user.Id, user.Name, user.Surname, user.Email!, role));
+                items.Add(new UserDto(user.Id, user.Name, user.Surname, user.Email!, role, UserBlocking.IsBlocked(user)));
             }
 
             return new PagedResult<UserDto>(items, page, pageSize, totalCount);
