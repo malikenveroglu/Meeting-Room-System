@@ -13,8 +13,8 @@
 
             if (type == BookingType.Monthly)
             {
-                var months = Math.Ceiling(duration.TotalDays / 30.0);
-                return Math.Round(pricePerMonth * (decimal)months, 2);
+                var days = (decimal)Math.Ceiling(duration.TotalDays);
+                return Math.Round(pricePerMonth * days / 30m, 2);
             }
 
             var hours = (decimal)duration.TotalHours;

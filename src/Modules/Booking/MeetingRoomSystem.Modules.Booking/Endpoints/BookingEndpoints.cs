@@ -31,10 +31,10 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
                 .RequireAuthorization()
                 .WithOpenApi(operation =>
                 {
-                    operation.Parameters[0].Description = "Axtarılan aralığın başlanğıcı (UTC, məs. 2026-09-27T06:00:00)";
-                    operation.Parameters[0].Example = new OpenApiString("2026-09-27T06:00:00");
-                    operation.Parameters[1].Description = "Axtarılan aralığın sonu (UTC, məs. 2026-09-27T08:00:00)";
-                    operation.Parameters[1].Example = new OpenApiString("2026-09-27T08:00:00");
+                    operation.Parameters[0].Description = "Aralığın başlanğıcı (Bakı yerli vaxtı, məs. 2026-09-27T10:00:00)";
+                    operation.Parameters[0].Example = new OpenApiString("2026-09-27T10:00:00");
+                    operation.Parameters[1].Description = "Aralığın sonu (Bakı yerli vaxtı, məs. 2026-09-27T10:00:00)";
+                    operation.Parameters[1].Example = new OpenApiString("2026-09-27T10:00:00");
                     operation.Parameters[2].Description = "Minimum tutum";
                     operation.Parameters[3].Description = "Mərtəbənin ID-si";
                     operation.Parameters[4].Description = "Otaqda olmalı avadanlıqların ID-ləri — hamısı eyni anda olmalıdır";
@@ -44,18 +44,18 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
             group.MapPost("/", CreateBooking).RequireAuthorization();
 
             group.MapGet("/rooms/{roomId}/calendar", GetRoomCalendar)
-                .RequireAuthorization()
+                .RequireAuthorization(p => p.RequireRole("Admin"))
                 .WithOpenApi(operation =>
                 {
-                    operation.Parameters[1].Description = "Aralığın başlanğıcı (UTC, məs. 2026-09-27T06:00:00)";
-                    operation.Parameters[1].Example = new OpenApiString("2026-09-27T06:00:00");
-                    operation.Parameters[2].Description = "Aralığın sonu (UTC, məs. 2026-09-27T08:00:00)";
-                    operation.Parameters[2].Example = new OpenApiString("2026-09-27T08:00:00");
+                    operation.Parameters[1].Description = "Aralığın başlanğıcı (Bakı yerli vaxtı, məs. 2026-09-27T10:00:00)";
+                    operation.Parameters[1].Example = new OpenApiString("2026-09-27T10:00:00");
+                    operation.Parameters[2].Description = "Aralığın sonu (Bakı yerli vaxtı, məs. 2026-09-27T12:00:00)";
+                    operation.Parameters[2].Example = new OpenApiString("2026-09-27T12:00:00");
                     return operation;
                 });
 
             group.MapGet("/day", GetBookingsByDate)
-                .RequireAuthorization()
+                .RequireAuthorization(p => p.RequireRole("Admin"))
                 .WithOpenApi(operation =>
                 {
                     operation.Parameters[0].Description = "Baxılacaq gün (saat hissəsi nəzərə alınmır, yalnız tarix)";
@@ -79,8 +79,8 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
                 .WithOpenApi(operation =>
                 {
                     operation.Parameters[0].Description = "Statusa görə filtr: Confirmed və ya Cancelled (boş = hamısı)";
-                    operation.Parameters[1].Description = "Aralığın başlanğıcı (UTC, məs. 2026-09-01T00:00:00) — bundan sonra bitən bronlar";
-                    operation.Parameters[2].Description = "Aralığın sonu (UTC, məs. 2026-09-30T23:59:59) — bundan əvvəl başlayan bronlar";
+                    operation.Parameters[1].Description = "Aralığın başlanğıcı (Bakı yerli vaxtı, məs. 2026-09-01T00:00:00) — bundan sonra bitən bronlar";
+                    operation.Parameters[2].Description = "Aralığın sonu (Bakı yerli vaxtı, məs. 2026-09-30T23:59:59) — bundan əvvəl başlayan bronlar";
                     operation.Parameters[3].Description = "Konkret otağın ID-si";
                     operation.Parameters[4].Description = "Konkret təşkilatçının ID-si (GUID)";
                     operation.Parameters[5].Description = "Bron başlığında axtarış";

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using MeetingRoomSystem.Modules.Booking.Data;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBooking;
 using MeetingRoomSystem.Shared.Models;
+using MeetingRoomSystem.Modules.Booking.Entities;
 
 namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetMyBookings
 {
@@ -20,7 +21,10 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetMyBooki
             var query = _context.Bookings.Where(b => b.OrganiserId == request.CurrentUserId);
 
             if (request.UpcomingOnly)
-                query = query.Where(b => b.EndTime >= DateTime.UtcNow);
+            {
+                var bakuNow = BakuClock.Now;
+                query = query.Where(b => b.EndTime >= bakuNow);
+            }
 
             query = query.OrderByDescending(b => b.StartTime);
 
