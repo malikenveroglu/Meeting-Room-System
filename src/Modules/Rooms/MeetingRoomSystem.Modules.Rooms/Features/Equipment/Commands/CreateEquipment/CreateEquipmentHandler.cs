@@ -1,6 +1,7 @@
 using MediatR;
 using MeetingRoomSystem.Modules.Rooms.Data;
 using MeetingRoomSystem.Shared.Exceptions;
+using Microsoft.EntityFrameworkCore;
 using EquipmentEntity = MeetingRoomSystem.Modules.Rooms.Entities.Equipment;
 
 namespace MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.CreateEquipment
@@ -16,9 +17,16 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.CreateEqui
 
         public async Task<EquipmentResponse> Handle(CreateEquipmentCommand request, CancellationToken cancellationToken)
         {
-            var exists = _context.Equipment.Any(e => e.Name == request.Name);
-            if (exists)
-                throw new ConflictException($"'{request.Name}' adlı avadanlıq artıq mövcuddur.");
+            var sameName = _context.Equipment
+                .IgnoreQueryFilters()
+                .Where(e => e.Name == request.Name)
+                .Select(e => new { e.IsDeleted })
+                .FirstOrDefault();
+
+            if (sameName != null)
+                throw new ConflictException(sameName.IsDeleted
+                    ? $"'{request.Name}' adlı avadanlıq arxivdədir. Yenisini yaratmaq əvəzinə arxivdən bərpa edin."
+                    : $"'{request.Name}' adlı avadanlıq artıq mövcuddur.");
 
             var equipment = new EquipmentEntity { Name = request.Name };
             _context.Equipment.Add(equipment);

@@ -17,9 +17,16 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.CreateRoom
 
         public async Task<RoomResponse> Handle(CreateRoomCommand request, CancellationToken cancellationToken)
         {
-            var nameTaken = _context.Rooms.Any(r => r.Name == request.Name);
-            if (nameTaken)
-                throw new ConflictException($"'{request.Name}' adlı otaq artıq mövcuddur.");
+            var sameName = _context.Rooms
+                .IgnoreQueryFilters()
+                .Where(r => r.Name == request.Name)
+                .Select(r => new { r.IsDeleted })
+                .FirstOrDefault();
+
+            if (sameName != null)
+                throw new ConflictException(sameName.IsDeleted
+                    ? $"'{request.Name}' adlı otaq arxivdədir. Yenisini yaratmaq əvəzinə arxivdən bərpa edin."
+                    : $"'{request.Name}' adlı otaq artıq mövcuddur.");
 
             var floor = _context.Floors.FirstOrDefault(f => f.Id == request.FloorId);
             if (floor == null)

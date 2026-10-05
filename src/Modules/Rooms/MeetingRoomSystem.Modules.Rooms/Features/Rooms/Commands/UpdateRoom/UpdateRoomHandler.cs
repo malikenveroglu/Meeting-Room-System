@@ -22,12 +22,20 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.UpdateRoom
                 .Include(r => r.RoomEquipments)
                 .Include(r => r.Photos)
                 .FirstOrDefault(r => r.Id == request.Id);
+
             if (room == null)
                 throw new NotFoundException("Otaq tapılmadı.");
 
-            var nameTaken = _context.Rooms.Any(r => r.Name == request.Name && r.Id != request.Id);
-            if (nameTaken)
-                throw new ConflictException($"'{request.Name}' adlı otaq artıq mövcuddur.");
+            var sameName = _context.Rooms
+                .IgnoreQueryFilters()
+                .Where(r => r.Name == request.Name && r.Id != request.Id)
+                .Select(r => new { r.IsDeleted })
+                .FirstOrDefault();
+
+            if (sameName != null)
+                throw new ConflictException(sameName.IsDeleted
+                    ? $"'{request.Name}' adlı otaq arxivdədir. Başqa ad seçin və ya həmin otağı arxivdən bərpa edin."
+                    : $"'{request.Name}' adlı otaq artıq mövcuddur.");
 
             var floor = _context.Floors.FirstOrDefault(f => f.Id == request.FloorId);
             if (floor == null)

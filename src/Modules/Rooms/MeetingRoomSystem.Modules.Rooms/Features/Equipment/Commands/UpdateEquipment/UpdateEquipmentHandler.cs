@@ -2,6 +2,7 @@ using MediatR;
 using MeetingRoomSystem.Modules.Rooms.Data;
 using MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.CreateEquipment;
 using MeetingRoomSystem.Shared.Exceptions;
+using Microsoft.EntityFrameworkCore;
 
 namespace MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.UpdateEquipment
 {
@@ -20,9 +21,16 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.UpdateEqui
             if (equipment == null)
                 throw new NotFoundException("Avadanlıq tapılmadı.");
 
-            var nameTaken = _context.Equipment.Any(e => e.Name == request.Name && e.Id != request.Id);
-            if (nameTaken)
-                throw new ConflictException($"'{request.Name}' adlı avadanlıq artıq mövcuddur.");
+            var sameName = _context.Equipment
+                .IgnoreQueryFilters()
+                .Where(e => e.Name == request.Name && e.Id != request.Id)
+                .Select(e => new { e.IsDeleted })
+                .FirstOrDefault();
+
+            if (sameName != null)
+                throw new ConflictException(sameName.IsDeleted
+                    ? $"'{request.Name}' adlı avadanlıq arxivdədir. Başqa ad seçin və ya həmin avadanlığı arxivdən bərpa edin."
+                    : $"'{request.Name}' adlı avadanlıq artıq mövcuddur.");
 
             equipment.Name = request.Name;
             equipment.UpdatedAt = DateTime.UtcNow;
