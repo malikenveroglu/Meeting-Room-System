@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -41,7 +42,7 @@ namespace MeetingRoomSystem.Modules.Identity
             .AddEntityFrameworkStores<IdentityDbContext>()
             .AddDefaultTokenProviders();
 
-            
+
             services.Configure<JwtOptions>(configuration.GetSection("Jwt"));
             var jwtOptions = configuration.GetSection("Jwt").Get<JwtOptions>()
                 ?? throw new InvalidOperationException("Jwt configuration section not found.");
@@ -65,6 +66,27 @@ namespace MeetingRoomSystem.Modules.Identity
                     ValidAudience = jwtOptions.Audience,
                     IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.SecretKey)),
                 };
+
+                options.Events = new JwtBearerEvents
+                {
+                    OnTokenValidated = async context =>
+                    {
+                        var userId = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+                        if (string.IsNullOrEmpty(userId))
+                        {
+                            context.Fail("Token etibarsızdır.");
+                            return;
+                        }
+
+                        var userManager = context.HttpContext.RequestServices.GetRequiredService<UserManager<AppUser>>();
+                        var user = await userManager.FindByIdAsync(userId);
+
+                        if (user == null || user.IsDeleted || UserBlocking.IsBlocked(user))
+                        {
+                            context.Fail("Hesab bloklanıb və ya mövcud deyil.");
+                        }
+                    }
+                };
             });
 
             services.AddScoped<IAuthenticationService, AuthenticationService>();
@@ -75,7 +97,7 @@ namespace MeetingRoomSystem.Modules.Identity
             return services;
         }
 
-        
+
         public static async Task SeedIdentityRolesAsync(this IServiceProvider serviceProvider)
         {
             using var scope = serviceProvider.CreateScope();

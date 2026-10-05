@@ -53,9 +53,14 @@ namespace MeetingRoomSystem.Modules.Identity.Services.Implementations
         public async Task<AuthResponseDto> LoginAsync(LoginDto request)
         {
             var user = await _userManager.FindByNameAsync(request.UserName);
-            if (user == null)
+            if (user == null || user.IsDeleted)
             {
                 throw new UnauthorizedAccessException("İstifadəçi tapılmadı.");
+            }
+
+            if (UserBlocking.IsBlocked(user))
+            {
+                throw new UnauthorizedAccessException("Hesabınız bloklanıb. Zəhmət olmasa administrasiya ilə əlaqə saxlayın.");
             }
 
             var passwordValid = await _userManager.CheckPasswordAsync(user, request.Password);
@@ -79,7 +84,7 @@ namespace MeetingRoomSystem.Modules.Identity.Services.Implementations
             var roles = await _userManager.GetRolesAsync(user);
             var role = roles.FirstOrDefault() ?? AppRoles.Employee;
 
-            return new UserDto(user.Id, user.Name, user.Surname, user.Email!, role);
+            return new UserDto(user.Id, user.Name, user.Surname, user.Email!, role, UserBlocking.IsBlocked(user));
         }
 
         private async Task<AuthResponseDto> BuildAuthResponseAsync(AppUser user)
@@ -92,7 +97,7 @@ namespace MeetingRoomSystem.Modules.Identity.Services.Implementations
                 new(ClaimTypes.NameIdentifier, user.Id),
                 new(ClaimTypes.Name, user.UserName!),
                 new(ClaimTypes.Email, user.Email!),
-                new(ClaimTypes.Role, role), // [Authorize(Roles = AppRoles.Admin)] üçün — F8
+                new(ClaimTypes.Role, role),
             };
 
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtOptions.SecretKey));
