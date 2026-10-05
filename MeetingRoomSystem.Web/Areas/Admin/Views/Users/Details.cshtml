@@ -1,0 +1,250 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Admin.Users.UserDetailsVM
+@using MeetingRoomSystem.Web.Models
+@using MeetingRoomSystem.Web.Utilities.Enums
+@{
+    var u = Model.User;
+    var s = Model.Stats;
+    var history = Model.History;
+    var currentUrl = Context.Request.Path + Context.Request.QueryString;
+    var isAdminUser = u.Role == "Admin";
+    var roleLabel = u.Role switch { "Employee" => "Müştəri", "Admin" => "Admin", _ => u.Role };
+    var roleBadge = isAdminUser ? "text-bg-warning" : "text-bg-info";
+
+    var blockMessage = $"{u.Name} {u.Surname} istifadəçisini bloklamaq istədiyinizə əminsiniz? Bloklanan istifadəçi sistemə daxil ola bilməyəcək."
+        + (s.UpcomingCount > 0
+            ? $"\n\nDiqqət: bu müştərinin {s.UpcomingCount} gələcək bronu var. Bloklama bronları ləğv ETMİR."
+            : "");
+    var unblockMessage = $"{u.Name} {u.Surname} istifadəçisini aktivləşdirmək istədiyinizə əminsiniz?";
+    var cancelMessage = $"{s.UpcomingCount} gələcək bron ləğv ediləcək. Bu əməliyyat geri qaytarıla bilməz. Davam edilsin?";
+}
+
+@section Title {
+    @u.Name @u.Surname
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="mb-1">
+            @u.Name @u.Surname
+            <span class="badge @roleBadge fs-6 align-middle ms-2">@roleLabel</span>
+            @if (u.IsBlocked)
+            {
+                <span class="badge text-bg-danger fs-6 align-middle"><i class="bi bi-slash-circle me-1"></i>Bloklanıb</span>
+            }
+            else
+            {
+                <span class="badge text-bg-success fs-6 align-middle"><i class="bi bi-check-circle me-1"></i>Aktiv</span>
+            }
+        </h3>
+        <small class="text-muted"><i class="bi bi-envelope me-1"></i>@u.Email</small>
+    </div>
+    <div class="d-flex gap-2">
+        @if (!isAdminUser)
+        {
+            @if (u.IsBlocked)
+            {
+                <form asp-area="Admin" asp-controller="Users" asp-action="Unblock"
+                      asp-route-id="@u.Id" asp-route-returnUrl="@currentUrl" method="post"
+                      data-confirm="@unblockMessage" onsubmit="return confirm(this.dataset.confirm);">
+                    <button type="submit" class="btn btn-outline-success">
+                        <i class="bi bi-unlock me-1"></i>Aktivləşdir
+                    </button>
+                </form>
+            }
+            else
+            {
+                <form asp-area="Admin" asp-controller="Users" asp-action="Block"
+                      asp-route-id="@u.Id" asp-route-returnUrl="@currentUrl" method="post"
+                      data-confirm="@blockMessage" onsubmit="return confirm(this.dataset.confirm);">
+                    <button type="submit" class="btn btn-outline-danger">
+                        <i class="bi bi-lock me-1"></i>Blokla
+                    </button>
+                </form>
+            }
+        }
+        <a asp-area="Admin" asp-controller="Users" asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>İstifadəçilər
+        </a>
+    </div>
+</div>
+
+@if (u.IsBlocked)
+{
+    <div class="alert alert-danger">
+        <i class="bi bi-exclamation-triangle me-1"></i>
+        Bu istifadəçi bloklanıb və sistemə daxil ola bilmir. Mövcud bronları ləğv edilməyib; lazım olsa aşağıdakı
+        <strong>"Gələcək bronları ləğv et"</strong> düyməsindən istifadə edin.
+    </div>
+}
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md">
+        <div class="card h-100"><div class="card-body">
+            <div class="text-muted small">Cəmi bron</div>
+            <div class="fs-4 fw-bold">@s.TotalBookings</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md">
+        <div class="card h-100"><div class="card-body">
+            <div class="text-muted small">Təsdiqlənib</div>
+            <div class="fs-4 fw-bold text-success">@s.ConfirmedCount</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md">
+        <div class="card h-100"><div class="card-body">
+            <div class="text-muted small">Ləğv edilib</div>
+            <div class="fs-4 fw-bold text-secondary">@s.CancelledCount</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md">
+        <div class="card h-100"><div class="card-body">
+            <div class="text-muted small">Gələcək bronlar</div>
+            <div class="fs-4 fw-bold text-primary">@s.UpcomingCount</div>
+        </div></div>
+    </div>
+    <div class="col-12 col-md">
+        <div class="card h-100"><div class="card-body">
+            <div class="text-muted small">Ümumi xərc</div>
+            <div class="fs-4 fw-bold">@s.TotalSpent.ToString("N2") ₼</div>
+        </div></div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <strong><i class="bi bi-calendar-event me-1"></i>Gələcək bronlar (@s.UpcomingCount)</strong>
+        @if (s.UpcomingCount > 0)
+        {
+            <form asp-area="Admin" asp-controller="Users" asp-action="CancelUpcoming" asp-route-id="@u.Id" method="post"
+                  data-confirm="@cancelMessage" onsubmit="return confirm(this.dataset.confirm);">
+                <button type="submit" class="btn btn-sm btn-danger">
+                    <i class="bi bi-x-circle me-1"></i>Gələcək bronları ləğv et
+                </button>
+            </form>
+        }
+    </div>
+    <div class="card-body p-0 table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th>Otaq</th>
+                    <th>Başlıq</th>
+                    <th>Başlanğıc</th>
+                    <th>Bitmə</th>
+                    <th>Tip</th>
+                    <th>Qiymət</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Upcoming.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">Gələcək bron yoxdur.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var b in Model.Upcoming)
+                    {
+                        <tr>
+                            <td>@b.RoomName</td>
+                            <td>@b.Title</td>
+                            <td>@b.StartTime.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td>@b.EndTime.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td>@(b.Type == BookingType.Hourly ? "Saatlıq" : "Aylıq")</td>
+                            <td>@b.TotalPrice.ToString("N2") ₼</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (s.UpcomingCount > Model.Upcoming.Count && Model.Upcoming.Count > 0)
+    {
+        <div class="card-footer text-muted small">
+            Yaxın tarixli ilk @Model.Upcoming.Count bron göstərilir. Ləğv düyməsi bütün @s.UpcomingCount gələcək bronu əhatə edir.
+        </div>
+    }
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <strong><i class="bi bi-clock-history me-1"></i>Bron tarixçəsi</strong>
+        <form method="get" asp-area="Admin" asp-controller="Users" asp-action="Details" asp-route-id="@u.Id" class="d-flex gap-2">
+            <select name="status" class="form-select form-select-sm" style="width: 170px;">
+                <option value="">Bütün statuslar</option>
+                <option value="Confirmed" selected="@(Model.StatusFilter == BookingStatus.Confirmed)">Təsdiqlənib</option>
+                <option value="Cancelled" selected="@(Model.StatusFilter == BookingStatus.Cancelled)">Ləğv edilib</option>
+            </select>
+            <button type="submit" class="btn btn-sm btn-outline-secondary">Filtrlə</button>
+        </form>
+    </div>
+    <div class="card-body p-0 table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th>Otaq</th>
+                    <th>Başlıq</th>
+                    <th>Başlanğıc</th>
+                    <th>Bitmə</th>
+                    <th>Tip</th>
+                    <th>Qiymət</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (history.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">Bron tapılmadı.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var b in history.Items)
+                    {
+                        <tr>
+                            <td>@b.RoomName</td>
+                            <td>@b.Title</td>
+                            <td>@b.StartTime.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td>@b.EndTime.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td>@(b.Type == BookingType.Hourly ? "Saatlıq" : "Aylıq")</td>
+                            <td>@b.TotalPrice.ToString("N2") ₼</td>
+                            <td>
+                                @if (b.Status == BookingStatus.Confirmed)
+                                {
+                                    <span class="badge text-bg-success">Təsdiqlənib</span>
+                                    @if (b.StartTime > Model.NowBaku)
+                                    {
+                                        <span class="badge text-bg-primary">Gələcək</span>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-secondary">Ləğv edilib</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        <small class="text-muted">Cəmi: @history.TotalCount bron</small>
+        @if (history.TotalPages > 1)
+        {
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    @for (var p = 1; p <= history.TotalPages; p++)
+                    {
+                        <li class="page-item @(p == history.Page ? "active" : "")">
+                            <a class="page-link" asp-action="Details" asp-route-id="@u.Id"
+                               asp-route-status="@Model.StatusFilter" asp-route-page="@p">@p</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
+    </div>
+</div>

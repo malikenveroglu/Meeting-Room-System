@@ -1,0 +1,321 @@
+﻿@using MeetingRoomSystem.Web.Models
+@using MeetingRoomSystem.Web.Areas.Admin.Controllers
+@{
+    var rooms = (List<RoomDto>)(ViewData["Rooms"] ?? new List<RoomDto>());
+    var roomId = ViewData["RoomId"] as long?;
+}
+
+@section Title {
+    Bron təqvimi
+}
+
+@section Styles {
+    <style>
+        .fc .fc-event { cursor: pointer; }
+        .fc-event-cancelled { opacity: .75; }
+        .fc-event-cancelled .fc-event-title,
+        .fc-event-cancelled .fc-list-event-title a { text-decoration: line-through; }
+        .cal-legend-dot {
+            width: .75rem; height: .75rem; border-radius: 50%;
+            display: inline-block; margin-right: .4rem; vertical-align: -1px;
+        }
+        .cal-legend-item.active { background-color: var(--bs-secondary-bg); border-color: var(--bs-secondary); }
+    </style>
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="mb-0">Bron təqvimi</h3>
+        <small class="text-muted">Hansı otağın nə vaxt dolu olduğunu bir baxışda görün. Bron üzərinə klikləyin.</small>
+    </div>
+    <div>
+        <a asp-area="Admin" asp-controller="Bookings" asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i>Yeni bron
+        </a>
+    </div>
+</div>
+
+<div id="calAlert"></div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label" for="calRoom">Otaq</label>
+                <select id="calRoom" class="form-select">
+                    <option value="">Bütün otaqlar</option>
+                    @foreach (var r in rooms)
+                    {
+                        <option value="@r.Id" selected="@(roomId == r.Id)">@r.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4">
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="calShowCancelled" />
+                    <label class="form-check-label" for="calShowCancelled">Ləğv edilənləri də göstər</label>
+                </div>
+            </div>
+        </div>
+
+        @if (rooms.Count > 0)
+        {
+            <div class="d-flex flex-wrap gap-2 mt-3" id="calLegend">
+                @foreach (var r in rooms)
+                {
+                    <button type="button" class="btn btn-sm btn-outline-secondary cal-legend-item" data-room="@r.Id">
+                        <span class="cal-legend-dot" style="background:@CalendarController.ColorForRoom(r.Id)"></span>@r.Name
+                    </button>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div id="bookingCalendar"
+             data-events-url="@Url.Action("Events", "Calendar", new { area = "Admin" })"
+             data-cancel-url="@Url.Action("Cancel", "Calendar", new { area = "Admin" })"
+             data-edit-url="@Url.Action("Edit", "Bookings", new { area = "Admin", id = "__ID__" })"></div>
+    </div>
+</div>
+
+<div class="modal fade" id="bookingModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="mTitle"></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Bağla"></button>
+            </div>
+            <div class="modal-body">
+                <dl class="row mb-0">
+                    <dt class="col-4">Otaq</dt>
+                    <dd class="col-8" id="mRoom"></dd>
+                    <dt class="col-4">Təşkilatçı</dt>
+                    <dd class="col-8" id="mOrganiser"></dd>
+                    <dt class="col-4">Vaxt</dt>
+                    <dd class="col-8" id="mWhen"></dd>
+                    <dt class="col-4">Tip</dt>
+                    <dd class="col-8" id="mType"></dd>
+                    <dt class="col-4">Qiymət</dt>
+                    <dd class="col-8" id="mPrice"></dd>
+                    <dt class="col-4">İştirakçı</dt>
+                    <dd class="col-8" id="mParticipants"></dd>
+                    <dt class="col-4">Status</dt>
+                    <dd class="col-8" id="mStatus"></dd>
+                </dl>
+            </div>
+            <div class="modal-footer">
+                <a id="mEdit" class="btn btn-outline-primary">
+                    <i class="bi bi-pencil me-1"></i>Redaktə et
+                </a>
+                <button id="mCancel" type="button" class="btn btn-outline-danger">
+                    <i class="bi bi-x-lg me-1"></i>Bronu ləğv et
+                </button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Bağla</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+    <script>
+        (function () {
+            const root = document.getElementById('bookingCalendar');
+            const eventsUrl = root.dataset.eventsUrl;
+            const cancelUrl = root.dataset.cancelUrl;
+            const editUrlTemplate = root.dataset.editUrl;
+
+            const roomSelect = document.getElementById('calRoom');
+            const cancelledCheck = document.getElementById('calShowCancelled');
+            const alertBox = document.getElementById('calAlert');
+            const legendItems = document.querySelectorAll('.cal-legend-item');
+
+            const modalEl = document.getElementById('bookingModal');
+            document.body.appendChild(modalEl);
+            const modal = new bootstrap.Modal(modalEl);
+
+            const mEdit = document.getElementById('mEdit');
+            const mCancel = document.getElementById('mCancel');
+            let currentEventId = null;
+
+            function pad(n) { return String(n).padStart(2, '0'); }
+
+            function naive(d) {
+                return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+                    'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+            }
+
+            function fmtDate(d) {
+                return pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '.' + d.getFullYear();
+            }
+
+            function fmtTime(d) {
+                return pad(d.getHours()) + ':' + pad(d.getMinutes());
+            }
+
+            function fmtRange(start, end) {
+                if (!end) return fmtDate(start) + ' ' + fmtTime(start);
+                const sameDay = fmtDate(start) === fmtDate(end);
+                return sameDay
+                    ? fmtDate(start) + ' ' + fmtTime(start) + ' – ' + fmtTime(end)
+                    : fmtDate(start) + ' ' + fmtTime(start) + ' – ' + fmtDate(end) + ' ' + fmtTime(end);
+            }
+
+            function showAlert(type, message) {
+                const div = document.createElement('div');
+                div.className = 'alert alert-' + type + ' alert-dismissible fade show';
+                div.setAttribute('role', 'alert');
+                div.textContent = message;
+
+                const close = document.createElement('button');
+                close.type = 'button';
+                close.className = 'btn-close';
+                close.setAttribute('data-bs-dismiss', 'alert');
+                close.setAttribute('aria-label', 'Close');
+                div.appendChild(close);
+
+                alertBox.innerHTML = '';
+                alertBox.appendChild(div);
+                setTimeout(function () { div.remove(); }, 6000);
+            }
+
+            const calendar = new FullCalendar.Calendar(root, {
+                locale: 'az',
+                timeZone: 'local',
+                firstDay: 1,
+                initialView: window.innerWidth < 768 ? 'listWeek' : 'timeGridWeek',
+                height: 720,
+                nowIndicator: true,
+                navLinks: true,
+                dayMaxEvents: true,
+                allDaySlot: false,
+                slotMinTime: '00:00:00',
+                slotMaxTime: '24:00:00',
+                scrollTime: '08:00:00',
+                eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
+                slotLabelFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
+                headerToolbar: {
+                    left: 'prev,next today',
+                    center: 'title',
+                    right: 'dayGridMonth,timeGridWeek,timeGridDay,listWeek'
+                },
+                buttonText: { today: 'Bu gün', month: 'Ay', week: 'Həftə', day: 'Gün', list: 'Siyahı' },
+                noEventsText: 'Bu aralıqda bron yoxdur',
+
+                events: function (info, success, failure) {
+                    const params = new URLSearchParams({
+                        start: naive(info.start),
+                        end: naive(info.end),
+                        includeCancelled: cancelledCheck.checked
+                    });
+                    if (roomSelect.value) params.set('roomId', roomSelect.value);
+
+                    const sep = eventsUrl.indexOf('?') === -1 ? '?' : '&';
+                    fetch(eventsUrl + sep + params.toString(), { headers: { 'Accept': 'application/json' } })
+                        .then(function (r) {
+                            if (!r.ok) throw new Error('HTTP ' + r.status);
+                            return r.json();
+                        })
+                        .then(success)
+                        .catch(function (err) {
+                            showAlert('danger', 'Bronlar yüklənərkən xəta baş verdi.');
+                            failure(err);
+                        });
+                },
+
+                eventDidMount: function (info) {
+                    const p = info.event.extendedProps;
+                    info.el.title = p.roomName + '\n' + p.bookingTitle + '\n' + p.organiserName + '\n' +
+                        fmtRange(info.event.start, info.event.end);
+                },
+
+                eventClick: function (info) {
+                    info.jsEvent.preventDefault();
+                    const e = info.event;
+                    const p = e.extendedProps;
+                    currentEventId = e.id;
+
+                    document.getElementById('mTitle').textContent = p.bookingTitle;
+                    document.getElementById('mRoom').textContent = p.roomName;
+                    document.getElementById('mOrganiser').textContent = p.organiserName;
+                    document.getElementById('mWhen').textContent = fmtRange(e.start, e.end);
+                    document.getElementById('mType').textContent = p.typeLabel;
+                    document.getElementById('mPrice').textContent = p.price + ' ₼';
+                    document.getElementById('mParticipants').textContent = p.participants;
+
+                    const statusEl = document.getElementById('mStatus');
+                    const confirmed = p.status === 'Confirmed';
+                    statusEl.innerHTML = '';
+                    const badge = document.createElement('span');
+                    badge.className = 'badge ' + (confirmed ? 'text-bg-success' : 'text-bg-secondary');
+                    badge.textContent = confirmed ? 'Təsdiqlənib' : 'Ləğv edilib';
+                    statusEl.appendChild(badge);
+
+                    mEdit.href = editUrlTemplate.replace('__ID__', encodeURIComponent(e.id));
+                    mEdit.style.display = confirmed ? '' : 'none';
+                    mCancel.style.display = confirmed ? '' : 'none';
+
+                    modal.show();
+                }
+            });
+
+            calendar.render();
+
+            function syncLegend() {
+                legendItems.forEach(function (btn) {
+                    btn.classList.toggle('active', btn.dataset.room === roomSelect.value);
+                });
+            }
+
+            roomSelect.addEventListener('change', function () {
+                syncLegend();
+                calendar.refetchEvents();
+            });
+
+            cancelledCheck.addEventListener('change', function () {
+                calendar.refetchEvents();
+            });
+
+            legendItems.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    roomSelect.value = (roomSelect.value === btn.dataset.room) ? '' : btn.dataset.room;
+                    syncLegend();
+                    calendar.refetchEvents();
+                });
+            });
+
+            syncLegend();
+
+            mCancel.addEventListener('click', async function () {
+                if (!currentEventId) return;
+                if (!confirm('Bu bronu ləğv etmək istədiyinizə əminsiniz?')) return;
+
+                mCancel.disabled = true;
+                try {
+                    const resp = await fetch(cancelUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                        body: 'id=' + encodeURIComponent(currentEventId)
+                    });
+                    const data = await resp.json().catch(function () { return {}; });
+
+                    modal.hide();
+                    if (resp.ok && data.success) {
+                        showAlert('success', 'Bron ləğv edildi.');
+                        calendar.refetchEvents();
+                    } else {
+                        showAlert('danger', data.error || 'Bron ləğv edilərkən xəta baş verdi.');
+                    }
+                } catch (err) {
+                    modal.hide();
+                    showAlert('danger', 'Bron ləğv edilərkən xəta baş verdi.');
+                } finally {
+                    mCancel.disabled = false;
+                }
+            });
+        })();
+    </script>
+}

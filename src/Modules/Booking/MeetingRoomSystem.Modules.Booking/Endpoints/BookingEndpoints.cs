@@ -8,12 +8,14 @@ using System.Security.Claims;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBooking;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBooking;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CancelBooking;
+using MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CancelUpcomingByOrganiser;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetAvailableRooms;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetRoomCalendar;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetMyBookings;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBookingsByDate;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetAllBookings;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBookingById;
+using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetCustomerStats;
 using MeetingRoomSystem.Modules.Booking.Entities;
 using MeetingRoomSystem.Modules.Identity.Features.Users.Queries.GetUserById;
 
@@ -87,6 +89,11 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
                     return operation;
                 });
 
+            group.MapGet("/customer-stats", GetCustomerStats)
+                .RequireAuthorization(p => p.RequireRole("Admin"));
+
+            group.MapPost("/organisers/{organiserId}/cancel-upcoming", CancelUpcomingByOrganiser)
+                .RequireAuthorization(p => p.RequireRole("Admin"));
 
             group.MapPut("/{id}", UpdateBooking).RequireAuthorization();
             group.MapDelete("/{id}", CancelBooking).RequireAuthorization();
@@ -156,11 +163,23 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
             BookingStatus? status, DateTime? dateFrom, DateTime? dateTo,
             long? roomId, string? organiserId, string? search,
             int page = 1, int pageSize = 10, bool sortAscending = false)
-            {
+        {
             var query = new GetAllBookingsQuery(status, dateFrom, dateTo, roomId, organiserId, search, page, pageSize, sortAscending);
             var result = await mediator.Send(query);
             return Results.Ok(result);
-            }
+        }
+
+        private static async Task<IResult> GetCustomerStats(IMediator mediator, string[]? organiserIds)
+        {
+            var result = await mediator.Send(new GetCustomerStatsQuery(organiserIds ?? Array.Empty<string>()));
+            return Results.Ok(result);
+        }
+
+        private static async Task<IResult> CancelUpcomingByOrganiser(string organiserId, IMediator mediator)
+        {
+            var result = await mediator.Send(new CancelUpcomingByOrganiserCommand(organiserId));
+            return Results.Ok(result);
+        }
 
         private static async Task<IResult> UpdateBooking(long id, UpdateBookingRequest request, ClaimsPrincipal user, IMediator mediator)
         {
