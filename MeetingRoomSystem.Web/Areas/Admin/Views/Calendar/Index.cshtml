@@ -37,6 +37,8 @@
 
 <div id="calAlert"></div>
 
+@Html.AntiForgeryToken()
+
 <div class="card mb-3">
     <div class="card-body">
         <div class="row g-2 align-items-end">
@@ -298,11 +300,15 @@
                 if (!currentEventId) return;
                 if (!confirm('Bu bronu ləğv etmək istədiyinizə əminsiniz?')) return;
 
-                mCancel.disabled = true;
-                try {
+            mCancel.disabled = true;
+                               try {
+                    const csrf = document.querySelector('input[name="__RequestVerificationToken"]').value;
                     const resp = await fetch(cancelUrl, {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                            'RequestVerificationToken': csrf
+                        },
                         body: 'id=' + encodeURIComponent(currentEventId)
                     });
                     const data = await resp.json().catch(function () { return {}; });
