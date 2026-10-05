@@ -107,6 +107,9 @@
                 </dl>
             </div>
             <div class="modal-footer">
+                <span id="mPastNote" class="text-muted small me-auto" style="display:none;">
+                    <i class="bi bi-lock me-1"></i>Bitmiş bron dəyişdirilə bilməz.
+                </span>
                 <a id="mEdit" class="btn btn-outline-primary">
                     <i class="bi bi-pencil me-1"></i>Redaktə et
                 </a>
@@ -255,8 +258,10 @@
                     statusEl.appendChild(badge);
 
                     mEdit.href = editUrlTemplate.replace('__ID__', encodeURIComponent(e.id));
-                    mEdit.style.display = confirmed ? '' : 'none';
-                    mCancel.style.display = confirmed ? '' : 'none';
+                    const canChange = confirmed && !p.isPast;
+                    mEdit.style.display = canChange ? '' : 'none';
+                    mCancel.style.display = canChange ? '' : 'none';
+                    document.getElementById('mPastNote').style.display = (confirmed && p.isPast) ? '' : 'none';
 
                     modal.show();
                 }

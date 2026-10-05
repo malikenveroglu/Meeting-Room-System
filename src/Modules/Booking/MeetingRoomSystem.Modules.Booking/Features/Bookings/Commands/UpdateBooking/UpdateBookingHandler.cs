@@ -31,6 +31,12 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
             if (booking.Status == BookingStatus.Cancelled)
                 throw new ConflictException("Ləğv edilmiş bron dəyişdirilə bilməz.");
 
+            var bakuNow = TimeZoneInfo.ConvertTimeFromUtc(
+                DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Asia/Baku"));
+
+            if (booking.EndTime < bakuNow)
+                throw new ConflictException("Bitmiş bron dəyişdirilə bilməz.");
+
             var hasOverlap = await _context.Bookings.AnyAsync(b =>
                 b.Id != request.Id &&
                 b.RoomId == booking.RoomId &&

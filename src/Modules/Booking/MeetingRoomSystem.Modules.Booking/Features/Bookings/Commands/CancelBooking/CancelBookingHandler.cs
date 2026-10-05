@@ -27,6 +27,12 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CancelBoo
             if (booking.Status == BookingStatus.Cancelled)
                 throw new ConflictException("Bron artıq ləğv edilib.");
 
+            var bakuNow = TimeZoneInfo.ConvertTimeFromUtc(
+                DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Asia/Baku"));
+
+            if (booking.EndTime < bakuNow)
+                throw new ConflictException("Bitmiş bron ləğv edilə bilməz.");
+
             booking.Status = BookingStatus.Cancelled;
             booking.UpdatedAt = DateTime.UtcNow;
 

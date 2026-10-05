@@ -10,6 +10,7 @@
     var search = ViewData["Search"] as string;
     var rooms = (List<RoomDto>)(ViewData["Rooms"] ?? new List<RoomDto>());
     var organisers = (List<UserDto>)(ViewData["Organisers"] ?? new List<UserDto>());
+    var bakuNow = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Asia/Baku"));
     var todayBookings = (List<BookingDto>)(ViewData["TodayBookings"] ?? new List<BookingDto>());
     var upcomingResult = ViewData["UpcomingBookings"] as PagedResultDto<BookingDto>
         ?? new PagedResultDto<BookingDto>(new List<BookingDto>(), 1, 10, 0);
@@ -131,20 +132,29 @@
                                     <span class="badge text-bg-secondary">Ləğv edilib</span>
                                 }
                             </td>
-                            <td class="text-end">
+                                                       <td class="text-end">
                                 @if (b.Status == BookingStatus.Confirmed)
                                 {
-                                    <a asp-area="Admin" asp-controller="Bookings" asp-action="Edit" asp-route-id="@b.Id"
-                                       class="btn btn-sm btn-outline-primary me-1" title="Redaktə et">
-                                        <i class="bi bi-pencil"></i>
-                                    </a>
-                                    <form asp-area="Admin" asp-controller="Bookings" asp-action="Cancel" asp-route-id="@b.Id"
-                                          method="post" class="d-inline"
-                                          onsubmit="return confirm('«@b.Title» bronunu ləğv etmək istədiyinizə əminsiniz?');">
-                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Ləğv et">
-                                            <i class="bi bi-x-lg"></i>
-                                        </button>
-                                    </form>
+                                    if (b.EndTime >= bakuNow)
+                                    {
+                                        <a asp-area="Admin" asp-controller="Bookings" asp-action="Edit" asp-route-id="@b.Id"
+                                           class="btn btn-sm btn-outline-primary me-1" title="Redaktə et">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <form asp-area="Admin" asp-controller="Bookings" asp-action="Cancel" asp-route-id="@b.Id"
+                                              method="post" class="d-inline"
+                                              onsubmit="return confirm('«@b.Title» bronunu ləğv etmək istədiyinizə əminsiniz?');">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Ləğv et">
+                                                <i class="bi bi-x-lg"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted" title="Bitmiş bron dəyişdirilə bilməz">
+                                            <i class="bi bi-lock"></i>
+                                        </span>
+                                    }
                                 }
                             </td>
                         </tr>

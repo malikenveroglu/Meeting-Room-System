@@ -122,8 +122,18 @@ else
 
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+
     <script>
         const palette = ['#0d6efd', '#198754', '#ffc107', '#dc3545', '#6f42c1', '#20c997', '#fd7e14', '#6610f2'];
+
+        (function () {
+            var dark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+            Chart.defaults.color = dark ? '#adb5bd' : '#495057';
+            Chart.defaults.borderColor = dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.1)';
+            Chart.defaults.elements.arc.borderColor = dark ? '#212529' : '#ffffff';
+        })();
+
+        document.addEventListener('admin-theme-changed', function () { location.reload(); });
 
         Chart.defaults.font.family = "'Source Sans 3', sans-serif";
 
