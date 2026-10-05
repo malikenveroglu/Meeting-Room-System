@@ -3,12 +3,11 @@ using MeetingRoomSystem.Modules.Identity;
 using MeetingRoomSystem.Modules.Rooms;
 using MeetingRoomSystem.Modules.Booking;
 using MeetingRoomSystem.Modules.Analytics;
+using MediatR;
+using MeetingRoomSystem.Shared.Behaviors;
 
 var builder = WebApplication.CreateBuilder(args);
 
-
-//builder.Services.AddControllers();
-//builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
@@ -55,6 +54,10 @@ builder.Services.AddIdentityModule(builder.Configuration);
 builder.Services.AddRoomsModule(builder.Configuration.GetConnectionString("DefaultConnection")!);
 builder.Services.AddBookingModule(builder.Configuration.GetConnectionString("DefaultConnection")!);
 builder.Services.AddAnalyticsModule();
+builder.Services.AddAnalyticsModule();
+
+// Bütün modulların MediatR sorğuları üçün validasiya bir dəfə burada qoşulur
+builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
 
 // Sadə "server ayaqdadırmı?" yoxlaması
 builder.Services.AddHealthChecks();
