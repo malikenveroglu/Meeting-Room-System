@@ -1,11 +1,13 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using MeetingRoomSystem.Modules.Booking.Entities;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 
 namespace MeetingRoomSystem.Modules.Booking.Data
 {
     public interface IBookingsDbContext
     {
         DbSet<Entities.Booking> Bookings { get; }
+        DatabaseFacade Database { get; }
 
         Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
     }
