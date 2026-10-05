@@ -2,6 +2,7 @@ using MediatR;
 using MeetingRoomSystem.Modules.Rooms.Data;
 using MeetingRoomSystem.Modules.Rooms.Features.Floors.Commands.CreateFloor;
 using MeetingRoomSystem.Shared.Exceptions;
+using Microsoft.EntityFrameworkCore;
 
 namespace MeetingRoomSystem.Modules.Rooms.Features.Floors.Commands.UpdateFloor
 {
@@ -20,9 +21,16 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Floors.Commands.UpdateFloor
             if (floor == null)
                 throw new NotFoundException("Mərtəbə tapılmadı.");
 
-            var nameTaken = _context.Floors.Any(f => f.Name == request.Name && f.Id != request.Id);
-            if (nameTaken)
-                throw new ConflictException($"'{request.Name}' adlı mərtəbə artıq mövcuddur.");
+            var sameName = _context.Floors
+                .IgnoreQueryFilters()
+                .Where(f => f.Name == request.Name && f.Id != request.Id)
+                .Select(f => new { f.IsDeleted })
+                .FirstOrDefault();
+
+            if (sameName != null)
+                throw new ConflictException(sameName.IsDeleted
+                    ? $"'{request.Name}' adlı mərtəbə arxivdədir. Başqa ad seçin və ya həmin mərtəbəni arxivdən bərpa edin."
+                    : $"'{request.Name}' adlı mərtəbə artıq mövcuddur.");
 
             floor.Name = request.Name;
             floor.UpdatedAt = DateTime.UtcNow;
