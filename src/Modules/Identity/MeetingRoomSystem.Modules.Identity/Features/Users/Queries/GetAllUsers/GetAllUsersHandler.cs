@@ -50,13 +50,15 @@ namespace MeetingRoomSystem.Modules.Identity.Features.Users.Queries.GetAllUsers
                 .Take(pageSize)
                 .ToListAsync(cancellationToken);
 
-            var items = new List<UserDto>();
-            foreach (var user in users)
-            {
-                var roles = await _userManager.GetRolesAsync(user);
-                var role = roles.FirstOrDefault() ?? AppRoles.Employee;
-                items.Add(new UserDto(user.Id, user.Name, user.Surname, user.Email!, role, UserBlocking.IsBlocked(user)));
-            }
+            var admins = await _userManager.GetUsersInRoleAsync(AppRoles.Admin);
+            var adminIds = admins.Select(a => a.Id).ToHashSet();
+
+            var items = users
+                .Select(user => new UserDto(
+                    user.Id, user.Name, user.Surname, user.Email!,
+                    adminIds.Contains(user.Id) ? AppRoles.Admin : AppRoles.Employee,
+                    UserBlocking.IsBlocked(user)))
+                .ToList();
 
             return new PagedResult<UserDto>(items, page, pageSize, totalCount);
         }
