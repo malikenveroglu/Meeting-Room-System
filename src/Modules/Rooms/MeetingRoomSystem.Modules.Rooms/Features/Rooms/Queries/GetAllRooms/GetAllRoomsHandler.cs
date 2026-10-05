@@ -76,7 +76,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetAllRooms
             };
 
             var page = request.Page < 1 ? 1 : request.Page;
-            var pageSize = request.PageSize < 1 ? 10 : Math.Min(request.PageSize, 100);
+            var pageSize = request.PageSize < 1 ? 10 : Math.Min(request.PageSize, 1000);
 
             var totalCount = await query.CountAsync(cancellationToken);
 

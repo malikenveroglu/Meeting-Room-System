@@ -25,16 +25,20 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Equipment.Queries.GetAllEquip
                 query = query.Where(e => EF.Functions.Like(e.Name, $"%{search}%"));
             }
 
+            var page = request.Page < 1 ? 1 : request.Page;
+
+            var pageSize = request.PageSize < 1 ? 10 : Math.Min(request.PageSize, 1000);
+
             var totalCount = await query.CountAsync(cancellationToken);
 
             var items = await query
                 .OrderBy(e => e.Name)
-                .Skip((request.Page - 1) * request.PageSize)
-                .Take(request.PageSize)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .Select(e => new EquipmentResponse(e.Id, e.Name, e.PhotoUrl))
                 .ToListAsync(cancellationToken);
 
-            return new PagedResult<EquipmentResponse>(items, request.Page, request.PageSize, totalCount);
+            return new PagedResult<EquipmentResponse>(items, page, pageSize, totalCount);
         }
     }
 }
