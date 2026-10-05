@@ -5,8 +5,6 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
 {
     public class CreateBookingCommandValidator : AbstractValidator<CreateBookingCommand>
     {
-        // Aylıq tarifin sərfəli istifadəsi üçün minimum müddət — bundan qısa bron üçün
-        // "Monthly" seçmək məntiqsizdir (ucuz tarifdən sui-istifadəyə yol vermir).
         public const int MinMonthlyBookingDays = 28;
 
         public CreateBookingCommandValidator()
@@ -18,7 +16,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
                 .MaximumLength(200).WithMessage("Bron başlığı 200 simvoldan uzun ola bilməz.");
 
             RuleFor(x => x.StartTime)
-                .GreaterThan(DateTime.UtcNow)
+                .Must(start => start > BakuClock.Now)
                 .WithMessage("Başlanğıc vaxtı keçmişdə ola bilməz.");
 
             RuleFor(x => x.EndTime)
