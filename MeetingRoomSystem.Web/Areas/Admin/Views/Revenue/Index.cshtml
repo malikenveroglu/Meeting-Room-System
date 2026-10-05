@@ -90,6 +90,8 @@ else
         </div>
     </div>
 
+    @await Html.PartialAsync("_ExportButtons", new MeetingRoomSystem.Web.ViewModels.Admin.ExportButtonsVM("Revenue"))
+
     <div class="card">
         <div class="card-header fw-semibold">
             <i class="bi bi-graph-up me-1"></i>Gəlir trendi

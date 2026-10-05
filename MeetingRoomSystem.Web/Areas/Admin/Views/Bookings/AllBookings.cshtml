@@ -99,6 +99,8 @@
     </div>
 </div>
 
+@await Html.PartialAsync("_ExportButtons", new MeetingRoomSystem.Web.ViewModels.Admin.ExportButtonsVM("Bookings", "all"))
+
 <div class="card">
     <div class="card-body p-0">
         <table class="table table-hover mb-0 align-middle">
@@ -165,7 +167,7 @@
                 }
             </tbody>
         </table>
-    </div>
+    </div>      
     <div class="card-footer d-flex justify-content-between align-items-center">
         <small class="text-muted">Cəmi: @Model.TotalCount bron</small>
         @if (Model.TotalPages > 1)
