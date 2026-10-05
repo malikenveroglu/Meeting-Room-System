@@ -37,8 +37,9 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetAllBook
             if (!string.IsNullOrWhiteSpace(request.Search))
                 query = query.Where(b => b.Title.Contains(request.Search));
 
-            query = query
-                .OrderByDescending(b => b.StartTime);
+            query = request.SortAscending
+                ? query.OrderBy(b => b.StartTime)
+                : query.OrderByDescending(b => b.StartTime);
 
             var page = request.Page < 1 ? 1 : request.Page;
             var pageSize = request.PageSize < 1 ? 10 : Math.Min(request.PageSize, 100);

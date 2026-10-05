@@ -21,6 +21,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetRoomById
                 .Include(r => r.Floor)
                 .Include(r => r.RoomEquipments)
                     .ThenInclude(re => re.Equipment)
+                .Include(r => r.Photos)
                 .FirstOrDefaultAsync(r => r.Id == request.Id, cancellationToken);
 
             if (room == null)
@@ -36,7 +37,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetRoomById
                     room.Tier,
                     room.PricePerHour,
                     room.PricePerMonth,
-                    room.PhotoUrl
+                    room.Photos.Select(p => new RoomPhotoResponse(p.Id, p.PhotoUrl, p.IsMain)).ToList()
                 );
         }
     }

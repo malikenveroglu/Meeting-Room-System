@@ -22,6 +22,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetAllRooms
                 .Include(r => r.Floor)
                 .Include(r => r.RoomEquipments)
                     .ThenInclude(re => re.Equipment)
+                .Include(r => r.Photos)
                 .AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(request.Search))
@@ -51,6 +52,15 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetAllRooms
                     query = query.Where(r => r.RoomEquipments.Any(re => re.EquipmentId == id));
                 }
             }
+
+            if (request.Tier.HasValue)
+                query = query.Where(r => r.Tier == request.Tier.Value);
+
+            if (request.MinPricePerHour is > 0)
+                query = query.Where(r => r.PricePerHour >= request.MinPricePerHour);
+
+            if (request.MaxPricePerHour is > 0)
+                query = query.Where(r => r.PricePerHour <= request.MaxPricePerHour);
 
             query = request.SortBy switch
             {
@@ -85,7 +95,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetAllRooms
                 r.Tier,
                 r.PricePerHour,
                 r.PricePerMonth,
-                r.PhotoUrl
+                r.Photos.Select(p => new RoomPhotoResponse(p.Id, p.PhotoUrl, p.IsMain)).ToList()
             )).ToList();
 
             return new PagedResult<RoomResponse>(items, page, pageSize, totalCount);

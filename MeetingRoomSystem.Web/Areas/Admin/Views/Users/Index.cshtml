@@ -1,0 +1,91 @@
+﻿@model MeetingRoomSystem.Web.Models.PagedResultDto<MeetingRoomSystem.Web.Models.UserDto>
+@{
+    var search = ViewData["Search"] as string;
+}
+
+@section Title {
+    İstifadəçilər
+}
+
+<h3 class="mb-3">İstifadəçilər</h3>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">Axtarış</label>
+                <input type="text" name="search" value="@search" class="form-control" placeholder="Ad, soyad, email..." />
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-outline-secondary">
+                    <i class="bi bi-search me-1"></i>Filtrlə
+                </button>
+                <a asp-area="Admin" asp-controller="Users" asp-action="Index" class="btn btn-outline-danger">
+                    <i class="bi bi-x-lg me-1"></i>Təmizlə
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th>Ad</th>
+                    <th>Soyad</th>
+                    <th>Email</th>
+                    <th>Rol</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="4" class="text-center text-muted py-4">Heç bir istifadəçi tapılmadı.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var u in Model.Items)
+                    {
+                        <tr>
+                            <td>@u.Name</td>
+                            <td>@u.Surname</td>
+                            <td>@u.Email</td>
+                            <td>
+                                @{
+                                    var roleLabel = u.Role switch
+                                    {
+                                        "Employee" => "Müştəri",
+                                        "Admin" => "Admin",
+                                        _ => u.Role
+                                    };
+                                    var badgeClass = u.Role == "Admin" ? "text-bg-warning" : "text-bg-info";
+                                }
+                                <span class="badge @badgeClass">@roleLabel</span>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        <small class="text-muted">Cəmi: @Model.TotalCount istifadəçi</small>
+        @if (Model.TotalPages > 1)
+        {
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    @for (var p = 1; p <= Model.TotalPages; p++)
+                    {
+                        <li class="page-item @(p == Model.Page ? "active" : "")">
+                            <a class="page-link" asp-action="Index" asp-route-search="@search" asp-route-page="@p">@p</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
+    </div>
+</div>

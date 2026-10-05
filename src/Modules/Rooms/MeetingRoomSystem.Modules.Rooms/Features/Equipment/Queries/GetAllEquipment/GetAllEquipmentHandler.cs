@@ -1,12 +1,12 @@
 using MediatR;
 using MeetingRoomSystem.Modules.Rooms.Data;
-using MeetingRoomSystem.Modules.Rooms.Entities;
 using MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.CreateEquipment;
+using MeetingRoomSystem.Shared.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace MeetingRoomSystem.Modules.Rooms.Features.Equipment.Queries.GetAllEquipment
 {
-    public class GetAllEquipmentHandler : IRequestHandler<GetAllEquipmentQuery, List<EquipmentResponse>>
+    public class GetAllEquipmentHandler : IRequestHandler<GetAllEquipmentQuery, PagedResult<EquipmentResponse>>
     {
         private readonly IRoomsDbContext _context;
 
@@ -15,7 +15,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Equipment.Queries.GetAllEquip
             _context = context;
         }
 
-        public async Task<List<EquipmentResponse>> Handle(GetAllEquipmentQuery request, CancellationToken cancellationToken)
+        public async Task<PagedResult<EquipmentResponse>> Handle(GetAllEquipmentQuery request, CancellationToken cancellationToken)
         {
             var query = _context.Equipment.AsQueryable();
 
@@ -25,10 +25,16 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Equipment.Queries.GetAllEquip
                 query = query.Where(e => EF.Functions.Like(e.Name, $"%{search}%"));
             }
 
-            return await query
+            var totalCount = await query.CountAsync(cancellationToken);
+
+            var items = await query
                 .OrderBy(e => e.Name)
+                .Skip((request.Page - 1) * request.PageSize)
+                .Take(request.PageSize)
                 .Select(e => new EquipmentResponse(e.Id, e.Name, e.PhotoUrl))
                 .ToListAsync(cancellationToken);
+
+            return new PagedResult<EquipmentResponse>(items, request.Page, request.PageSize, totalCount);
         }
     }
 }

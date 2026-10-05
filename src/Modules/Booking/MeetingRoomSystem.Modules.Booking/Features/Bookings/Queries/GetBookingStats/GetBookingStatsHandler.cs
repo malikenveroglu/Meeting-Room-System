@@ -42,17 +42,29 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
                 })
                 .ToListAsync(cancellationToken);
 
-            var today = DateTime.UtcNow.Date;
-            var now = DateTime.UtcNow;
-
+            var bakuZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Baku");
+            var nowBaku = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, bakuZone);
+            var todayBaku = nowBaku.Date;
+            var tomorrowBaku = todayBaku.AddDays(1);
             var totalBookings = bookings.Count;
             var confirmed = bookings.Where(b => b.Status == BookingStatus.Confirmed).ToList();
             var confirmedCount = confirmed.Count;
             var cancelledCount = totalBookings - confirmedCount;
             var cancellationRate = totalBookings == 0 ? 0 : Math.Round(cancelledCount * 100.0 / totalBookings, 1);
-            var todayCount = bookings.Count(b => b.StartTime.Date == today);
-            var upcomingCount = confirmed.Count(b => b.EndTime >= now);
+            var todayCount = bookings.Count(b => b.StartTime.Date == todayBaku);
+            var upcomingCount = confirmed.Count(b => b.StartTime.Date >= tomorrowBaku);
             var totalParticipants = confirmed.Sum(b => b.ParticipantsCount);
+
+            //var today = DateTime.UtcNow.Date;
+            //var now = DateTime.UtcNow;
+            //var totalBookings = bookings.Count;
+            //var confirmed = bookings.Where(b => b.Status == BookingStatus.Confirmed).ToList();
+            //var confirmedCount = confirmed.Count;
+            //var cancelledCount = totalBookings - confirmedCount;
+            //var cancellationRate = totalBookings == 0 ? 0 : Math.Round(cancelledCount * 100.0 / totalBookings, 1);
+            //var todayCount = bookings.Count(b => b.StartTime.Date == today);
+            //var upcomingCount = confirmed.Count(b => b.EndTime >= now);
+            //var totalParticipants = confirmed.Sum(b => b.ParticipantsCount);
 
             var totalRevenue = confirmed.Sum(b => b.TotalPrice);
             var averageBookingPrice = confirmedCount == 0 ? 0 : Math.Round(totalRevenue / confirmedCount, 2);

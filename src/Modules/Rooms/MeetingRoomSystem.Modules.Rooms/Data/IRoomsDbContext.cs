@@ -12,6 +12,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Data
         DbSet<DeletedRoomLog> DeletedRoomLogs { get; }
         DbSet<DeletedFloorLog> DeletedFloorLogs { get; }
         DbSet<DeletedEquipmentLog> DeletedEquipmentLogs { get; }
+        DbSet<RoomPhoto> RoomPhotos { get; }
 
         Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
     }

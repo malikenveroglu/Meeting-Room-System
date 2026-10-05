@@ -1,0 +1,132 @@
+﻿@model MeetingRoomSystem.Web.Models.PagedResultDto<MeetingRoomSystem.Web.Models.BookingDto>
+@using MeetingRoomSystem.Web.Models
+@{
+    var dateFrom = ViewData["DateFrom"] as DateTime?;
+    var dateTo = ViewData["DateTo"] as DateTime?;
+    var roomId = ViewData["RoomId"] as long?;
+    var organiserId = ViewData["OrganiserId"] as string;
+    var search = ViewData["Search"] as string;
+    var rooms = (List<RoomDto>)(ViewData["Rooms"] ?? new List<RoomDto>());
+    var organisers = (List<UserDto>)(ViewData["Organisers"] ?? new List<UserDto>());
+}
+
+@section Title {
+    Ləğv edilmiş bronlar
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="mb-0">Ləğv edilmiş bronlar</h3>
+        <small class="text-muted">Bütün ləğv edilmiş bronların siyahısı.</small>
+    </div>
+    <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Dashboard
+    </a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label">Tarixdən</label>
+                <input type="date" name="dateFrom" value="@(dateFrom?.ToString("yyyy-MM-dd"))" class="form-control" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Tarixədək</label>
+                <input type="date" name="dateTo" value="@(dateTo?.ToString("yyyy-MM-dd"))" class="form-control" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Otaq</label>
+                <select name="roomId" class="form-select">
+                    <option value="">Hamısı</option>
+                    @foreach (var r in rooms)
+                    {
+                        <option value="@r.Id" selected="@(roomId == r.Id)">@r.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Təşkilatçı</label>
+                <select name="organiserId" class="form-select">
+                    <option value="">Hamısı</option>
+                    @foreach (var o in organisers)
+                    {
+                        <option value="@o.Id" selected="@(organiserId == o.Id)">@o.Name @o.Surname</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Axtarış</label>
+                <input type="text" name="search" value="@search" class="form-control" placeholder="Başlıq..." />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-outline-secondary">
+                    <i class="bi bi-search me-1"></i>Filtrlə
+                </button>
+                <a asp-area="Admin" asp-controller="Bookings" asp-action="CancelledBookings" class="btn btn-outline-danger">
+                    <i class="bi bi-x-lg me-1"></i>Təmizlə
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th>Otaq</th>
+                    <th>Başlıq</th>
+                    <th>Təşkilatçı</th>
+                    <th>Tarix</th>
+                    <th>Vaxt</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-3">Ləğv edilmiş bron yoxdur.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var b in Model.Items)
+                    {
+                        <tr>
+                            <td>@b.RoomName</td>
+                            <td>@b.Title</td>
+                            <td>@b.OrganiserName</td>
+                            <td>@b.StartTime.ToString("dd.MM.yyyy")</td>
+                            <td>@b.StartTime.ToString("HH:mm") – @b.EndTime.ToString("HH:mm")</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        <small class="text-muted">Cəmi: @Model.TotalCount ləğv edilmiş bron</small>
+        @if (Model.TotalPages > 1)
+        {
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    @for (var p = 1; p <= Model.TotalPages; p++)
+                    {
+                        <li class="page-item @(p == Model.Page ? "active" : "")">
+                            <a class="page-link"
+                               asp-action="CancelledBookings"
+                               asp-route-dateFrom="@dateFrom"
+                               asp-route-dateTo="@dateTo"
+                               asp-route-roomId="@roomId"
+                               asp-route-organiserId="@organiserId"
+                               asp-route-search="@search"
+                               asp-route-page="@p">@p</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
+    </div>
+</div>

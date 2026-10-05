@@ -1,0 +1,196 @@
+﻿@using System.Text.Json
+@using MeetingRoomSystem.Web.Models
+@{
+    var dashboard = ViewData["Dashboard"] as DashboardSummaryDto;
+    var dateFrom = ViewData["DateFrom"] as DateTime?;
+    var dateTo = ViewData["DateTo"] as DateTime?;
+    var stats = dashboard?.Summary;
+    var revenuePoints = dashboard?.RevenueTrend?.Points ?? new List<RevenuePointDto>();
+    var topRooms = dashboard?.TopRooms ?? new List<RoomPerformanceDto>();
+    var topOrganisers = dashboard?.TopOrganisers ?? new List<OrganiserPerformanceDto>();
+    var cancellationTrend = dashboard?.CancellationTrend ?? new List<CancellationPointDto>();
+    var roomCancellations = dashboard?.RoomCancellations ?? new List<RoomCancellationDto>();
+
+    var jsonOpts = new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    string J(object value) => JsonSerializer.Serialize(value, jsonOpts);
+}
+
+@section Title {
+    Qrafiklər
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="mb-0">Graphics</h3>
+        <small class="text-muted">Bron statistikasının qrafik görünüşü.</small>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">Tarixdən</label>
+                <input type="date" name="dateFrom" value="@(dateFrom?.ToString("yyyy-MM-dd"))" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Tarixədək</label>
+                <input type="date" name="dateTo" value="@(dateTo?.ToString("yyyy-MM-dd"))" class="form-control" />
+            </div>
+            <div class="col-md-6">
+                <button type="submit" class="btn btn-outline-secondary">
+                    <i class="bi bi-search me-1"></i>Filtrlə
+                </button>
+                <a asp-area="Admin" asp-controller="Graphics" asp-action="Index" class="btn btn-outline-danger">
+                    <i class="bi bi-x-lg me-1"></i>Bütün tarixlər
+                </a>
+                @if (!dateFrom.HasValue && !dateTo.HasValue)
+                {
+                    <small class="text-muted ms-2">Tarix seçilməyib — bütün dövr üzrə məlumat göstərilir.</small>
+                }
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (stats == null)
+{
+    <div class="alert alert-warning">Qrafik məlumatları yüklənərkən xəta baş verdi.</div>
+}
+else
+{
+    <div class="row g-3 mb-3">
+        <div class="col-md-6 col-xl-4">
+            <div class="card h-100">
+                <div class="card-header fw-semibold"><i class="bi bi-pie-chart me-1"></i>Status bölgüsü</div>
+                <div class="card-body" style="height: 280px;">
+                    <canvas id="statusChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-4">
+            <div class="card h-100">
+                <div class="card-header fw-semibold"><i class="bi bi-bar-chart me-1"></i>Ən çox bron edilən otaqlar</div>
+                <div class="card-body" style="height: 280px;">
+                    <canvas id="topRoomsChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-4">
+            <div class="card h-100">
+                <div class="card-header fw-semibold"><i class="bi bi-cash-coin me-1"></i>Otaqlar üzrə gəlir</div>
+                <div class="card-body" style="height: 280px;">
+                    <canvas id="roomRevenueChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-6">
+            <div class="card h-100">
+                <div class="card-header fw-semibold"><i class="bi bi-graph-up me-1"></i>Gəlir trendi</div>
+                <div class="card-body" style="height: 280px;">
+                    <canvas id="revenueTrendChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-6">
+            <div class="card h-100">
+                <div class="card-header fw-semibold"><i class="bi bi-graph-down me-1"></i>Ləğv edilmə trendi</div>
+                <div class="card-body" style="height: 280px;">
+                    <canvas id="cancellationTrendChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-6">
+            <div class="card h-100">
+                <div class="card-header fw-semibold"><i class="bi bi-people me-1"></i>Ən aktiv təşkilatçılar</div>
+                <div class="card-body" style="height: 280px;">
+                    <canvas id="topOrganisersChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-6">
+            <div class="card h-100">
+                <div class="card-header fw-semibold"><i class="bi bi-door-closed me-1"></i>Otaqlar üzrə ləğv edilmələr</div>
+                <div class="card-body" style="height: 280px;">
+                    <canvas id="roomCancellationsChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script>
+        const palette = ['#0d6efd', '#198754', '#ffc107', '#dc3545', '#6f42c1', '#20c997', '#fd7e14', '#6610f2'];
+
+        Chart.defaults.font.family = "'Source Sans 3', sans-serif";
+
+        @if (stats != null)
+        {
+            @:new Chart(document.getElementById('statusChart'), {
+            @:    type: 'doughnut',
+            @:    data: {
+            @:        labels: ['Təsdiqlənib', 'Ləğv edilib'],
+            @:        datasets: [{ data: [@stats.ConfirmedCount, @stats.CancelledCount], backgroundColor: ['#198754', '#dc3545'] }]
+            @:    },
+            @:    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+            @:});
+
+            @:new Chart(document.getElementById('topRoomsChart'), {
+            @:    type: 'bar',
+            @:    data: {
+            @:        labels: @Html.Raw(J(topRooms.Select(r => r.RoomName))),
+            @:        datasets: [{ label: 'Bron sayı', data: @Html.Raw(J(topRooms.Select(r => r.BookingCount))), backgroundColor: palette[0] }]
+            @:    },
+            @:    options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false } } }
+            @:});
+
+            @:new Chart(document.getElementById('roomRevenueChart'), {
+            @:    type: 'doughnut',
+            @:    data: {
+            @:        labels: @Html.Raw(J(topRooms.Select(r => r.RoomName))),
+            @:        datasets: [{ data: @Html.Raw(J(topRooms.Select(r => r.TotalRevenue))), backgroundColor: palette }]
+            @:    },
+            @:    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+            @:});
+
+            @:new Chart(document.getElementById('revenueTrendChart'), {
+            @:    type: 'line',
+            @:    data: {
+            @:        labels: @Html.Raw(J(revenuePoints.Select(p => p.PeriodStart.ToString("dd.MM")))),
+            @:        datasets: [{ label: 'Gəlir (₼)', data: @Html.Raw(J(revenuePoints.Select(p => p.Revenue))), borderColor: palette[0], backgroundColor: 'rgba(13,110,253,0.15)', fill: true, tension: 0.3 }]
+            @:    },
+            @:    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            @:});
+
+            @:new Chart(document.getElementById('cancellationTrendChart'), {
+            @:    type: 'line',
+            @:    data: {
+            @:        labels: @Html.Raw(J(cancellationTrend.Select(p => p.PeriodStart.ToString("dd.MM")))),
+            @:        datasets: [{ label: 'Ləğv edilmə sayı', data: @Html.Raw(J(cancellationTrend.Select(p => p.CancelledCount))), borderColor: palette[3], backgroundColor: 'rgba(220,53,69,0.15)', fill: true, tension: 0.3 }]
+            @:    },
+            @:    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            @:});
+
+            @:new Chart(document.getElementById('topOrganisersChart'), {
+            @:    type: 'bar',
+            @:    data: {
+            @:        labels: @Html.Raw(J(topOrganisers.Select(o => o.OrganiserName))),
+            @:        datasets: [{ label: 'Bron sayı', data: @Html.Raw(J(topOrganisers.Select(o => o.BookingCount))), backgroundColor: palette[4] }]
+            @:    },
+            @:    options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false } } }
+            @:});
+
+            @:new Chart(document.getElementById('roomCancellationsChart'), {
+            @:    type: 'bar',
+            @:    data: {
+            @:        labels: @Html.Raw(J(roomCancellations.Select(r => r.RoomName))),
+            @:        datasets: [{ label: 'Ləğv edilmə sayı', data: @Html.Raw(J(roomCancellations.Select(r => r.CancelledCount))), backgroundColor: palette[3] }]
+            @:    },
+            @:    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            @:});
+        }
+    </script>
+}

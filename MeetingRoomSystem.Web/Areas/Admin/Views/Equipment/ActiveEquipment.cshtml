@@ -1,0 +1,107 @@
+﻿@model MeetingRoomSystem.Web.Models.PagedResultDto<MeetingRoomSystem.Web.Models.EquipmentDto>
+@inject IConfiguration Configuration
+@{
+    var search = ViewData["Search"] as string;
+    var apiBaseUrl = (Configuration["ApiBaseUrl"] ?? "https://localhost:7000/").TrimEnd('/');
+}
+
+@section Title {
+    Aktiv avadanlıqlar
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="mb-0">Aktiv avadanlıqlar</h3>
+        <small class="text-muted">Yalnız hazırda aktiv olan avadanlıqlar — arxivlənmişlər daxil deyil.</small>
+    </div>
+    <div>
+        <a asp-area="Admin" asp-controller="Equipment" asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i>Yeni avadanlıq
+        </a>
+        <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Dashboard
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <form method="get" class="d-flex" style="max-width: 320px;">
+            <input type="text" name="search" value="@search" class="form-control me-2" placeholder="Avadanlıq adı ilə axtar..." />
+            <button type="submit" class="btn btn-outline-secondary">
+                <i class="bi bi-search"></i>
+            </button>
+        </form>
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th style="width: 70px;">Şəkil</th>
+                    <th>Ad</th>
+                    <th class="text-end" style="width: 160px;">Əməliyyatlar</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="3" class="text-center text-muted py-4">Heç bir avadanlıq tapılmadı.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td>
+                                @if (!string.IsNullOrEmpty(item.PhotoUrl))
+                                {
+                                    <img src="@(apiBaseUrl + item.PhotoUrl)" alt="@item.Name"
+                                         style="width:44px;height:44px;object-fit:cover;" class="rounded border" />
+                                }
+                                else
+                                {
+                                    <div class="d-flex align-items-center justify-content-center bg-body-secondary rounded border"
+                                         style="width:44px;height:44px;">
+                                        <i class="bi bi-image text-muted"></i>
+                                    </div>
+                                }
+                            </td>
+                            <td>@item.Name</td>
+                            <td class="text-end">
+                                <a asp-area="Admin" asp-controller="Equipment" asp-action="Edit" asp-route-id="@item.Id"
+                                   class="btn btn-sm btn-outline-primary me-1" title="Redaktə et">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <form asp-area="Admin" asp-controller="Equipment" asp-action="Delete" asp-route-id="@item.Id"
+                                      method="post" class="d-inline"
+                                      onsubmit="return confirm('«@item.Name» avadanlığını silmək istədiyinizə əminsiniz?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        <small class="text-muted">Cəmi: @Model.TotalCount avadanlıq</small>
+        @if (Model.TotalPages > 1)
+        {
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    @for (var p = 1; p <= Model.TotalPages; p++)
+                    {
+                        <li class="page-item @(p == Model.Page ? "active" : "")">
+                            <a class="page-link" asp-action="ActiveEquipment" asp-route-search="@search" asp-route-page="@p">@p</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
+    </div>
+</div>

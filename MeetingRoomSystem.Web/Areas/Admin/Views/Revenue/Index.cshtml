@@ -1,0 +1,135 @@
+﻿@using MeetingRoomSystem.Web.Models
+@using MeetingRoomSystem.Web.Utilities.Enums
+@{
+    var dateFrom = ViewData["DateFrom"] as DateTime?;
+    var dateTo = ViewData["DateTo"] as DateTime?;
+    var groupBy = ViewData["GroupBy"] as RevenueGroupBy? ?? RevenueGroupBy.Day;
+    var stats = ViewData["Stats"] as BookingStatsDto;
+    var trend = ViewData["RevenueTrend"] as RevenueTrendDto;
+}
+
+@section Title {
+    Gəlir
+}
+
+<h3 class="mb-3">Gəlir</h3>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">Tarixdən</label>
+                <input type="date" name="dateFrom" value="@(dateFrom?.ToString("yyyy-MM-dd"))" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Tarixədək</label>
+                <input type="date" name="dateTo" value="@(dateTo?.ToString("yyyy-MM-dd"))" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Qruplaşdırma</label>
+                <select name="groupBy" class="form-select">
+                    <option value="Day" selected="@(groupBy == RevenueGroupBy.Day)">Gün</option>
+                    <option value="Week" selected="@(groupBy == RevenueGroupBy.Week)">Həftə</option>
+                    <option value="Month" selected="@(groupBy == RevenueGroupBy.Month)">Ay</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-outline-secondary">
+                    <i class="bi bi-search me-1"></i>Filtrlə
+                </button>
+                <a asp-area="Admin" asp-controller="Revenue" asp-action="Index" class="btn btn-outline-danger">
+                    <i class="bi bi-x-lg me-1"></i>Təmizlə
+                </a>
+            </div>
+        </form>
+        @if (!dateFrom.HasValue && !dateTo.HasValue)
+        {
+            <small class="text-muted">Tarix seçilməyib — bütün dövr üzrə məlumat göstərilir.</small>
+        }
+    </div>
+</div>
+
+@if (stats == null || trend == null)
+{
+    <div class="alert alert-warning">Gəlir məlumatı yüklənərkən xəta baş verdi.</div>
+}
+else
+{
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-md-3">
+            <div class="card text-center h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Ümumi gəlir</div>
+                    <div class="fs-4 fw-bold">@trend.TotalRevenue.ToString("N0") ₼</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card text-center h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Orta bron qiyməti</div>
+                    <div class="fs-4 fw-bold">@stats.AverageBookingPrice.ToString("N0") ₼</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card text-center h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Təsdiqlənmiş bron sayı</div>
+                    <div class="fs-4 fw-bold">@stats.ConfirmedCount</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card text-center h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Dövr sayı</div>
+                    <div class="fs-4 fw-bold">@trend.Points.Count</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header fw-semibold">
+            <i class="bi bi-graph-up me-1"></i>Gəlir trendi
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>Dövr</th>
+                        <th>Bron sayı</th>
+                        <th>Gəlir</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (trend.Points.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="3" class="text-center text-muted py-4">Bu dövr üçün məlumat yoxdur.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var p in trend.Points)
+                        {
+                            <tr>
+                                <td>
+                                    @(groupBy switch
+                                    {
+                                        RevenueGroupBy.Month => p.PeriodStart.ToString("MMMM yyyy"),
+                                        RevenueGroupBy.Week => $"{p.PeriodStart:dd.MM.yyyy} həftəsi",
+                                        _ => p.PeriodStart.ToString("dd.MM.yyyy")
+                                    })
+                                </td>
+                                <td>@p.BookingCount</td>
+                                <td>@p.Revenue.ToString("N2") ₼</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

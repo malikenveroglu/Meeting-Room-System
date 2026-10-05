@@ -1,4 +1,7 @@
-﻿public static class DbSchemas
+﻿namespace MeetingRoomSystem.Modules.Identity.Data
 {
-    public const string Identity = "Identity";
+    public static class DbSchemas
+    {
+        public const string Identity = "Identity";
+    }
 }

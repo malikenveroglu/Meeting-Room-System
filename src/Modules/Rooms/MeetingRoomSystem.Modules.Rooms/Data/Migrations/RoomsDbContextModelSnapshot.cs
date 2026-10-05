@@ -217,10 +217,6 @@ namespace MeetingRoomSystem.Modules.Rooms.Data.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
-                    b.Property<string>("PhotoUrl")
-                        .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
-
                     b.Property<decimal>("PricePerHour")
                         .HasColumnType("decimal(10,2)");
 
@@ -270,6 +266,35 @@ namespace MeetingRoomSystem.Modules.Rooms.Data.Migrations
                     b.ToTable("RoomEquipments", "Rooms");
                 });
 
+            modelBuilder.Entity("MeetingRoomSystem.Modules.Rooms.Entities.RoomPhoto", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsMain")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("PhotoUrl")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<long>("RoomId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoomId");
+
+                    b.ToTable("RoomPhotos", "Rooms");
+                });
+
             modelBuilder.Entity("MeetingRoomSystem.Modules.Rooms.Entities.Room", b =>
                 {
                     b.HasOne("MeetingRoomSystem.Modules.Rooms.Entities.Floor", "Floor")
@@ -300,6 +325,17 @@ namespace MeetingRoomSystem.Modules.Rooms.Data.Migrations
                     b.Navigation("Room");
                 });
 
+            modelBuilder.Entity("MeetingRoomSystem.Modules.Rooms.Entities.RoomPhoto", b =>
+                {
+                    b.HasOne("MeetingRoomSystem.Modules.Rooms.Entities.Room", "Room")
+                        .WithMany("Photos")
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Room");
+                });
+
             modelBuilder.Entity("MeetingRoomSystem.Modules.Rooms.Entities.Equipment", b =>
                 {
                     b.Navigation("RoomEquipments");
@@ -312,6 +348,8 @@ namespace MeetingRoomSystem.Modules.Rooms.Data.Migrations
 
             modelBuilder.Entity("MeetingRoomSystem.Modules.Rooms.Entities.Room", b =>
                 {
+                    b.Navigation("Photos");
+
                     b.Navigation("RoomEquipments");
                 });
 #pragma warning restore 612, 618

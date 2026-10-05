@@ -20,6 +20,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.UpdateRoom
         {
             var room = _context.Rooms
                 .Include(r => r.RoomEquipments)
+                .Include(r => r.Photos)
                 .FirstOrDefault(r => r.Id == request.Id);
             if (room == null)
                 throw new NotFoundException("Otaq tapılmadı.");
@@ -60,9 +61,13 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.UpdateRoom
                 .Select(e => new EquipmentItem(e.Id, e.Name))
                 .ToListAsync(cancellationToken);
 
+            var photos = room.Photos
+                .Select(p => new RoomPhotoResponse(p.Id, p.PhotoUrl, p.IsMain))
+                .ToList();
+
             return new RoomResponse(
                 room.Id, room.Name, room.Capacity, floor.Id, floor.Name, equipmentNames,
-                room.Tier, room.PricePerHour, room.PricePerMonth, room.PhotoUrl);
+                room.Tier, room.PricePerHour, room.PricePerMonth, photos);
         }
     }
 }
