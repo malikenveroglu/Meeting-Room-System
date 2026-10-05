@@ -1,9 +1,10 @@
-﻿using System.Net.Http.Json;
-using System.Text.Json;
-using System.Text.Json.Serialization;
+﻿using MeetingRoomSystem.Web.Models;
+using MeetingRoomSystem.Web.Utilities.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using MeetingRoomSystem.Web.Models;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
 {
@@ -43,7 +44,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             var statsUrl = "api/analytics/dashboard";
             var statsParams = new List<string>();
             if (dateFrom.HasValue) statsParams.Add($"from={Uri.EscapeDataString(dateFrom.Value.ToString("o"))}");
-            if (dateTo.HasValue) statsParams.Add($"to={Uri.EscapeDataString(dateTo.Value.ToString("o"))}");
+            if (dateTo.HasValue) statsParams.Add($"to={Uri.EscapeDataString(dateTo.Value.ToEndOfDayParam())}");
             if (statsParams.Count > 0) statsUrl += "?" + string.Join("&", statsParams);
 
             var statsResponse = await client.GetAsync(statsUrl);

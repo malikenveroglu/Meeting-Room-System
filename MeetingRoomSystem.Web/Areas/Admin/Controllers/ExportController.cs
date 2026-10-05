@@ -1,11 +1,12 @@
-﻿using System.Net.Http.Json;
-using System.Text.Json;
-using System.Text.Json.Serialization;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
-using MeetingRoomSystem.Web.Models;
+﻿using MeetingRoomSystem.Web.Models;
 using MeetingRoomSystem.Web.Utilities.Enums;
 using MeetingRoomSystem.Web.Utilities.Export;
+using MeetingRoomSystem.Web.Utilities.Extensions;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
 {
@@ -187,7 +188,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
 
             var url = $"api/analytics/dashboard?groupBy={groupBy}";
             if (dateFrom.HasValue) url += $"&from={Uri.EscapeDataString(dateFrom.Value.ToString("o"))}";
-            if (dateTo.HasValue) url += $"&to={Uri.EscapeDataString(dateTo.Value.ToString("o"))}";
+            if (dateTo.HasValue) url += $"&to={Uri.EscapeDataString(dateTo.Value.ToEndOfDayParam())}";
 
             var response = await client.GetAsync(url);
             if (!response.IsSuccessStatusCode)
