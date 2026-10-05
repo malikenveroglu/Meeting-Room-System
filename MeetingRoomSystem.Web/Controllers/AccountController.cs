@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
 using MeetingRoomSystem.Web.Models;
 using MeetingRoomSystem.Web.ViewModels.Accounts;
+using System.Text.Json;
 
 namespace MeetingRoomSystem.Web.Controllers
 {
@@ -124,7 +125,10 @@ namespace MeetingRoomSystem.Web.Controllers
             var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
             var principal = new ClaimsPrincipal(identity);
 
-            var properties = new AuthenticationProperties();
+            var properties = new AuthenticationProperties
+            {
+                ExpiresUtc = GetTokenExpiry(auth.Token) ?? DateTimeOffset.UtcNow.AddHours(8)
+            };
             properties.StoreTokens(new List<AuthenticationToken>
             {
                 new() { Name = "access_token", Value = auth.Token }
@@ -132,6 +136,27 @@ namespace MeetingRoomSystem.Web.Controllers
 
             await HttpContext.SignInAsync(
                 CookieAuthenticationDefaults.AuthenticationScheme, principal, properties);
+        }
+
+        private static DateTimeOffset? GetTokenExpiry(string jwt)
+        {
+            try
+            {
+                var parts = jwt.Split('.');
+                if (parts.Length != 3) return null;
+
+                var payload = parts[1].Replace('-', '+').Replace('_', '/');
+                payload = payload.PadRight(payload.Length + (4 - payload.Length % 4) % 4, '=');
+
+                using var doc = JsonDocument.Parse(Convert.FromBase64String(payload));
+                return doc.RootElement.TryGetProperty("exp", out var exp)
+                    ? DateTimeOffset.FromUnixTimeSeconds(exp.GetInt64())
+                    : null;
+            }
+            catch
+            {
+                return null;
+            }
         }
     }
 }

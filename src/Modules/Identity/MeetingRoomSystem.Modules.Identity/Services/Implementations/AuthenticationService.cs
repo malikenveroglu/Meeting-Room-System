@@ -16,6 +16,7 @@ namespace MeetingRoomSystem.Modules.Identity.Services.Implementations
     {
         private readonly UserManager<AppUser> _userManager;
         private readonly JwtOptions _jwtOptions;
+        private const string InvalidCredentialsMessage = "İstifadəçi adı və ya parol yanlışdır.";
 
         public AuthenticationService(UserManager<AppUser> userManager, IOptions<JwtOptions> jwtOptions)
         {
@@ -55,20 +56,30 @@ namespace MeetingRoomSystem.Modules.Identity.Services.Implementations
             var user = await _userManager.FindByNameAsync(request.UserName);
             if (user == null || user.IsDeleted)
             {
-                throw new UnauthorizedAccessException("İstifadəçi tapılmadı.");
+                throw new UnauthorizedAccessException(InvalidCredentialsMessage);
             }
 
             if (UserBlocking.IsBlocked(user))
             {
-                throw new UnauthorizedAccessException("Hesabınız bloklanıb. Zəhmət olmasa administrasiya ilə əlaqə saxlayın.");
+                if (await _userManager.CheckPasswordAsync(user, request.Password))
+                    throw new UnauthorizedAccessException("Hesabınız bloklanıb. Zəhmət olmasa administrasiya ilə əlaqə saxlayın.");
+
+                throw new UnauthorizedAccessException(InvalidCredentialsMessage);
+            }
+
+            if (await _userManager.IsLockedOutAsync(user))
+            {
+                throw new UnauthorizedAccessException("Çoxlu uğursuz cəhd olub. Bir neçə dəqiqə sonra yenidən cəhd edin.");
             }
 
             var passwordValid = await _userManager.CheckPasswordAsync(user, request.Password);
             if (!passwordValid)
             {
                 await _userManager.AccessFailedAsync(user);
-                throw new UnauthorizedAccessException("Parol yanlışdır.");
+                throw new UnauthorizedAccessException(InvalidCredentialsMessage);
             }
+
+            await _userManager.ResetAccessFailedCountAsync(user);
 
             return await BuildAuthResponseAsync(user);
         }

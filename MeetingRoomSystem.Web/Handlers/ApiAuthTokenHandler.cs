@@ -1,4 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 
 namespace MeetingRoomSystem.Web.Handlers
 {
@@ -15,6 +17,7 @@ namespace MeetingRoomSystem.Web.Handlers
             HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var httpContext = _httpContextAccessor.HttpContext;
+            var hadToken = false;
 
             if (httpContext != null)
             {
@@ -22,12 +25,20 @@ namespace MeetingRoomSystem.Web.Handlers
 
                 if (!string.IsNullOrEmpty(token))
                 {
+                    hadToken = true;
                     request.Headers.Authorization =
                         new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
                 }
             }
 
-            return await base.SendAsync(request, cancellationToken);
+            var response = await base.SendAsync(request, cancellationToken);
+
+            if (hadToken && response.StatusCode == System.Net.HttpStatusCode.Unauthorized && httpContext != null)
+            {
+                await httpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            }
+
+            return response;
         }
     }
 }
