@@ -22,6 +22,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
         {
             var room = await _mediator.Send(new GetRoomByIdQuery(request.RoomId), cancellationToken);
 
+            await using var tx = await _context.BeginAsync(request.RoomId, cancellationToken);
+
             var hasOverlap = await _context.Bookings.AnyAsync(b =>
                 b.RoomId == request.RoomId &&
                 b.Status == BookingStatus.Confirmed &&
@@ -52,6 +54,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
 
             _context.Bookings.Add(booking);
             await _context.SaveChangesAsync(cancellationToken);
+            await tx.CommitAsync(cancellationToken);
 
             return new BookingResponse(
                 booking.Id, booking.RoomId, booking.RoomName, booking.OrganiserId, booking.OrganiserName,

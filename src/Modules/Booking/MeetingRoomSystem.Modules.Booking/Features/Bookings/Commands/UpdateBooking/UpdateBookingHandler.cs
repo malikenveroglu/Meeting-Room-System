@@ -37,6 +37,10 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
             if (booking.EndTime < bakuNow)
                 throw new ConflictException("Bitmiş bron dəyişdirilə bilməz.");
 
+            var room = await _mediator.Send(new GetRoomByIdQuery(booking.RoomId), cancellationToken);
+
+            await using var tx = await _context.BeginAsync(booking.RoomId, cancellationToken);
+
             var hasOverlap = await _context.Bookings.AnyAsync(b =>
                 b.Id != request.Id &&
                 b.RoomId == booking.RoomId &&
@@ -48,7 +52,6 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
             if (hasOverlap)
                 throw new ConflictException("Bu otaq seçilmiş vaxt aralığında artıq bron edilib.");
 
-            var room = await _mediator.Send(new GetRoomByIdQuery(booking.RoomId), cancellationToken);
             var totalPrice = BookingPriceCalculator.Calculate(
                 request.Type, request.StartTime, request.EndTime, room.PricePerHour, room.PricePerMonth);
 
@@ -62,6 +65,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
             booking.UpdatedAt = DateTime.UtcNow;
 
             await _context.SaveChangesAsync(cancellationToken);
+            await tx.CommitAsync(cancellationToken);
 
             return new BookingResponse(
                 booking.Id, booking.RoomId, booking.RoomName, booking.OrganiserId, booking.OrganiserName,
