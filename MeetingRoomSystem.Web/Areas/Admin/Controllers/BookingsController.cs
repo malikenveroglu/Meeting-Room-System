@@ -310,6 +310,15 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
+            var bakuNow = TimeZoneInfo.ConvertTimeFromUtc(
+                DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Asia/Baku"));
+
+            if (booking.EndTime < bakuNow)
+            {
+                TempData["Error"] = "Bitmiş bron dəyişdirilə bilməz.";
+                return RedirectToAction(nameof(Index));
+            }
+
             return View(new BookingEditVM
             {
                 Id = booking.Id,

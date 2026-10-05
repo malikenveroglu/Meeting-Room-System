@@ -80,6 +80,9 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                     break;
             }
 
+            var bakuNow = TimeZoneInfo.ConvertTimeFromUtc(
+                DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Asia/Baku"));
+            
             var events = all.Select(b =>
             {
                 var cancelled = b.Status == BookingStatus.Cancelled;
@@ -102,7 +105,8 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                         status = b.Status.ToString(),
                         typeLabel = b.Type == BookingType.Hourly ? "Saatlıq" : "Aylıq",
                         price = b.TotalPrice.ToString("N2"),
-                        participants = b.Participants?.Count ?? 0
+                        participants = b.Participants?.Count ?? 0,
+                        isPast = b.EndTime < bakuNow
                     }
                 };
             }).ToList();
