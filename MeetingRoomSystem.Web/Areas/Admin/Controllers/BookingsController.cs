@@ -1,11 +1,12 @@
-﻿using System.Net.Http.Json;
-using System.Text.Json;
-using System.Text.Json.Serialization;
+﻿using MeetingRoomSystem.Web.Models;
+using MeetingRoomSystem.Web.Utilities.Enums;
+using MeetingRoomSystem.Web.Utilities.Extensions;
+using MeetingRoomSystem.Web.ViewModels.Admin.Bookings;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using MeetingRoomSystem.Web.Models;
-using MeetingRoomSystem.Web.Utilities.Enums;
-using MeetingRoomSystem.Web.ViewModels.Admin.Bookings;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
 {
@@ -44,7 +45,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             var url = $"api/bookings?page={page}&pageSize={PageSize}";
             if (status.HasValue) url += $"&status={status.Value}";
             if (dateFrom.HasValue) url += $"&dateFrom={Uri.EscapeDataString(dateFrom.Value.ToString("o"))}";
-            if (dateTo.HasValue) url += $"&dateTo={Uri.EscapeDataString(dateTo.Value.ToString("o"))}";
+            if (dateTo.HasValue) url += $"&dateTo={Uri.EscapeDataString(dateTo.Value.ToEndOfDayParam())}";
             if (roomId is > 0) url += $"&roomId={roomId}";
             if (!string.IsNullOrWhiteSpace(organiserId)) url += $"&organiserId={Uri.EscapeDataString(organiserId)}";
             if (!string.IsNullOrWhiteSpace(search)) url += $"&search={Uri.EscapeDataString(search)}";
@@ -127,7 +128,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             var url = $"api/bookings?page={page}&pageSize={PageSize}";
             if (status.HasValue) url += $"&status={status.Value}";
             if (dateFrom.HasValue) url += $"&dateFrom={Uri.EscapeDataString(dateFrom.Value.ToString("o"))}";
-            if (dateTo.HasValue) url += $"&dateTo={Uri.EscapeDataString(dateTo.Value.ToString("o"))}";
+            if (dateTo.HasValue) url += $"&dateTo={Uri.EscapeDataString(dateTo.Value.ToEndOfDayParam())}";
             if (roomId is > 0) url += $"&roomId={roomId}";
             if (!string.IsNullOrWhiteSpace(organiserId)) url += $"&organiserId={Uri.EscapeDataString(organiserId)}";
             if (!string.IsNullOrWhiteSpace(search)) url += $"&search={Uri.EscapeDataString(search)}";
@@ -184,7 +185,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             var effectiveFrom = dateFrom.HasValue && dateFrom.Value.Date > tomorrowBaku ? dateFrom.Value.Date : tomorrowBaku;
 
             var url = $"api/bookings?status=Confirmed&dateFrom={effectiveFrom:yyyy-MM-dd}&sortAscending=true&page={page}&pageSize={PageSize}";
-            if (dateTo.HasValue) url += $"&dateTo={Uri.EscapeDataString(dateTo.Value.ToString("o"))}";
+            if (dateTo.HasValue) url += $"&dateTo={Uri.EscapeDataString(dateTo.Value.ToEndOfDayParam())}";
             if (roomId is > 0) url += $"&roomId={roomId}";
             if (!string.IsNullOrWhiteSpace(organiserId)) url += $"&organiserId={Uri.EscapeDataString(organiserId)}";
             if (!string.IsNullOrWhiteSpace(search)) url += $"&search={Uri.EscapeDataString(search)}";
@@ -234,7 +235,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
 
             var url = $"api/bookings?status=Cancelled&page={page}&pageSize={PageSize}";
             if (dateFrom.HasValue) url += $"&dateFrom={Uri.EscapeDataString(dateFrom.Value.ToString("o"))}";
-            if (dateTo.HasValue) url += $"&dateTo={Uri.EscapeDataString(dateTo.Value.ToString("o"))}";
+            if (dateTo.HasValue) url += $"&dateTo={Uri.EscapeDataString(dateTo.Value.ToEndOfDayParam())}";
             if (roomId is > 0) url += $"&roomId={roomId}";
             if (!string.IsNullOrWhiteSpace(organiserId)) url += $"&organiserId={Uri.EscapeDataString(organiserId)}";
             if (!string.IsNullOrWhiteSpace(search)) url += $"&search={Uri.EscapeDataString(search)}";
