@@ -91,7 +91,6 @@ namespace MeetingRoomSystem.Modules.Identity
 
             services.AddScoped<IAuthenticationService, AuthenticationService>();
             services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(ServiceCollectionExtensions).Assembly));
-            services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
             services.AddValidatorsFromAssembly(typeof(ServiceCollectionExtensions).Assembly);
 
             return services;
