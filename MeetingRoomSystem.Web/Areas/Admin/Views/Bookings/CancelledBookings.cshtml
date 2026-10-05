@@ -71,6 +71,8 @@
     </div>
 </div>
 
+@await Html.PartialAsync("_ExportButtons", new MeetingRoomSystem.Web.ViewModels.Admin.ExportButtonsVM("Bookings", "cancelled"))
+
 <div class="card">
     <div class="card-body p-0">
         <table class="table table-hover mb-0 align-middle">
