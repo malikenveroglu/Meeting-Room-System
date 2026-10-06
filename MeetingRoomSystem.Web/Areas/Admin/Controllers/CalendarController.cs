@@ -134,7 +134,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 var error = await response.Content.ReadFromJsonAsync<ApiErrorResponse>(ApiJsonOptions);
                 return error?.Error;
             }
-            catch (JsonException)
+            catch (Exception ex) when (ex is JsonException or NotSupportedException)
             {
                 return null;
             }

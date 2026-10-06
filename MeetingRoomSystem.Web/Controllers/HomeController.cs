@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Diagnostics;
 
 namespace MeetingRoomSystem.Web.Controllers
 {
@@ -13,6 +14,8 @@ namespace MeetingRoomSystem.Web.Controllers
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {
+            var exception = HttpContext.Features.Get<IExceptionHandlerFeature>()?.Error;
+            ViewData["ApiUnavailable"] = exception is HttpRequestException or TaskCanceledException;
             return View();
         }
     }
