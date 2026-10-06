@@ -45,23 +45,6 @@ namespace MeetingRoomSystem.Web.Utilities.Extensions
             return await client.PostAsync(url, content);
         }
 
-        public static async Task<HttpResponseMessage> PostPhotosAsync(this HttpClient client, string url, List<IFormFile> photos)
-        {
-            using var content = new MultipartFormDataContent();
-
-            foreach (var photo in photos)
-            {
-                var streamContent = new StreamContent(photo.OpenReadStream());
-
-                if (!string.IsNullOrEmpty(photo.ContentType))
-                    streamContent.Headers.ContentType = MediaTypeHeaderValue.Parse(photo.ContentType);
-
-                content.Add(streamContent, "photos", photo.FileName);
-            }
-
-            return await client.PostAsync(url, content);
-        }
-
         public static async Task<HttpResponseMessage> PutPhotoAsync(this HttpClient client, string url, IFormFile photo)
         {
             using var content = new MultipartFormDataContent();

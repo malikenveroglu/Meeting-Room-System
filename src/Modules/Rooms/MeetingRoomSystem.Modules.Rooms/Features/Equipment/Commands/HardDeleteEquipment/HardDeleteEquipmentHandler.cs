@@ -31,6 +31,20 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.HardDelete
             if (!equipment.IsDeleted)
                 throw new ConflictException("Avadanlıq əvvəlcə arxivlənməlidir (adi DELETE ilə), yalnız arxivdəki avadanlıqlar tam silinə bilər.");
 
+            var linkedRooms = await _context.RoomEquipments
+                .IgnoreQueryFilters()
+                .Where(re => re.EquipmentId == equipment.Id)
+                .Select(re => re.Room.Name)
+                .Distinct()
+                .Take(6)
+                .ToListAsync(cancellationToken);
+
+            if (linkedRooms.Count > 0)
+            {
+                var shown = string.Join(", ", linkedRooms.Take(5)) + (linkedRooms.Count > 5 ? "…" : "");
+                throw new ConflictException($"Bu avadanlıq hələ də otaqlarla əlaqəlidir ({shown}). Tam silmədən əvvəl həmin otaqlardan çıxarın.");
+            }
+
             var log = new DeletedEquipmentLog
             {
                 OriginalEquipmentId = equipment.Id,
