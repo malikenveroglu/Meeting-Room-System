@@ -11,9 +11,7 @@
     var cancellationTrend = dashboard?.CancellationTrend ?? new List<CancellationPointDto>();
     var roomCancellations = dashboard?.RoomCancellations ?? new List<RoomCancellationDto>();
 
-    var jsonOpts = new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
-
-    string J(object value) => JsonSerializer.Serialize(value, jsonOpts);
+    string J(object value) => JsonSerializer.Serialize(value);
 }
 
 @section Title {

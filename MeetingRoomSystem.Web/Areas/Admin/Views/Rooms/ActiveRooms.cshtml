@@ -188,8 +188,7 @@
                                 </a>
                                 <form asp-area="Admin" asp-controller="Rooms" asp-action="Delete" asp-route-id="@item.Id"
                                       method="post" class="d-inline"
-                                      onsubmit="return confirm('«@item.Name» otağını silmək istədiyinizə əminsiniz?');">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil">
+                                      data-confirm="«@item.Name» otağını silmək istədiyinizə əminsiniz?" onsubmit="return confirm(this.dataset.confirm);">                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil">
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 </form>

@@ -59,7 +59,7 @@
                                 </a>
                                 <form asp-area="Admin" asp-controller="Floors" asp-action="Delete" asp-route-id="@item.Id"
                                       method="post" class="d-inline"
-                                      onsubmit="return confirm('«@item.Name» mərtəbəsini silmək istədiyinizə əminsiniz?');">
+                                      data-confirm="«@item.Name» mərtəbəsini silmək istədiyinizə əminsiniz?" onsubmit="return confirm(this.dataset.confirm);">
                                     <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil">
                                         <i class="bi bi-trash"></i>
                                     </button>
@@ -130,7 +130,7 @@
                             <td class="text-end">
                                 <form asp-area="Admin" asp-controller="Floors" asp-action="Restore" asp-route-id="@item.Id"
                                       method="post" class="d-inline"
-                                      onsubmit="return confirm('«@item.Name» mərtəbəsini aktivləşdirmək istədiyinizə əminsiniz?');">
+                                      data-confirm="«@item.Name» mərtəbəsini aktivləşdirmək istədiyinizə əminsiniz?" onsubmit="return confirm(this.dataset.confirm);">
                                     <button type="submit" class="btn btn-sm btn-outline-success" title="Aktivləşdir">
                                         <i class="bi bi-arrow-counterclockwise me-1"></i>Aktivləşdir
                                     </button>

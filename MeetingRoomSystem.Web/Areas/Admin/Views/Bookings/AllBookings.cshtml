@@ -158,7 +158,7 @@
                                         </a>
                                         <form asp-area="Admin" asp-controller="Bookings" asp-action="Cancel" asp-route-id="@b.Id"
                                               method="post" class="d-inline"
-                                              onsubmit="return confirm('«@b.Title» bronunu ləğv etmək istədiyinizə əminsiniz?');">
+                                              data-confirm="«@b.Title» bronunu ləğv etmək istədiyinizə əminsiniz?" onsubmit="return confirm(this.dataset.confirm);">
                                             <button type="submit" class="btn btn-sm btn-outline-danger" title="Ləğv et">
                                                 <i class="bi bi-x-lg"></i>
                                             </button>
