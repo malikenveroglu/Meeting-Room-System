@@ -19,6 +19,8 @@
         <form asp-area="Admin" asp-controller="Bookings" asp-action="Edit" asp-route-id="@Model.Id" method="post">
             <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
             <input type="hidden" asp-for="Id" />
+            <input type="hidden" asp-for="RoomName" />
+            <input type="hidden" asp-for="OrganiserName" />
 
             <div class="mb-3">
                 <label asp-for="Title" class="form-label"></label>

@@ -456,9 +456,10 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             var client = _httpClientFactory.CreateClient("MeetingRoomApi");
 
             var usersResponse = await client.GetAsync("api/accounts?pageSize=1000");
-            vm.AvailableOrganisers = usersResponse.IsSuccessStatusCode
+            var users = usersResponse.IsSuccessStatusCode
                 ? (await usersResponse.Content.ReadFromJsonAsync<PagedResultDto<UserDto>>(JsonOptions))?.Items ?? new()
                 : new List<UserDto>();
+            vm.AvailableOrganisers = users.Where(u => !u.IsBlocked).ToList();
 
             var floorsResponse = await client.GetAsync("api/floors?pageSize=1000");
             vm.AvailableFloors = floorsResponse.IsSuccessStatusCode
