@@ -242,9 +242,15 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
         private IActionResult RedirectBack(string fallbackAction, string fallbackController)
         {
             var referer = Request.Headers.Referer.ToString();
-            if (!string.IsNullOrEmpty(referer) && Uri.TryCreate(referer, UriKind.Absolute, out var uri)
-                && string.Equals(uri.Host, Request.Host.Host, StringComparison.OrdinalIgnoreCase))
-                return Redirect(referer);
+            if (!string.IsNullOrEmpty(referer)
+                && Uri.TryCreate(referer, UriKind.Absolute, out var uri)
+                && string.Equals(uri.Scheme, Request.Scheme, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(uri.Host, Request.Host.Host, StringComparison.OrdinalIgnoreCase)
+                && uri.Port == (Request.Host.Port ?? (Request.IsHttps ? 443 : 80))
+                && Url.IsLocalUrl(uri.PathAndQuery))
+            {
+                return LocalRedirect(uri.PathAndQuery);
+            }
 
             return RedirectToAction(fallbackAction, fallbackController, new { area = "Admin" });
         }

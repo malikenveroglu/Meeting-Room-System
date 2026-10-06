@@ -4,7 +4,7 @@ using MeetingRoomSystem.Web.Utilities.Extensions;
 using MeetingRoomSystem.Web.ViewModels.Admin.Bookings;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Net.Http.Json;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -329,7 +329,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 StartTime = booking.StartTime,
                 EndTime = booking.EndTime,
                 Type = booking.Type,
-                ParticipantsRaw = string.Join(", ", booking.Participants)
+                ParticipantsRaw = string.Join(", ", booking.Participants ?? new List<string>())
             });
         }
 
@@ -379,10 +379,22 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
         [HttpPost]
         public async Task<IActionResult> Create(BookingCreateVM model, string action)
         {
-            ModelState.Clear();
+            foreach (var key in new[]
+            {
+                nameof(model.OrganiserId), nameof(model.RoomId),
+                nameof(model.Title), nameof(model.ParticipantsRaw)
+            })
+            {
+                ModelState.Remove(key);
+            }
+
             await LoadCreateOptionsAsync(model);
 
-            if (model.EndTime <= model.StartTime)
+            var timesValid =
+                ModelState.GetFieldValidationState(nameof(model.StartTime)) != ModelValidationState.Invalid &&
+                ModelState.GetFieldValidationState(nameof(model.EndTime)) != ModelValidationState.Invalid;
+
+            if (timesValid && model.EndTime <= model.StartTime)
                 ModelState.AddModelError(nameof(model.EndTime), "Bitmə vaxtı başlanğıcdan sonra olmalıdır.");
 
             if (action == "search")
@@ -413,16 +425,28 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 .ToList();
 
             var client = _httpClientFactory.CreateClient("MeetingRoomApi");
-            var bookResponse = await client.PostAsJsonAsync("api/bookings", new
+
+            HttpResponseMessage bookResponse;
+            try
             {
-                RoomId = model.RoomId,
-                Title = model.Title,
-                StartTime = model.StartTime,
-                EndTime = model.EndTime,
-                Type = model.Type,
-                Participants = participants,
-                OrganiserId = model.OrganiserId
-            }, JsonOptions);
+                bookResponse = await client.PostAsJsonAsync("api/bookings", new
+                {
+                    RoomId = model.RoomId,
+                    Title = model.Title,
+                    StartTime = model.StartTime,
+                    EndTime = model.EndTime,
+                    Type = model.Type,
+                    Participants = participants,
+                    OrganiserId = model.OrganiserId
+                }, JsonOptions);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+            {
+                ModelState.AddModelError(string.Empty, "Server əlçatan deyil. Bir az sonra yenidən cəhd edin.");
+                model.AvailableRooms = await SearchAvailableRoomsAsync(model);
+                model.SearchPerformed = true;
+                return View(model);
+            }
 
             if (!bookResponse.IsSuccessStatusCode)
             {

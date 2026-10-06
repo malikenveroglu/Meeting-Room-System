@@ -53,7 +53,7 @@ namespace MeetingRoomSystem.Web.Controllers
                 return View(model);
             }
 
-            var auth = await response.Content.ReadFromJsonAsync<ApiAuthResponse>();
+            var auth = await TryReadAuthAsync(response);
             if (auth == null)
             {
                 ModelState.AddModelError(string.Empty, "Server cavabı gözlənilməyən formatdadır.");
@@ -65,6 +65,7 @@ namespace MeetingRoomSystem.Web.Controllers
             return RedirectAfterLogin(model.ReturnUrl, auth.Role);
         }
 
+        [HttpGet]
         public IActionResult Register()
         {
             return View();
@@ -103,10 +104,13 @@ namespace MeetingRoomSystem.Web.Controllers
                 return View(model);
             }
 
-            var auth = await response.Content.ReadFromJsonAsync<ApiAuthResponse>();
-            if (auth != null)
-                await SignInUserAsync(auth);
+            var auth = await TryReadAuthAsync(response);
+            if (auth == null)
+            {
+                return RedirectToAction("Login");
+            }
 
+            await SignInUserAsync(auth);
             return RedirectToAction("Index", "Home");
         }
 
@@ -117,6 +121,7 @@ namespace MeetingRoomSystem.Web.Controllers
             return RedirectToAction("Login", "Account");
         }
 
+        [HttpGet]
         public IActionResult AccessDenied()
         {
             return View();
@@ -191,6 +196,26 @@ namespace MeetingRoomSystem.Web.Controllers
                     : null;
             }
             catch
+            {
+                return null;
+            }
+        }
+
+        private static async Task<ApiAuthResponse?> TryReadAuthAsync(HttpResponseMessage response)
+        {
+            try
+            {
+                var auth = await response.Content.ReadFromJsonAsync<ApiAuthResponse>();
+                if (auth == null
+                    || string.IsNullOrEmpty(auth.UserId)
+                    || string.IsNullOrEmpty(auth.UserName)
+                    || string.IsNullOrEmpty(auth.Role)
+                    || string.IsNullOrEmpty(auth.Token))
+                    return null;
+
+                return auth;
+            }
+            catch (Exception ex) when (ex is JsonException or NotSupportedException)
             {
                 return null;
             }
