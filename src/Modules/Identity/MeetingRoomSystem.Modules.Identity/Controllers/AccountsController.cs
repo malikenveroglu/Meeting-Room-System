@@ -33,6 +33,7 @@ namespace MeetingRoomSystem.Modules.Identity.Controllers
             _mediator = mediator;
         }
 
+        [AllowAnonymous]
         [HttpPost("register")]
         public async Task<IActionResult> Register([FromBody] RegisterDto request)
         {
@@ -42,6 +43,7 @@ namespace MeetingRoomSystem.Modules.Identity.Controllers
             return Created(string.Empty, response);
         }
 
+        [AllowAnonymous]
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] LoginDto request)
         {
