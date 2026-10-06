@@ -37,6 +37,13 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
             if (booking.EndTime < bakuNow)
                 throw new ConflictException("Bitmiş bron dəyişdirilə bilməz.");
 
+            var startChanged = (request.StartTime - booking.StartTime).Duration() >= TimeSpan.FromMinutes(1);
+            if (startChanged && request.StartTime <= bakuNow)
+                throw new ArgumentException("Başlanğıc vaxtı keçmişdə ola bilməz.");
+
+            if (request.EndTime <= bakuNow)
+                throw new ArgumentException("Bitmə vaxtı keçmişdə ola bilməz.");
+
             var room = await _mediator.Send(new GetRoomByIdQuery(booking.RoomId), cancellationToken);
 
             await using var tx = await _context.BeginAsync(booking.RoomId, cancellationToken);
