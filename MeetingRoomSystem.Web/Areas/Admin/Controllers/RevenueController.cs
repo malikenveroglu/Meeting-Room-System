@@ -39,9 +39,6 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 ? await response.Content.ReadFromJsonAsync<DashboardSummaryDto>(JsonOptions)
                 : null;
 
-            if (dashboard == null)
-                TempData["Error"] = "Gəlir məlumatı yüklənərkən xəta baş verdi.";
-
             ViewData["DateFrom"] = dateFrom;
             ViewData["DateTo"] = dateTo;
             ViewData["GroupBy"] = groupBy;

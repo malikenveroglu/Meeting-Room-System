@@ -67,7 +67,7 @@ namespace MeetingRoomSystem.Web.Utilities.Export
 
         private static string CsvEscape(string value, bool isText)
         {
-            if (isText && value.Length > 0 && "=+-@".IndexOf(value[0]) >= 0)
+            if (isText && value.Length > 0 && "=+-@\t\r".IndexOf(value[0]) >= 0)
                 value = "'" + value;
 
             if (value.IndexOfAny(new[] { CsvSeparator, '"', '\n', '\r' }) >= 0)
