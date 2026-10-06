@@ -1,19 +1,21 @@
-using System.Security.Claims;
-using System.Text;
 using FluentValidation;
+using MediatR;
+using MeetingRoomSystem.Modules.Identity.Data;
+using MeetingRoomSystem.Modules.Identity.DTOs;
+using MeetingRoomSystem.Modules.Identity.Entities;
+using MeetingRoomSystem.Modules.Identity.Options;
+using MeetingRoomSystem.Modules.Identity.Services.Implementations;
+using MeetingRoomSystem.Modules.Identity.Services.Interfaces;
+using MeetingRoomSystem.Shared.Behaviors;
+using MeetingRoomSystem.Shared.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
-using MeetingRoomSystem.Modules.Identity.Data;
-using MeetingRoomSystem.Modules.Identity.Entities;
-using MeetingRoomSystem.Modules.Identity.Options;
-using MeetingRoomSystem.Modules.Identity.Services.Implementations;
-using MeetingRoomSystem.Modules.Identity.Services.Interfaces;
-using MediatR;
-using MeetingRoomSystem.Shared.Behaviors;
+using System.Security.Claims;
+using System.Text;
 
 namespace MeetingRoomSystem.Modules.Identity
 {
@@ -44,8 +46,17 @@ namespace MeetingRoomSystem.Modules.Identity
 
 
             services.Configure<JwtOptions>(configuration.GetSection("Jwt"));
+
             var jwtOptions = configuration.GetSection("Jwt").Get<JwtOptions>()
                 ?? throw new InvalidOperationException("Jwt configuration section not found.");
+
+            if (string.IsNullOrWhiteSpace(jwtOptions.SecretKey)
+                || jwtOptions.SecretKey.Length < 32
+                || jwtOptions.SecretKey.StartsWith("REPLACE-THIS", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException(
+                    "Jwt:SecretKey təyin edilməyib və ya etibarsızdır");
+            }
 
             services.Configure<DefaultAdminOptions>(configuration.GetSection("DefaultAdmin"));
 
@@ -117,6 +128,9 @@ namespace MeetingRoomSystem.Modules.Identity
             var userManager = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
             var options = scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<DefaultAdminOptions>>().Value;
 
+            if (string.IsNullOrWhiteSpace(options.Password))
+                return;
+
             var existingAdmin = await userManager.FindByNameAsync(options.Username);
             if (existingAdmin != null) return;
 
@@ -130,8 +144,12 @@ namespace MeetingRoomSystem.Modules.Identity
             };
 
             var result = await userManager.CreateAsync(adminUser, options.Password);
-            if (result.Succeeded)
-                await userManager.AddToRoleAsync(adminUser, AppRoles.Admin);
+
+            if (!result.Succeeded)
+                throw new InvalidOperationException(
+                    "Default admin yaradıla bilmədi: " + string.Join(", ", result.Errors.Select(e => e.Description)));
+
+            await userManager.AddToRoleAsync(adminUser, AppRoles.Admin);
         }
     }
 }
