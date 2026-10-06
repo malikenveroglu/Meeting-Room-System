@@ -46,8 +46,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
                 .WithName("EndTime");
 
             RuleFor(x => x.Participants)
-                .Must(p => p == null || p.Count <= CreateBookingCommandValidator.MaxParticipants)
-                .WithMessage($"İştirakçıların sayı {CreateBookingCommandValidator.MaxParticipants}-dən çox ola bilməz.");
+                .Must(p => p == null || p.Count <= CreateBookingCommandValidator.MaxParticipantsHardCap)
+                .WithMessage("İştirakçıların sayı həddindən çoxdur.");
 
             RuleForEach(x => x.Participants)
                 .NotEmpty().WithMessage("İştirakçı adı boş ola bilməz.")    

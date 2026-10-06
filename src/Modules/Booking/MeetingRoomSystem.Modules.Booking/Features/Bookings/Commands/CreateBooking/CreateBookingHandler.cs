@@ -22,6 +22,10 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
         {
             var room = await _mediator.Send(new GetRoomByIdQuery(request.RoomId), cancellationToken);
 
+            if (request.Participants is { Count: > 0 } && request.Participants.Count > room.Capacity)
+                throw new ArgumentException(
+                    $"İştirakçıların sayı otağın tutumunu ({room.Capacity}) aşa bilməz.");
+
             await using var tx = await _context.BeginAsync(request.RoomId, cancellationToken);
 
             var hasOverlap = await _context.Bookings.AnyAsync(b =>
