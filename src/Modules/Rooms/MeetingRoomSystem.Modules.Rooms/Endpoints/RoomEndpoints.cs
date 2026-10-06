@@ -15,7 +15,6 @@ using Microsoft.AspNetCore.OpenApi;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.RestoreRoom;
-using MeetingRoomSystem.Modules.Rooms.Entities;
 
 namespace MeetingRoomSystem.Modules.Rooms.Endpoints
 {
@@ -31,7 +30,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
             .WithOpenApi(operation =>
             {
                 operation.Parameters[0].Description = "Səhifə nömrəsi, 1-dən başlayır (default: 1)";
-                operation.Parameters[1].Description = "Bir səhifədə neçə otaq göstərilsin (default: 10, maksimum: 100)";
+                operation.Parameters[1].Description = "Bir səhifədə neçə otaq göstərilsin (default: 10, maksimum: 1000)";
                 operation.Parameters[2].Description = "Otaq adında axtarış (məs. \"Konfrans\")";
                 operation.Parameters[3].Description = "Minimum tutum (bundan çox tutumlu otaqlar çıxarılır)";
                 operation.Parameters[4].Description = "Maksimum tutum (bundan az tutumlu otaqlar çıxarılır)";
@@ -43,7 +42,9 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
             });
 
             group.MapGet("/{id}", GetRoomById).RequireAuthorization();
-            group.MapPost("/", CreateRoom).RequireAuthorization(p => p.RequireRole("Admin"));
+            group.MapPost("/", CreateRoom)
+                 .RequireAuthorization(p => p.RequireRole("Admin"))
+                 .DisableAntiforgery();
             group.MapGet("/archived", GetArchivedRooms).RequireAuthorization(p => p.RequireRole("Admin"));
             group.MapPut("/{id}", UpdateRoom).RequireAuthorization(p => p.RequireRole("Admin"));
             group.MapDelete("/{id}", DeleteRoom).RequireAuthorization(p => p.RequireRole("Admin"));
@@ -55,7 +56,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
             group.MapPut("/{id}/photos/{photoId:long}/main", SetMainRoomPhoto)
                 .RequireAuthorization(p => p.RequireRole("Admin"))
                 .DisableAntiforgery();
-            group.MapDelete("/{id}/photos/{photoId:long}", DeleteRoomPhoto)
+            group.MapPut("/{id}/photos/{photoId:long}", ReplaceRoomPhoto)
                 .RequireAuthorization(p => p.RequireRole("Admin"))
                 .DisableAntiforgery();
         }
@@ -99,10 +100,102 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
             return Results.Ok(result);
         }
 
-        private static async Task<IResult> CreateRoom(CreateRoomCommand command, IMediator mediator)
+        //private static async Task<IResult> CreateRoom(CreateRoomCommand command, IMediator mediator)
+        //{
+        //    var result = await mediator.Send(command);
+        //    return Results.Created($"/api/rooms/{result.Id}", result);
+        //}
+
+        private static async Task<IResult> CreateRoom(
+            HttpRequest request, IMediator mediator, RoomsDbContext context,
+            IWebHostEnvironment env, CancellationToken cancellationToken)
         {
-            var result = await mediator.Send(command);
-            return Results.Created($"/api/rooms/{result.Id}", result);
+            if (!request.HasFormContentType)
+                return Results.BadRequest(new { error = "Sorğu multipart/form-data formatında olmalıdır (otaq məlumatları və şəkillər birlikdə göndərilir)." });
+
+            var form = await request.ReadFormAsync(cancellationToken);
+
+            var photos = form.Files.GetFiles("photos");
+            if (photos.Count != MaxPhotosPerRoom)
+                return Results.BadRequest(new
+                {
+                    error = $"Otaq üçün dəqiq {MaxPhotosPerRoom} şəkil yüklənməlidir (göndərilən: {photos.Count}). Birinci şəkil əsas olacaq."
+                });
+
+            var name = form["name"].ToString().Trim();
+
+            if (!int.TryParse(form["capacity"].ToString(), out var capacity))
+                return Results.BadRequest(new { error = "Tutum düzgün göndərilməyib." });
+
+            if (!long.TryParse(form["floorId"].ToString(), out var floorId))
+                return Results.BadRequest(new { error = "Mərtəbə düzgün göndərilməyib." });
+
+            if (!Enum.TryParse<RoomTier>(form["tier"].ToString(), true, out var tier))
+                return Results.BadRequest(new { error = "Tier Standard, Premium və ya VIP olmalıdır." });
+
+            var equipmentIds = new List<long>();
+            foreach (var raw in form["equipmentIds"])
+            {
+                if (!long.TryParse(raw, out var equipmentId))
+                    return Results.BadRequest(new { error = "Avadanlıq ID-ləri düzgün göndərilməyib." });
+                equipmentIds.Add(equipmentId);
+            }
+
+            var savedUrls = new List<string>();
+            try
+            {
+                foreach (var photo in photos)
+                {
+                    var url = await PhotoStorage.SaveAsync(photo, env, "rooms");
+                    if (url == null)
+                    {
+                        DeleteSavedFiles(savedUrls, env);
+                        return Results.BadRequest(new
+                        {
+                            error = "Yalnız jpg, jpeg, png və ya webp formatlı, 5MB-dan kiçik şəkillər yükləyə bilərsiniz."
+                        });
+                    }
+                    savedUrls.Add(url);
+                }
+
+                await using var tx = await context.Database.BeginTransactionAsync(cancellationToken);
+
+                var created = await mediator.Send(
+                    new CreateRoomCommand(name, capacity, floorId, equipmentIds, tier), cancellationToken);
+
+                var now = DateTime.UtcNow;
+                var photoEntities = savedUrls
+                    .Select((url, index) => new RoomPhoto
+                    {
+                        RoomId = created.Id,
+                        PhotoUrl = url,
+                        IsMain = index == 0,  
+                        CreatedAt = now.AddMilliseconds(index)
+                    })
+                    .ToList();
+
+                context.RoomPhotos.AddRange(photoEntities);
+                await context.SaveChangesAsync(cancellationToken);
+                await tx.CommitAsync(cancellationToken);
+
+                var response = created with
+                {
+                    Photos = photoEntities.Select(p => new RoomPhotoResponse(p.Id, p.PhotoUrl, p.IsMain)).ToList()
+                };
+
+                return Results.Created($"/api/rooms/{created.Id}", response);
+            }
+            catch
+            {
+                DeleteSavedFiles(savedUrls, env);
+                throw;
+            }
+        }
+
+        private static void DeleteSavedFiles(IEnumerable<string> urls, IWebHostEnvironment env)
+        {
+            foreach (var url in urls)
+                PhotoStorage.DeleteIfExists(url, env);
         }
 
         private static async Task<IResult> UpdateRoom(long id, UpdateRoomCommand command, IMediator mediator)
@@ -225,36 +318,39 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
             return Results.Ok();
         }
 
-        private static async Task<IResult> DeleteRoomPhoto(
-            long id, long photoId, IRoomsDbContext context, IWebHostEnvironment env, CancellationToken cancellationToken)
+        private static async Task<IResult> ReplaceRoomPhoto(
+    long id, long photoId, IFormFile photo, IRoomsDbContext context,
+    IWebHostEnvironment env, CancellationToken cancellationToken)
         {
-            var photo = await context.RoomPhotos
+            var existing = await context.RoomPhotos
                 .FirstOrDefaultAsync(p => p.Id == photoId && p.RoomId == id, cancellationToken);
 
-            if (photo == null)
+            if (existing == null)
                 return Results.NotFound(new { error = "Şəkil tapılmadı." });
 
-            var wasMain = photo.IsMain;
-
-            PhotoStorage.DeleteIfExists(photo.PhotoUrl, env);
-            context.RoomPhotos.Remove(photo);
-            await context.SaveChangesAsync(cancellationToken);
-
-            if (wasMain)
-            {
-                var next = await context.RoomPhotos
-                    .Where(p => p.RoomId == id)
-                    .OrderBy(p => p.CreatedAt)
-                    .FirstOrDefaultAsync(cancellationToken);
-
-                if (next != null)
+            var newUrl = await PhotoStorage.SaveAsync(photo, env, "rooms");
+            if (newUrl == null)
+                return Results.BadRequest(new
                 {
-                    next.IsMain = true;
-                    await context.SaveChangesAsync(cancellationToken);
-                }
+                    error = "Yalnız jpg, jpeg, png və ya webp formatlı, 5MB-dan kiçik şəkillər yükləyə bilərsiniz."
+                });
+
+            var oldUrl = existing.PhotoUrl;
+            existing.PhotoUrl = newUrl;
+
+            try
+            {
+                await context.SaveChangesAsync(cancellationToken);
+            }
+            catch
+            {
+                PhotoStorage.DeleteIfExists(newUrl, env);
+                throw;
             }
 
-            return Results.Ok();
+            PhotoStorage.DeleteIfExists(oldUrl, env); 
+
+            return Results.Ok(new RoomPhotoResponse(existing.Id, existing.PhotoUrl, existing.IsMain));
         }
     }
 }

@@ -61,9 +61,12 @@
 
             <div class="mb-3">
                 <label asp-for="Photos" class="form-label"></label>
-                <input asp-for="Photos" type="file" multiple accept="image/*" class="form-control" />
+                <input asp-for="Photos" type="file" multiple required accept="image/*" class="form-control" />
                 <span asp-validation-for="Photos" class="text-danger"></span>
-                <div class="form-text">Könüllüdür. Maksimum 4 şəkil, hər biri 5MB-dan kiçik (jpg/png/webp).</div>
+                <div class="form-text">
+                    Məcburidir: 4 şəkil seçin (hər biri 5MB-dan kiçik, jpg/png/webp).
+                    <strong>Seçdiyiniz 1-ci şəkil əsas şəkil olacaq.</strong>
+                </div>
             </div>
 
             <div class="d-flex gap-2">
