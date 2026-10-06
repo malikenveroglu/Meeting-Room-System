@@ -54,7 +54,6 @@ builder.Services.AddIdentityModule(builder.Configuration);
 builder.Services.AddRoomsModule(builder.Configuration.GetConnectionString("DefaultConnection")!);
 builder.Services.AddBookingModule(builder.Configuration.GetConnectionString("DefaultConnection")!);
 builder.Services.AddAnalyticsModule();
-builder.Services.AddAnalyticsModule();
 
 // Bütün modulların MediatR sorğuları üçün validasiya bir dəfə burada qoşulur
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));

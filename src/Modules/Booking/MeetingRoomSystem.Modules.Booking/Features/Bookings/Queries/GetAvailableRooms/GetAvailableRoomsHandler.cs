@@ -29,7 +29,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetAvailab
                 SortBy: RoomSortBy.Name,
                 Descending: false,
                 Page: 1,
-                PageSize: 100), cancellationToken);
+                PageSize: 1000), cancellationToken);
 
             var busyRoomIds = await _context.Bookings
                 .Where(b => b.Status == BookingStatus.Confirmed

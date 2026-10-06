@@ -4,16 +4,20 @@ using Microsoft.EntityFrameworkCore;
 using MeetingRoomSystem.Modules.Rooms.Data;
 using MeetingRoomSystem.Modules.Rooms.Entities;
 using MeetingRoomSystem.Shared.Exceptions;
+using Microsoft.AspNetCore.Hosting;
+using MeetingRoomSystem.Modules.Rooms.Endpoints;
 
 namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.HardDeleteRoom
 {
     public class HardDeleteRoomHandler : IRequestHandler<HardDeleteRoomCommand, HardDeleteRoomResponse>
     {
         private readonly IRoomsDbContext _context;
+        private readonly IWebHostEnvironment _env;
 
-        public HardDeleteRoomHandler(IRoomsDbContext context)
+        public HardDeleteRoomHandler(IRoomsDbContext context, IWebHostEnvironment env)
         {
             _context = context;
+            _env = env;
         }
 
         public async Task<HardDeleteRoomResponse> Handle(HardDeleteRoomCommand request, CancellationToken cancellationToken)
@@ -40,16 +44,25 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.HardDeleteRoom
                 OriginalRoomId = room.Id,
                 Name = room.Name,
                 Capacity = room.Capacity,
-                FloorId = room.FloorId,
+                FloorId = room.FloorId, 
                 FloorName = room.Floor.Name,
                 EquipmentNamesJson = JsonSerializer.Serialize(equipmentNames),
                 DeletedAt = DateTime.UtcNow,
             };
 
+            var photoUrls = await _context.RoomPhotos
+                .IgnoreQueryFilters()
+                .Where(p => p.RoomId == room.Id)
+                .Select(p => p.PhotoUrl)
+                .ToListAsync(cancellationToken);
+
             _context.DeletedRoomLogs.Add(log);
             _context.Rooms.Remove(room);
 
             await _context.SaveChangesAsync(cancellationToken);
+
+            foreach (var url in photoUrls)
+                PhotoStorage.DeleteIfExists(url, _env);
 
             return new HardDeleteRoomResponse(true);
         }

@@ -81,7 +81,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
             FloorStat? busiestFloor = null;
             if (bookings.Count > 0)
             {
-                var roomsResult = await _mediator.Send(new GetAllRoomsQuery(PageSize: 100), cancellationToken);
+                var roomsResult = await _mediator.Send(new GetAllRoomsQuery(PageSize: 1000), cancellationToken);
                 var floorByRoomId = roomsResult.Items.ToDictionary(r => r.Id, r => r.FloorName);
 
                 var floorGroup = bookings
