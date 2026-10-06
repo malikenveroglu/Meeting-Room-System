@@ -5,6 +5,7 @@ using MeetingRoomSystem.Modules.Booking;
 using MeetingRoomSystem.Modules.Analytics;
 using MediatR;
 using MeetingRoomSystem.Shared.Behaviors;
+using Microsoft.AspNetCore.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -48,6 +49,13 @@ builder.Services.AddSwaggerGen(options =>
             Array.Empty<string>()
         },
     });
+});
+
+builder.Services.AddAuthorization(options =>
+{
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
 });
 
 builder.Services.AddIdentityModule(builder.Configuration);
@@ -103,6 +111,6 @@ app.MapBookingModule();
 
 app.MapAnalyticsModule();
 
-app.MapHealthChecks("/health");
+app.MapHealthChecks("/health").AllowAnonymous();
 
 app.Run();

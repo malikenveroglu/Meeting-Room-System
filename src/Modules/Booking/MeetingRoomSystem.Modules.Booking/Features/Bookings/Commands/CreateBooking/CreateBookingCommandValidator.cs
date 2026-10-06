@@ -8,6 +8,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
         public const int MinMonthlyBookingDays = 28;
         public const int MaxHourlyBookingHours = 24;
         public const int MaxMonthlyBookingDays = 366;
+        public const int MinHourlyBookingMinutes = 30;
+        public const int MaxParticipantsHardCap = 500;
 
         public CreateBookingCommandValidator()
         {
@@ -45,6 +47,16 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
                 .When(x => x.Type == BookingType.Monthly)
                 .WithMessage($"Aylıq tarif üçün bron müddəti maksimum {MaxMonthlyBookingDays} gün ola bilər.")
                 .WithName("EndTime");
+
+            RuleFor(x => x)
+                .Must(x => (x.EndTime - x.StartTime).TotalMinutes >= MinHourlyBookingMinutes)
+                .When(x => x.Type == BookingType.Hourly && x.EndTime > x.StartTime)
+                .WithMessage($"Saatlıq tarif üçün bron müddəti minimum {MinHourlyBookingMinutes} dəqiqə olmalıdır.")
+                .WithName("EndTime");
+
+            RuleFor(x => x.Participants)
+                .Must(p => p == null || p.Count <= MaxParticipantsHardCap)
+                .WithMessage("İştirakçıların sayı həddindən çoxdur.");
 
             RuleForEach(x => x.Participants)
                 .NotEmpty().WithMessage("İştirakçı adı boş ola bilməz.")

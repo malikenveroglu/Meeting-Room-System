@@ -48,11 +48,19 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
             var scheduleChanged = startChanged || endChanged || request.Type != booking.Type;
 
             var totalPrice = booking.TotalPrice;
-            if (scheduleChanged)
+            if (scheduleChanged || request.Participants != null)
             {
                 var room = await _mediator.Send(new GetRoomByIdQuery(booking.RoomId), cancellationToken);
-                totalPrice = BookingPriceCalculator.Calculate(
-                    request.Type, request.StartTime, request.EndTime, room.PricePerHour, room.PricePerMonth);
+
+                if (request.Participants is { Count: > 0 } && request.Participants.Count > room.Capacity)
+                    throw new ArgumentException(
+                        $"İştirakçıların sayı otağın tutumunu ({room.Capacity}) aşa bilməz.");
+
+                if (scheduleChanged)
+                {
+                    totalPrice = BookingPriceCalculator.Calculate(
+                        request.Type, request.StartTime, request.EndTime, room.PricePerHour, room.PricePerMonth);
+                }
             }
 
             await using var tx = await _context.BeginAsync(booking.RoomId, cancellationToken);

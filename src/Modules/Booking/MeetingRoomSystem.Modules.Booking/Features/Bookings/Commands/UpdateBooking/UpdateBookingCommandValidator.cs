@@ -39,6 +39,16 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
                 .WithMessage($"Aylıq tarif üçün bron müddəti maksimum {CreateBookingCommandValidator.MaxMonthlyBookingDays} gün ola bilər.")
                 .WithName("EndTime");
 
+            RuleFor(x => x)
+                .Must(x => (x.EndTime - x.StartTime).TotalMinutes >= CreateBookingCommandValidator.MinHourlyBookingMinutes)
+                .When(x => x.Type == BookingType.Hourly && x.EndTime > x.StartTime)
+                .WithMessage($"Saatlıq tarif üçün bron müddəti minimum {CreateBookingCommandValidator.MinHourlyBookingMinutes} dəqiqə olmalıdır.")
+                .WithName("EndTime");
+
+            RuleFor(x => x.Participants)
+                .Must(p => p == null || p.Count <= CreateBookingCommandValidator.MaxParticipantsHardCap)
+                .WithMessage("İştirakçıların sayı həddindən çoxdur.");
+
             RuleForEach(x => x.Participants)
                 .NotEmpty().WithMessage("İştirakçı adı boş ola bilməz.")    
                 .MaximumLength(150).WithMessage("İştirakçı adı 150 simvoldan uzun ola bilməz.");

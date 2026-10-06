@@ -7,9 +7,15 @@ namespace MeetingRoomSystem.Modules.Identity.Validators
     {
         public RegisterDtoValidator()
         {
-            RuleFor(x => x.Name).NotEmpty().WithMessage("Ad tələb olunur.");
-            RuleFor(x => x.Surname).NotEmpty().WithMessage("Soyad tələb olunur.");
-            RuleFor(x => x.Username).NotEmpty().WithMessage("İstifadəçi adı tələb olunur.");
+            RuleFor(x => x.Name)
+                .NotEmpty().WithMessage("Ad tələb olunur.")
+                .MaximumLength(40).WithMessage("Ad 40 simvoldan uzun ola bilməz.");
+            RuleFor(x => x.Surname)
+                .NotEmpty().WithMessage("Soyad tələb olunur.")
+                .MaximumLength(40).WithMessage("Soyad 40 simvoldan uzun ola bilməz.");
+            RuleFor(x => x.Username)
+                .NotEmpty().WithMessage("İstifadəçi adı tələb olunur.")
+                .MaximumLength(50).WithMessage("İstifadəçi adı 50 simvoldan uzun ola bilməz.");
             RuleFor(x => x.Email).NotEmpty().EmailAddress().WithMessage("Düzgün email daxil edin.");
             RuleFor(x => x.Password)
                 .MinimumLength(6).WithMessage("Parol ən azı 6 simvoldan ibarət olmalıdır.")

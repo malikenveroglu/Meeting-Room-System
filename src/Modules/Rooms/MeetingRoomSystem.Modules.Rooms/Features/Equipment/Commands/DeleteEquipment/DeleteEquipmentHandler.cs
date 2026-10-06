@@ -20,17 +20,19 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.DeleteEqui
             if (equipment == null)
                 throw new NotFoundException("Avadanlıq tapılmadı.");
 
-            var roomNames = await _context.Rooms
-                .Where(r => r.RoomEquipments.Any(re => re.EquipmentId == equipment.Id))
-                .OrderBy(r => r.Name)
-                .Select(r => r.Name)
+            var roomNames = await _context.RoomEquipments
+                .IgnoreQueryFilters()
+                .Where(re => re.EquipmentId == equipment.Id)
+                .Select(re => re.Room.Name)
+                .Distinct()
+                .OrderBy(n => n)
                 .Take(6)
                 .ToListAsync(cancellationToken);
 
             if (roomNames.Count > 0)
             {
                 var shown = string.Join(", ", roomNames.Take(5)) + (roomNames.Count > 5 ? "…" : "");
-                throw new ConflictException($"Bu avadanlıq otaqlarda istifadə olunur ({shown}). Əvvəlcə həmin otaqlardan çıxarın.");
+                throw new ConflictException($"Bu avadanlıq otaqlarda istifadə olunur ({shown}). Arxivdəki otaqlar da daxildir. Əvvəlcə həmin otaqlardan çıxarın.");
             }
 
             equipment.IsDeleted = true;
