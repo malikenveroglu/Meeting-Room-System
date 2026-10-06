@@ -15,6 +15,20 @@
 
     var hasAdvancedFilters = minCapacity.HasValue || maxCapacity.HasValue || tier.HasValue
                               || minPrice.HasValue || maxPrice.HasValue || selectedEquipmentIds.Count > 0;
+
+    string PageUrl(int p) => Url.Action("ActiveRooms", "Rooms", new RouteValueDictionary
+    {
+        ["area"] = "Admin",
+        ["search"] = search,
+        ["floorId"] = floorId,
+        ["minCapacity"] = minCapacity,
+        ["maxCapacity"] = maxCapacity,
+        ["tier"] = tier,
+        ["minPrice"] = minPrice,
+        ["maxPrice"] = maxPrice,
+        ["equipmentIds"] = selectedEquipmentIds.Select(x => x.ToString()).ToArray(),
+        ["page"] = p
+    })!;
 }
 
 @section Title {
@@ -208,16 +222,7 @@
                     @for (var p = 1; p <= Model.TotalPages; p++)
                     {
                         <li class="page-item @(p == Model.Page ? "active" : "")">
-                            <a class="page-link"
-                               asp-action="ActiveRooms"
-                               asp-route-search="@search"
-                               asp-route-floorId="@floorId"
-                               asp-route-minCapacity="@minCapacity"
-                               asp-route-maxCapacity="@maxCapacity"
-                               asp-route-tier="@tier"
-                               asp-route-minPrice="@minPrice"
-                               asp-route-maxPrice="@maxPrice"
-                               asp-route-page="@p">@p</a>
+                            <a class="page-link" href="@PageUrl(p)">@p</a>
                         </li>
                     }
                 </ul>

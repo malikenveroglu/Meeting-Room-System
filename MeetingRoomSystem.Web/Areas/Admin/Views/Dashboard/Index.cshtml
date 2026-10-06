@@ -175,7 +175,9 @@ else
 {
     <div class="row g-3 mb-3">
         <div class="col-6 col-md-4 col-xl-2">
-            <a asp-area="Admin" asp-controller="Bookings" asp-action="AllBookings" class="text-decoration-none text-reset d-block h-100">
+            <a asp-area="Admin" asp-controller="Bookings" asp-action="AllBookings" 
+            asp-route-dateFrom="@(dateFrom?.ToString("yyyy-MM-dd"))" asp-route-dateTo="@(dateTo?.ToString("yyyy-MM-dd"))"
+            class="text-decoration-none text-reset d-block h-100">
                 <div class="card text-center h-100">
                     <div class="card-body">
                         <div class="text-muted small">Cəmi bron</div>
@@ -185,7 +187,9 @@ else
             </a>
         </div>
         <div class="col-6 col-md-4 col-xl-2">
-            <a asp-area="Admin" asp-controller="Bookings" asp-action="AllBookings" asp-route-status="Confirmed" class="text-decoration-none text-reset d-block h-100">
+            <a asp-area="Admin" asp-controller="Bookings" asp-action="AllBookings" asp-route-status="Confirmed" 
+            asp-route-dateFrom="@(dateFrom?.ToString("yyyy-MM-dd"))" asp-route-dateTo="@(dateTo?.ToString("yyyy-MM-dd"))"
+            class="text-decoration-none text-reset d-block h-100">
                 <div class="card text-center h-100">
                     <div class="card-body">
                         <div class="text-muted small">Təsdiqlənib</div>
@@ -195,7 +199,9 @@ else
             </a>
         </div>
         <div class="col-6 col-md-4 col-xl-2">
-            <a asp-area="Admin" asp-controller="Bookings" asp-action="CancelledBookings" class="text-decoration-none text-reset d-block h-100">
+            <a asp-area="Admin" asp-controller="Bookings" asp-action="CancelledBookings" 
+            asp-route-dateFrom="@(dateFrom?.ToString("yyyy-MM-dd"))" asp-route-dateTo="@(dateTo?.ToString("yyyy-MM-dd"))"
+            class="text-decoration-none text-reset d-block h-100">
                 <div class="card text-center h-100">
                     <div class="card-body">
                         <div class="text-muted small">Ləğv edilib</div>
@@ -207,7 +213,9 @@ else
             </a>
         </div>
         <div class="col-6 col-md-4 col-xl-2">
-            <a asp-area="Admin" asp-controller="Bookings" asp-action="UpcomingBookings" class="text-decoration-none text-reset d-block h-100">
+            <a asp-area="Admin" asp-controller="Bookings" asp-action="UpcomingBookings" 
+            asp-route-dateFrom="@(dateFrom?.ToString("yyyy-MM-dd"))" asp-route-dateTo="@(dateTo?.ToString("yyyy-MM-dd"))"
+            class="text-decoration-none text-reset d-block h-100">
                 <div class="card text-center h-100">
                     <div class="card-body">
                         <div class="text-muted small">Gələcək bronlar</div>
@@ -217,7 +225,9 @@ else
             </a>
         </div>
         <div class="col-6 col-md-4 col-xl-2">
-            <a asp-area="Admin" asp-controller="Revenue" asp-action="Index" class="text-decoration-none text-reset d-block h-100">
+            <a asp-area="Admin" asp-controller="Revenue" asp-action="Index" 
+            asp-route-dateFrom="@(dateFrom?.ToString("yyyy-MM-dd"))" asp-route-dateTo="@(dateTo?.ToString("yyyy-MM-dd"))"
+            class="text-decoration-none text-reset d-block h-100">
                 <div class="card text-center h-100">
                     <div class="card-body">
                         <div class="text-muted small">Ümumi gəlir</div>
@@ -227,7 +237,9 @@ else
             </a>
         </div>
         <div class="col-6 col-md-4 col-xl-2">
-            <a asp-area="Admin" asp-controller="Revenue" asp-action="Index" class="text-decoration-none text-reset d-block h-100">
+            <a asp-area="Admin" asp-controller="Revenue" asp-action="Index" 
+            asp-route-dateFrom="@(dateFrom?.ToString("yyyy-MM-dd"))" asp-route-dateTo="@(dateTo?.ToString("yyyy-MM-dd"))"
+            class="text-decoration-none text-reset d-block h-100">
                 <div class="card text-center h-100">
                     <div class="card-body">
                         <div class="text-muted small">Orta qiymət</div>
