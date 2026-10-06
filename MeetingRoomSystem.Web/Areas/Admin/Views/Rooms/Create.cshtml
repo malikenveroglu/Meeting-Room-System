@@ -50,8 +50,9 @@
                     {
                         <div class="col-6 col-md-4">
                             <div class="form-check">
-                                <input type="checkbox" name="SelectedEquipmentIds" value="@eq.Id"
-                                       class="form-check-input" id="eq_@eq.Id" />
+                                  <input type="checkbox" name="SelectedEquipmentIds" value="@eq.Id"
+                                         class="form-check-input" id="eq_@eq.Id"
+                                         checked="@(Model.SelectedEquipmentIds.Contains(eq.Id))" />
                                 <label class="form-check-label" for="eq_@eq.Id">@eq.Name</label>
                             </div>
                         </div>
