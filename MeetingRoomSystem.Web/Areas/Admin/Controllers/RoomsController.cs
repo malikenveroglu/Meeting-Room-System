@@ -235,34 +235,37 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
         [HttpPost]
         public async Task<IActionResult> Create(RoomFormVM model)
         {
+            var photoCount = model.Photos?.Count ?? 0;
+            if (photoCount == 0)
+            {
+                ModelState.AddModelError(nameof(model.Photos),
+                    "Şəkil yüklənməlidir. Seçdiyiniz 1-ci şəkil əsas olacaq.");
+            }
+            else if (photoCount != MaxPhotosPerRoom)
+            {
+                ModelState.AddModelError(nameof(model.Photos),
+                    $"Dəqiq {MaxPhotosPerRoom} şəkil seçməlisiniz (seçilən: {photoCount}).");
+            }
+            else
+            {
+                ValidatePhotos(model.Photos!, nameof(model.Photos));
+            }
+
             if (!ModelState.IsValid)
             {
                 await LoadFormOptionsAsync(model);
                 return View(model);
             }
 
-            if (model.Photos != null && model.Photos.Count > MaxPhotosPerRoom)
-            {
-                ModelState.AddModelError(nameof(model.Photos), $"Maksimum {MaxPhotosPerRoom} şəkil yükləyə bilərsiniz.");
-                await LoadFormOptionsAsync(model);
-                return View(model);
-            }
-
-            if (model.Photos != null && !ValidatePhotos(model.Photos, nameof(model.Photos)))
-            {
-                await LoadFormOptionsAsync(model);
-                return View(model);
-            }
-
             var client = _httpClientFactory.CreateClient("MeetingRoomApi");
-            var response = await client.PostAsJsonAsync("api/rooms", new
-            {
-                Name = model.Name,
-                Capacity = model.Capacity,
-                FloorId = model.FloorId,
-                EquipmentIds = model.SelectedEquipmentIds,
-                Tier = model.Tier
-            });
+            var response = await client.PostRoomWithPhotosAsync(
+                "api/rooms",
+                model.Name,
+                model.Capacity,
+                model.FloorId,
+                model.Tier.ToString(),
+                model.SelectedEquipmentIds,
+                model.Photos!);
 
             if (!response.IsSuccessStatusCode)
             {
@@ -271,16 +274,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 return View(model);
             }
 
-            var created = await response.Content.ReadFromJsonAsync<RoomDto>(JsonOptions);
-
-            if (model.Photos != null && model.Photos.Count > 0 && created != null)
-            {
-                var photoResponse = await client.PostPhotosAsync($"api/rooms/{created.Id}/photos", model.Photos);
-                if (!photoResponse.IsSuccessStatusCode)
-                    TempData["Error"] = "Otaq yaradıldı, lakin şəkillər yüklənmədi — redaktə edərək yenidən cəhd edin.";
-            }
-
-            TempData["Success"] ??= "Otaq uğurla əlavə olundu.";
+            TempData["Success"] = "Otaq uğurla əlavə olundu.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -324,21 +318,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             if (!ModelState.IsValid)
             {
                 await LoadFormOptionsAsync(model);
-                return View(model);
-            }
-
-            var newPhotoCount = model.Photos?.Count ?? 0;
-            if (model.ExistingPhotos.Count + newPhotoCount > MaxPhotosPerRoom)
-            {
-                ModelState.AddModelError(nameof(model.Photos),
-                    $"Bir otaq üçün maksimum {MaxPhotosPerRoom} şəkil ola bilər (hazırda {model.ExistingPhotos.Count} var).");
-                await LoadFormOptionsAsync(model);
-                return View(model);
-            }
-
-            if (model.Photos != null && !ValidatePhotos(model.Photos, nameof(model.Photos)))
-            {
-                await LoadFormOptionsAsync(model);
+                await LoadExistingPhotosAsync(model, id);
                 return View(model);
             }
 
@@ -356,18 +336,39 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             {
                 await AddApiErrorAsync(response);
                 await LoadFormOptionsAsync(model);
+                await LoadExistingPhotosAsync(model, id);
                 return View(model);
             }
 
-            if (model.Photos != null && model.Photos.Count > 0)
+            TempData["Success"] = "Otaq uğurla yeniləndi.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ReplacePhoto(long id, long photoId, IFormFile photo)
+        {
+            if (photo == null || photo.Length == 0)
             {
-                var photoResponse = await client.PostPhotosAsync($"api/rooms/{id}/photos", model.Photos);
-                if (!photoResponse.IsSuccessStatusCode)
-                    TempData["Error"] = "Məlumatlar yeniləndi, lakin yeni şəkillər yüklənmədi.";
+                TempData["Error"] = "Şəkil seçilməyib.";
+                return RedirectToAction(nameof(Edit), new { id });
             }
 
-            TempData["Success"] ??= "Otaq uğurla yeniləndi.";
-            return RedirectToAction(nameof(Index));
+            if (!ValidatePhotos(new List<IFormFile> { photo }, "photo"))
+            {
+                TempData["Error"] = string.Join(" ",
+                    ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
+                return RedirectToAction(nameof(Edit), new { id });
+            }
+
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+            var response = await client.PutPhotoAsync($"api/rooms/{id}/photos/{photoId}", photo);
+
+            if (!response.IsSuccessStatusCode)
+                TempData["Error"] = await TryReadErrorAsync(response) ?? "Şəkil dəyişdirilərkən xəta baş verdi.";
+            else
+                TempData["Success"] = "Şəkil dəyişdirildi.";
+
+            return RedirectToAction(nameof(Edit), new { id });
         }
 
         [HttpPost]
@@ -399,20 +400,6 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> DeletePhoto(long id, long photoId)
-        {
-            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
-            var response = await client.DeleteAsync($"api/rooms/{id}/photos/{photoId}");
-
-            if (!response.IsSuccessStatusCode)
-                TempData["Error"] = await TryReadErrorAsync(response) ?? "Şəkil silinərkən xəta baş verdi.";
-            else
-                TempData["Success"] = "Şəkil silindi.";
-
-            return RedirectToAction(nameof(Edit), new { id });
-        }
-
-        [HttpPost]
         public async Task<IActionResult> SetMainPhoto(long id, long photoId)
         {
             var client = _httpClientFactory.CreateClient("MeetingRoomApi");
@@ -439,6 +426,18 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             vm.AvailableEquipment = equipmentResponse.IsSuccessStatusCode
                 ? (await equipmentResponse.Content.ReadFromJsonAsync<PagedResultDto<EquipmentDto>>(JsonOptions))?.Items ?? new()
                 : new List<EquipmentDto>();
+        }
+
+        private async Task LoadExistingPhotosAsync(RoomFormVM vm, long id)
+        {
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+            var response = await client.GetAsync($"api/rooms/{id}");
+
+            if (response.IsSuccessStatusCode)
+            {
+                var room = await response.Content.ReadFromJsonAsync<RoomDto>(JsonOptions);
+                vm.ExistingPhotos = room?.Photos ?? new();
+            }
         }
 
         private bool ValidatePhotos(List<IFormFile> photos, string fieldName)
