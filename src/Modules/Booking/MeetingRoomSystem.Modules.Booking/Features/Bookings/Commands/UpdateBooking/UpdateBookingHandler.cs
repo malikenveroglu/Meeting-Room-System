@@ -44,7 +44,16 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
             if (request.EndTime <= bakuNow)
                 throw new ArgumentException("Bitmə vaxtı keçmişdə ola bilməz.");
 
-            var room = await _mediator.Send(new GetRoomByIdQuery(booking.RoomId), cancellationToken);
+            var endChanged = (request.EndTime - booking.EndTime).Duration() >= TimeSpan.FromMinutes(1);
+            var scheduleChanged = startChanged || endChanged || request.Type != booking.Type;
+
+            var totalPrice = booking.TotalPrice;
+            if (scheduleChanged)
+            {
+                var room = await _mediator.Send(new GetRoomByIdQuery(booking.RoomId), cancellationToken);
+                totalPrice = BookingPriceCalculator.Calculate(
+                    request.Type, request.StartTime, request.EndTime, room.PricePerHour, room.PricePerMonth);
+            }
 
             await using var tx = await _context.BeginAsync(booking.RoomId, cancellationToken);
 
@@ -58,9 +67,6 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
 
             if (hasOverlap)
                 throw new ConflictException("Bu otaq seçilmiş vaxt aralığında artıq bron edilib.");
-
-            var totalPrice = BookingPriceCalculator.Calculate(
-                request.Type, request.StartTime, request.EndTime, room.PricePerHour, room.PricePerMonth);
 
             booking.Title = request.Title;
             booking.StartTime = request.StartTime;
