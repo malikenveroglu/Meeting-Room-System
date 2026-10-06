@@ -37,7 +37,11 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
             if (string.IsNullOrWhiteSpace(relativeUrl)) return;
 
             var webRoot = env.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot");
-            var fullPath = Path.Combine(webRoot, relativeUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+            var uploadsRoot = Path.GetFullPath(Path.Combine(webRoot, "uploads")) + Path.DirectorySeparatorChar;
+            var fullPath = Path.GetFullPath(
+                Path.Combine(webRoot, relativeUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar)));
+
+            if (!fullPath.StartsWith(uploadsRoot, StringComparison.OrdinalIgnoreCase)) return;
 
             if (File.Exists(fullPath)) File.Delete(fullPath);
         }

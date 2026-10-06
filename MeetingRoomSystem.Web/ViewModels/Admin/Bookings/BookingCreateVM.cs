@@ -1,6 +1,7 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using MeetingRoomSystem.Web.Models;
 using MeetingRoomSystem.Web.Utilities.Enums;
+using MeetingRoomSystem.Web.Utilities;
 
 namespace MeetingRoomSystem.Web.ViewModels.Admin.Bookings
 {
@@ -10,10 +11,10 @@ namespace MeetingRoomSystem.Web.ViewModels.Admin.Bookings
         public string? OrganiserId { get; set; }
 
         [Display(Name = "Başlanğıc")]
-        public DateTime StartTime { get; set; } = DateTime.Today.AddHours(9);
+        public DateTime StartTime { get; set; } = BakuTime.Today.AddHours(9);
 
         [Display(Name = "Bitmə")]
-        public DateTime EndTime { get; set; } = DateTime.Today.AddHours(10);
+        public DateTime EndTime { get; set; } = BakuTime.Today.AddHours(10);
 
         [Display(Name = "Bron tipi")]
         public BookingType Type { get; set; } = BookingType.Hourly;
