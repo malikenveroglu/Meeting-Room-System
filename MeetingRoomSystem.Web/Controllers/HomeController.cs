@@ -9,6 +9,8 @@ namespace MeetingRoomSystem.Web.Controllers
             return View();
         }
 
+        [IgnoreAntiforgeryToken]
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {
             return View();

@@ -1,0 +1,15 @@
+﻿@{
+    Layout = "_Layout";
+    var requestId = System.Diagnostics.Activity.Current?.Id ?? Context.TraceIdentifier;
+}
+
+@section Title {
+    Xəta
+}
+
+<div class="text-center" style="padding: 3rem 1rem;">
+    <h1>Xəta baş verdi</h1>
+    <p>Sorğunuz emal olunarkən gözlənilməz xəta baş verdi. Bir az sonra yenidən cəhd edin.</p>
+    <p><small>Sorğu ID: <code>@requestId</code></small></p>
+    <a asp-controller="Home" asp-action="Index">Ana səhifəyə qayıt</a>
+</div>

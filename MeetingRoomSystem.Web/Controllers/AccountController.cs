@@ -30,16 +30,26 @@ namespace MeetingRoomSystem.Web.Controllers
             if (!ModelState.IsValid) return View(model);
 
             var client = _httpClientFactory.CreateClient("MeetingRoomApi");
-            var response = await client.PostAsJsonAsync("api/accounts/login", new
+
+            HttpResponseMessage response;
+            try
             {
-                UserName = model.UserName,
-                Password = model.Password
-            });
+                response = await client.PostAsJsonAsync("api/accounts/login", new
+                {
+                    UserName = model.UserName,
+                    Password = model.Password
+                });
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+            {
+                ModelState.AddModelError(string.Empty, ServerUnavailableMessage);
+                return View(model);
+            }
 
             if (!response.IsSuccessStatusCode)
             {
-                var error = await response.Content.ReadFromJsonAsync<ApiErrorResponse>();
-                ModelState.AddModelError(string.Empty, error?.Error ?? "İstifadəçi adı və ya parol yanlışdır.");
+                var error = await TryReadErrorAsync(response);
+                ModelState.AddModelError(string.Empty, error ?? "İstifadəçi adı və ya parol yanlışdır.");
                 return View(model);
             }
 
@@ -66,20 +76,30 @@ namespace MeetingRoomSystem.Web.Controllers
             if (!ModelState.IsValid) return View(model);
 
             var client = _httpClientFactory.CreateClient("MeetingRoomApi");
-            var response = await client.PostAsJsonAsync("api/accounts/register", new
+
+            HttpResponseMessage response;
+            try
             {
-                Name = model.Name,
-                Surname = model.Surname,
-                Username = model.Username,
-                Email = model.Email,
-                Password = model.Password,
-                ConfirmPassword = model.ConfirmPassword
-            });
+                response = await client.PostAsJsonAsync("api/accounts/register", new
+                {
+                    Name = model.Name,
+                    Surname = model.Surname,
+                    Username = model.Username,
+                    Email = model.Email,
+                    Password = model.Password,
+                    ConfirmPassword = model.ConfirmPassword
+                });
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+            {
+                ModelState.AddModelError(string.Empty, ServerUnavailableMessage);
+                return View(model);
+            }
 
             if (!response.IsSuccessStatusCode)
             {
-                var error = await response.Content.ReadFromJsonAsync<ApiErrorResponse>();
-                ModelState.AddModelError(string.Empty, error?.Error ?? "Qeydiyyat alınmadı.");
+                var error = await TryReadErrorAsync(response);
+                ModelState.AddModelError(string.Empty, error ?? "Qeydiyyat alınmadı.");
                 return View(model);
             }
 
@@ -90,6 +110,7 @@ namespace MeetingRoomSystem.Web.Controllers
             return RedirectToAction("Index", "Home");
         }
 
+        [HttpPost]
         public async Task<IActionResult> Logout()
         {
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
@@ -99,6 +120,22 @@ namespace MeetingRoomSystem.Web.Controllers
         public IActionResult AccessDenied()
         {
             return View();
+        }
+
+        private const string ServerUnavailableMessage =
+                "Server hazırda əlçatan deyil. Bir neçə dəqiqə sonra yenidən cəhd edin.";
+
+        private static async Task<string?> TryReadErrorAsync(HttpResponseMessage response)
+        {
+            try
+            {
+                var error = await response.Content.ReadFromJsonAsync<ApiErrorResponse>();
+                return error?.Error;
+            }
+            catch (Exception ex) when (ex is JsonException or NotSupportedException)
+            {
+                return null;
+            }
         }
 
         private IActionResult RedirectAfterLogin(string? returnUrl, string role)
