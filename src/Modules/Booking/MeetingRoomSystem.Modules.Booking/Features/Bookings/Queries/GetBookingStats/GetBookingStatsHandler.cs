@@ -51,7 +51,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
             var confirmedCount = confirmed.Count;
             var cancelledCount = totalBookings - confirmedCount;
             var cancellationRate = totalBookings == 0 ? 0 : Math.Round(cancelledCount * 100.0 / totalBookings, 1);
-            var todayCount = bookings.Count(b => b.StartTime.Date == todayBaku);
+            var todayCount = confirmed.Count(b => b.StartTime.Date == todayBaku);
             var upcomingCount = confirmed.Count(b => b.StartTime.Date >= tomorrowBaku);
             var totalParticipants = confirmed.Sum(b => b.ParticipantsCount);
 
@@ -59,9 +59,9 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
             var averageBookingPrice = confirmedCount == 0 ? 0 : Math.Round(totalRevenue / confirmedCount, 2);
 
             RoomStat? mostBookedRoom = null;
-            if (bookings.Count > 0)
+            if (confirmed.Count > 0)
             {
-                var group = bookings
+                var group = confirmed
                     .GroupBy(b => new { b.RoomId, b.RoomName })
                     .OrderByDescending(g => g.Count())
                     .First();
@@ -69,9 +69,9 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
             }
 
             OrganiserStat? topOrganiser = null;
-            if (bookings.Count > 0)
+            if (confirmed.Count > 0)
             {
-                var group = bookings
+                var group = confirmed
                     .GroupBy(b => new { b.OrganiserId, b.OrganiserName })
                     .OrderByDescending(g => g.Count())
                     .First();
@@ -79,12 +79,12 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
             }
 
             FloorStat? busiestFloor = null;
-            if (bookings.Count > 0)
+            if (confirmed.Count > 0)
             {
                 var roomsResult = await _mediator.Send(new GetAllRoomsQuery(PageSize: 1000), cancellationToken);
                 var floorByRoomId = roomsResult.Items.ToDictionary(r => r.Id, r => r.FloorName);
 
-                var floorGroup = bookings
+                var floorGroup = confirmed
                     .Where(b => floorByRoomId.ContainsKey(b.RoomId))
                     .GroupBy(b => floorByRoomId[b.RoomId])
                     .OrderByDescending(g => g.Count())

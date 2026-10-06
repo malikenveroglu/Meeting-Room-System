@@ -62,7 +62,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetAllRooms
             if (request.MaxPricePerHour is > 0)
                 query = query.Where(r => r.PricePerHour <= request.MaxPricePerHour);
 
-            query = request.SortBy switch
+            var ordered = request.SortBy switch
             {
                 RoomSortBy.Capacity => request.Descending
                     ? query.OrderByDescending(r => r.Capacity)
@@ -74,6 +74,8 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetAllRooms
                     ? query.OrderByDescending(r => r.Name)
                     : query.OrderBy(r => r.Name),
             };
+
+            query = ordered.ThenBy(r => r.Id);
 
             var page = request.Page < 1 ? 1 : request.Page;
             var pageSize = request.PageSize < 1 ? 10 : Math.Min(request.PageSize, 1000);
