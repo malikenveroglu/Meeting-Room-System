@@ -50,9 +50,6 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
             group.MapDelete("/{id}", DeleteRoom).RequireAuthorization(p => p.RequireRole("Admin"));
             group.MapDelete("/{id}/hard", HardDeleteRoom).RequireAuthorization(p => p.RequireRole("Admin"));
             group.MapPut("/{id}/restore", RestoreRoom).RequireAuthorization(p => p.RequireRole("Admin"));
-            group.MapPost("/{id}/photos", UploadRoomPhotos)
-                 .RequireAuthorization(p => p.RequireRole("Admin"))
-                 .DisableAntiforgery();
             group.MapPut("/{id}/photos/{photoId:long}/main", SetMainRoomPhoto)
                 .RequireAuthorization(p => p.RequireRole("Admin"))
                 .DisableAntiforgery();
@@ -99,13 +96,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
             var result = await mediator.Send(new GetRoomByIdQuery(id));
             return Results.Ok(result);
         }
-
-        //private static async Task<IResult> CreateRoom(CreateRoomCommand command, IMediator mediator)
-        //{
-        //    var result = await mediator.Send(command);
-        //    return Results.Created($"/api/rooms/{result.Id}", result);
-        //}
-
+        
         private static async Task<IResult> CreateRoom(
             HttpRequest request, IMediator mediator, RoomsDbContext context,
             IWebHostEnvironment env, CancellationToken cancellationToken)
@@ -249,55 +240,6 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
         }
 
         private const int MaxPhotosPerRoom = 4;
-
-        private static async Task<IResult> UploadRoomPhotos(
-            long id, IFormFileCollection photos, IRoomsDbContext context, IWebHostEnvironment env, CancellationToken cancellationToken)
-        {
-            var room = await context.Rooms
-                .Include(r => r.Photos)
-                .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
-
-            if (room == null)
-                return Results.NotFound(new { error = "Otaq tapılmadı." });
-
-            if (photos == null || photos.Count == 0)
-                return Results.BadRequest(new { error = "Şəkil seçilməyib." });
-
-            if (room.Photos.Count + photos.Count > MaxPhotosPerRoom)
-                return Results.BadRequest(new
-                {
-                    error = $"Bir otaq üçün maksimum {MaxPhotosPerRoom} şəkil əlavə edilə bilər (hazırda {room.Photos.Count} var)."
-                });
-
-            var needsMain = !room.Photos.Any();
-            var saved = new List<RoomPhoto>();
-
-            foreach (var photo in photos)
-            {
-                var savedUrl = await PhotoStorage.SaveAsync(photo, env, "rooms");
-                if (savedUrl == null)
-                {
-                    foreach (var s in saved)
-                        PhotoStorage.DeleteIfExists(s.PhotoUrl, env);
-
-                    return Results.BadRequest(new { error = "Yalnız jpg, jpeg, png və ya webp formatlı, 5MB-dan kiçik şəkillər yükləyə bilərsiniz." });
-                }
-
-                saved.Add(new RoomPhoto
-                {
-                    RoomId = room.Id,
-                    PhotoUrl = savedUrl,
-                    IsMain = needsMain && saved.Count == 0,
-                    CreatedAt = DateTime.UtcNow
-                });
-            }
-
-            context.RoomPhotos.AddRange(saved);
-            room.UpdatedAt = DateTime.UtcNow;
-            await context.SaveChangesAsync(cancellationToken);
-
-            return Results.Ok(saved.Select(p => new RoomPhotoResponse(p.Id, p.PhotoUrl, p.IsMain)));
-        }
 
         private static async Task<IResult> SetMainRoomPhoto(
             long id, long photoId, IRoomsDbContext context, CancellationToken cancellationToken)
