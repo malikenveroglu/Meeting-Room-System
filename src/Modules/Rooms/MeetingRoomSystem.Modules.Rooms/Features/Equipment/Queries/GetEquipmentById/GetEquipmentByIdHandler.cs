@@ -21,7 +21,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Equipment.Queries.GetEquipmen
             if (equipment == null)
                 throw new NotFoundException("Avadanlıq tapılmadı.");
 
-            return new EquipmentResponse(equipment.Id, equipment.Name, equipment.PhotoUrl);
+            return new EquipmentResponse(equipment.Id, equipment.Name, equipment.PhotoUrl, equipment.DefaultRoomTypes);
         }
     }
 }

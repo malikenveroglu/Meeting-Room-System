@@ -33,10 +33,11 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.UpdateEqui
                     : $"'{request.Name}' adlı avadanlıq artıq mövcuddur.");
 
             equipment.Name = request.Name;
+            equipment.DefaultRoomTypes = request.DefaultRoomTypes;
             equipment.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync(cancellationToken);
 
-            return new EquipmentResponse(equipment.Id, equipment.Name, equipment.PhotoUrl);
+            return new EquipmentResponse(equipment.Id, equipment.Name, equipment.PhotoUrl, equipment.DefaultRoomTypes);
         }
     }
 }

@@ -30,7 +30,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Equipment.Queries.GetArchived
                 .OrderByDescending(e => e.UpdatedAt)
                 .ToListAsync(cancellationToken);
 
-            return equipment.Select(e => new EquipmentResponse(e.Id, e.Name, e.PhotoUrl)).ToList();
+            return equipment.Select(e => new EquipmentResponse(e.Id, e.Name, e.PhotoUrl, e.DefaultRoomTypes)).ToList();
         }
     }
 }

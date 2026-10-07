@@ -117,7 +117,11 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 return View(model);
 
             var client = _httpClientFactory.CreateClient("MeetingRoomApi");
-            var response = await client.PostAsJsonAsync("api/equipment", new { Name = model.Name });
+            var response = await client.PostAsJsonAsync("api/equipment", new
+            {
+                Name = model.Name,
+                DefaultRoomTypes = model.DefaultForRoomTypes.ToFlags()
+            });
 
             if (!response.IsSuccessStatusCode)
             {
@@ -161,7 +165,8 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             {
                 Id = equipment.Id,
                 Name = equipment.Name,
-                ExistingPhotoUrl = equipment.PhotoUrl
+                ExistingPhotoUrl = equipment.PhotoUrl,
+                DefaultForRoomTypes = RoomTypeExtensions.RoomTypesFromFlags(equipment.DefaultRoomTypes)
             });
         }
 
@@ -174,7 +179,11 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 return View(model);
 
             var client = _httpClientFactory.CreateClient("MeetingRoomApi");
-            var response = await client.PutAsJsonAsync($"api/equipment/{id}", new { Name = model.Name });
+            var response = await client.PutAsJsonAsync($"api/equipment/{id}", new
+            {
+                Name = model.Name,
+                DefaultRoomTypes = model.DefaultForRoomTypes.ToFlags()
+            });
 
             if (!response.IsSuccessStatusCode)
             {
