@@ -42,13 +42,23 @@
 <div class="card mb-3">
     <div class="card-body">
         <div class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label" for="calType">Otaq növü</label>
+                <select id="calType" class="form-select">
+                    <option value="">Bütün növlər</option>
+                    @foreach (var t in Enum.GetValues<MeetingRoomSystem.Web.Utilities.Enums.RoomType>())
+                    {
+                        <option value="@((int)t)">@t.Label()</option>
+                    }
+                </select>
+            </div>
             <div class="col-md-4">
                 <label class="form-label" for="calRoom">Otaq</label>
                 <select id="calRoom" class="form-select">
                     <option value="">Bütün otaqlar</option>
                     @foreach (var r in rooms)
                     {
-                        <option value="@r.Id" selected="@(roomId == r.Id)">@r.Name</option>
+                        <option value="@r.Id" data-type="@((int)r.Type)" selected="@(roomId == r.Id)">@r.Name</option>
                     }
                 </select>
             </div>
@@ -65,7 +75,7 @@
             <div class="d-flex flex-wrap gap-2 mt-3" id="calLegend">
                 @foreach (var r in rooms)
                 {
-                    <button type="button" class="btn btn-sm btn-outline-secondary cal-legend-item" data-room="@r.Id">
+                    <button type="button" class="btn btn-sm btn-outline-secondary cal-legend-item" data-room="@r.Id" data-type="@((int)r.Type)">
                         <span class="cal-legend-dot" style="background:@CalendarController.ColorForRoom(r.Id)"></span>@r.Name
                     </button>
                 }
@@ -137,6 +147,22 @@
             const cancelledCheck = document.getElementById('calShowCancelled');
             const alertBox = document.getElementById('calAlert');
             const legendItems = document.querySelectorAll('.cal-legend-item');
+            const typeSelect = document.getElementById('calType');
+
+            function applyTypeFilter() {
+                const t = typeSelect.value;
+                Array.from(roomSelect.options).forEach(function (o) {
+                    if (!o.value) return;
+                    const show = !t || o.dataset.type === t;
+                    o.hidden = !show;
+                    o.disabled = !show;
+                });
+                legendItems.forEach(function (b) {
+                    b.classList.toggle('d-none', !!t && b.dataset.type !== t);
+                });
+                const sel = roomSelect.selectedOptions[0];
+                if (sel && sel.value && sel.disabled) roomSelect.value = '';
+            }
 
             const modalEl = document.getElementById('bookingModal');
             document.body.appendChild(modalEl);
@@ -218,6 +244,8 @@
                     });
                     if (roomSelect.value) params.set('roomId', roomSelect.value);
 
+                    if (typeSelect.value) params.set('roomType', typeSelect.value);
+
                     const sep = eventsUrl.indexOf('?') === -1 ? '?' : '&';
                     fetch(eventsUrl + sep + params.toString(), { headers: { 'Accept': 'application/json' } })
                         .then(function (r) {
@@ -286,6 +314,12 @@
                 calendar.refetchEvents();
             });
 
+            typeSelect.addEventListener('change', function () {
+                applyTypeFilter();
+                syncLegend();
+                calendar.refetchEvents();
+            });
+
             legendItems.forEach(function (btn) {
                 btn.addEventListener('click', function () {
                     roomSelect.value = (roomSelect.value === btn.dataset.room) ? '' : btn.dataset.room;
@@ -293,6 +327,8 @@
                     calendar.refetchEvents();
                 });
             });
+
+            applyTypeFilter();
 
             syncLegend();
 
