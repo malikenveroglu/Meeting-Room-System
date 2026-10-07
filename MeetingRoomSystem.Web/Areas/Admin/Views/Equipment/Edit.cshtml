@@ -43,6 +43,25 @@
                 </div>
             </div>
 
+            <div class="mb-3">
+                <label class="form-label">Standart olduğu səviyyələr</label>
+                <div>
+                    @foreach (var tierOption in Enum.GetValues<MeetingRoomSystem.Web.Utilities.Enums.RoomTier>())
+                    {
+                        <div class="form-check form-check-inline">
+                            <input type="checkbox" name="DefaultForTiers" value="@((int)tierOption)"
+                                   class="form-check-input" id="tr_@((int)tierOption)"
+                                   checked="@(Model.DefaultForTiers.Contains(tierOption))" />
+                            <label class="form-check-label" for="tr_@((int)tierOption)">@tierOption</label>
+                        </div>
+                    }
+                </div>
+                <div class="form-text">
+                    Məsələn, Apple MacBook yalnız VIP görüş otağı üçün standart olsun.
+                    Heç biri seçilməsə, bütün səviyyələr nəzərdə tutulur.
+                </div>
+            </div>
+
             @if (!string.IsNullOrEmpty(Model.ExistingPhotoUrl))
             {
                 <div class="mb-2">
