@@ -51,6 +51,10 @@
                 <label asp-for="Tier" class="form-label"></label>
                 <select asp-for="Tier" asp-items="Html.GetEnumSelectList<MeetingRoomSystem.Web.Utilities.Enums.RoomTier>()" class="form-select"></select>
                 <span asp-validation-for="Tier" class="text-danger"></span>
+                <div class="form-text">
+                    Qiymət növə görə təyin olunur, səviyyə əmsal əlavə edir: Standard ×1, Premium ×2, VIP ×3.
+                    <strong>Yaradıldıqdan sonra dəyişdirilə bilməz.</strong>
+                </div>
             </div>
 
             <div class="mb-3">

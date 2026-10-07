@@ -338,8 +338,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 Name = model.Name,
                 Capacity = model.Capacity,
                 FloorId = model.FloorId,
-                EquipmentIds = model.SelectedEquipmentIds,
-                Tier = model.Tier
+                EquipmentIds = model.SelectedEquipmentIds
             });
 
             if (!response.IsSuccessStatusCode)
@@ -447,7 +446,11 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             {
                 var room = await response.Content.ReadFromJsonAsync<RoomDto>(JsonOptions);
                 vm.ExistingPhotos = room?.Photos ?? new();
-                if (room != null) vm.Type = room.Type;
+                if (room != null)
+                {
+                    vm.Type = room.Type;
+                    vm.Tier = room.Tier;
+                }
             }
         }
 

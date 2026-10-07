@@ -37,7 +37,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.CreateRoom
             if (equipmentCount != distinctEquipmentIds.Count)
                 throw new NotFoundException("Seçilmiş avadanlıqlardan biri və ya bir neçəsi tapılmadı.");
 
-            var (pricePerHour, pricePerMonth) = RoomTierRates.GetRates(request.Tier);
+            var (pricePerHour, pricePerMonth) = RoomTierRates.GetRates(request.Type, request.Tier);
 
             var room = new Room
             {

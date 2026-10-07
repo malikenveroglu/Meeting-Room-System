@@ -50,9 +50,9 @@
             </div>
 
             <div class="mb-3">
-                <label asp-for="Tier" class="form-label"></label>
-                <select asp-for="Tier" asp-items="Html.GetEnumSelectList<MeetingRoomSystem.Web.Utilities.Enums.RoomTier>()" class="form-select"></select>
-                <span asp-validation-for="Tier" class="text-danger"></span>
+                <label class="form-label">Səviyyə</label>
+                <input type="text" class="form-control" value="@Model.Tier" disabled />
+                <div class="form-text">Növ və səviyyə qiymətə təsir etdiyi üçün yaradıldıqdan sonra dəyişdirilə bilməz.</div>
             </div>
 
             <div class="mb-3">
