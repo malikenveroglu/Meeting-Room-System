@@ -54,10 +54,22 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Events(DateTime start, DateTime end, long? roomId, bool includeCancelled = false)
+        public async Task<IActionResult> Events(DateTime start, DateTime end, long? roomId, RoomType? roomType, bool includeCancelled = false)
         {
             var client = _httpClientFactory.CreateClient("MeetingRoomApi");
             var all = new List<BookingDto>();
+
+            HashSet<long>? typeRoomIds = null;
+            if (roomType.HasValue)
+            {
+                var roomsResponse = await client.GetAsync($"api/rooms?type={(int)roomType.Value}&pageSize=1000");
+                if (!roomsResponse.IsSuccessStatusCode)
+                    return StatusCode((int)roomsResponse.StatusCode, new { error = "Otaqlar yüklənmədi." });
+
+                var typeRooms = (await roomsResponse.Content.ReadFromJsonAsync<PagedResultDto<RoomDto>>(ApiJsonOptions))?.Items
+                                ?? new List<RoomDto>();
+                typeRoomIds = typeRooms.Select(r => r.Id).ToHashSet();
+            }
 
             for (var page = 1; page <= MaxPages; page++)
             {
@@ -79,6 +91,9 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 if (all.Count >= result.TotalCount)
                     break;
             }
+
+            if (typeRoomIds != null)
+                all = all.Where(b => typeRoomIds.Contains(b.RoomId)).ToList();
 
             var bakuNow = TimeZoneInfo.ConvertTimeFromUtc(
                 DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Asia/Baku"));
