@@ -38,7 +38,7 @@
             <thead>
                 <tr>
                     <th style="width: 70px;">Şəkil</th>
-                    <th>Ad</th>
+                    <th>Ad</th><th>Standart növlər</th>
                     <th class="text-end" style="width: 160px;">Əməliyyatlar</th>
                 </tr>
             </thead>
@@ -46,7 +46,7 @@
                 @if (Model.Items.Count == 0)
                 {
                     <tr>
-                        <td colspan="3" class="text-center text-muted py-4">Heç bir avadanlıq tapılmadı.</td>
+                        <td colspan="4" class="text-center text-muted py-4">Heç bir avadanlıq tapılmadı.</td>
                     </tr>
                 }
                 else
@@ -68,7 +68,7 @@
                                     </div>
                                 }
                             </td>
-                            <td>@item.Name</td>
+                            <td>@item.Name</td><td>@RoomTypeExtensions.FlagsLabel(item.DefaultRoomTypes)</td>
                             <td class="text-end">
                                 <a asp-area="Admin" asp-controller="Equipment" asp-action="Edit" asp-route-id="@item.Id"
                                    class="btn btn-sm btn-outline-primary me-1" title="Redaktə et">
