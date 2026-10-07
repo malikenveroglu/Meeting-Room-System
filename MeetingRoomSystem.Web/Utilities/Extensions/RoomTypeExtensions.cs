@@ -35,5 +35,11 @@ namespace MeetingRoomSystem.Web.Utilities.Extensions
 
         public static List<RoomType> RoomTypesFromFlags(int flags)
             => Enum.GetValues<RoomType>().Where(t => (flags & t.ToFlag()) != 0).ToList();
+
+        public static string FlagsLabel(int flags)
+        {
+            var types = RoomTypesFromFlags(flags);
+            return types.Count == 0 ? "—" : string.Join(", ", types.Select(t => t.Label()));
+        }
     }
 }
