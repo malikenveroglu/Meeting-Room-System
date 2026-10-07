@@ -470,9 +470,11 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 url += $"&equipmentIds={eqId}";
 
             var response = await client.GetAsync(url);
-            return response.IsSuccessStatusCode
-                ? await response.Content.ReadFromJsonAsync<List<RoomDto>>(JsonOptions) ?? new()
-                : new List<RoomDto>();
+            if (!response.IsSuccessStatusCode)
+                return new List<RoomDto>();
+
+            var rooms = await response.Content.ReadFromJsonAsync<List<RoomDto>>(JsonOptions) ?? new();
+            return rooms.Where(r => r.Type.AllowsBooking(model.Type)).ToList();
         }
 
         private async Task LoadCreateOptionsAsync(BookingCreateVM vm)

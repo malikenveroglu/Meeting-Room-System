@@ -44,6 +44,12 @@
             </div>
 
             <div class="mb-3">
+                <label class="form-label">Otaq növü</label>
+                <input type="text" class="form-control" value="@Model.Type.Label()" disabled />
+                <div class="form-text">Növ yaradıldıqdan sonra dəyişdirilə bilməz.</div>
+            </div>
+
+            <div class="mb-3">
                 <label asp-for="Tier" class="form-label"></label>
                 <select asp-for="Tier" asp-items="Html.GetEnumSelectList<MeetingRoomSystem.Web.Utilities.Enums.RoomTier>()" class="form-select"></select>
                 <span asp-validation-for="Tier" class="text-danger"></span>

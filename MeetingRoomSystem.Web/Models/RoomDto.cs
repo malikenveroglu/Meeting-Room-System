@@ -14,6 +14,7 @@ namespace MeetingRoomSystem.Web.Models
         string FloorName,
         List<RoomEquipmentItemDto> Equipment,
         RoomTier Tier,
+        RoomType Type,
         decimal PricePerHour,
         decimal PricePerMonth,
         List<RoomPhotoDto> Photos);

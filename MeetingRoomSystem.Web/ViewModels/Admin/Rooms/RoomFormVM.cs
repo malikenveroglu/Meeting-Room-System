@@ -24,6 +24,9 @@ namespace MeetingRoomSystem.Web.ViewModels.Admin.Rooms
         [Display(Name = "Avadanlıqlar")]
         public List<long> SelectedEquipmentIds { get; set; } = new();
 
+        [Display(Name = "Otaq növü")]
+        public RoomType Type { get; set; } = RoomType.MeetingRoom;
+
         [Display(Name = "Səviyyə")]
         public RoomTier Tier { get; set; } = RoomTier.Standard;
 
