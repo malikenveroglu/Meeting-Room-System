@@ -54,21 +54,74 @@
             </div>
 
             <div class="mb-3">
-                <label class="form-label">Avadanlıqlar</label>
-                <div class="row">
+                <label class="form-label">Standart avadanlıqlar <span id="eqStdTitle" class="text-muted"></span></label>
+                <div class="form-text mb-2">
+                    Seçdiyiniz otaq növü üçün avtomatik işarələnir. İstəmədiklərinizin işarəsini götürə bilərsiniz.
+                </div>
+                <div class="row" id="eqStandard"></div>
+                <div id="eqStandardEmpty" class="text-muted small d-none">Bu növ üçün standart avadanlıq təyin edilməyib.</div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Digər avadanlıqlar</label>
+                <div class="form-text mb-2">Əlavə etmək istədiklərinizi işarələyin.</div>
+                <div class="row" id="eqOther">
                     @foreach (var eq in Model.AvailableEquipment)
                     {
-                        <div class="col-6 col-md-4">
+                        <div class="col-6 col-md-4" data-eq-item data-flags="@eq.DefaultRoomTypes">
                             <div class="form-check">
-                                  <input type="checkbox" name="SelectedEquipmentIds" value="@eq.Id"
-                                         class="form-check-input" id="eq_@eq.Id"
-                                         checked="@(Model.SelectedEquipmentIds.Contains(eq.Id))" />
+                                <input type="checkbox" name="SelectedEquipmentIds" value="@eq.Id"
+                                       class="form-check-input" id="eq_@eq.Id"
+                                       checked="@(Model.SelectedEquipmentIds.Contains(eq.Id))" />
                                 <label class="form-check-label" for="eq_@eq.Id">@eq.Name</label>
                             </div>
                         </div>
                     }
                 </div>
             </div>
+
+            @section Scripts {
+                <script>
+                                (function () {
+                                    const fresh = @(Context.Request.Method == "GET" ? "true" : "false");
+                                    const typeSel = document.getElementById('Type');
+                                    const std = document.getElementById('eqStandard');
+                                    const other = document.getElementById('eqOther');
+                                    const empty = document.getElementById('eqStandardEmpty');
+                                    const title = document.getElementById('eqStdTitle');
+                                    if (!typeSel || !std || !other) return;
+
+                                    const items = Array.from(document.querySelectorAll('[data-eq-item]'));
+                                    const flagOf = v => { const n = parseInt(v, 10); return n > 0 ? (1 << (n - 1)) : 0; };
+                                    let prev = 0;
+
+                                    function apply(initial) {
+                                        const cur = flagOf(typeSel.value);
+                                        items.forEach(el => {
+                                            const flags = parseInt(el.dataset.flags, 10) || 0;
+                                            const isStd = (flags & cur) !== 0;
+                                            const wasStd = (flags & prev) !== 0;
+                                            const cb = el.querySelector('input[type=checkbox]');
+                                            (isStd ? std : other).appendChild(el);
+
+                                            if (initial) {
+                                                if (isStd && fresh) cb.checked = true;
+                                            } else if (isStd && !wasStd) {
+                                                cb.checked = true;
+                                            } else if (!isStd && wasStd) {
+                                                cb.checked = false;
+                                            }
+                                        });
+                                        prev = cur;
+                                        empty.classList.toggle('d-none', std.children.length > 0);
+                                        title.textContent = '— ' + typeSel.options[typeSel.selectedIndex].text;
+                                    }
+
+                                    typeSel.addEventListener('change', () => apply(false));
+                                    apply(true);
+                                })();
+                </script>
+            }
 
             <div class="mb-3">
                 <label asp-for="Photos" class="form-label"></label>

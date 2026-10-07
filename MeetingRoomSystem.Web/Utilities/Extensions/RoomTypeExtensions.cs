@@ -27,5 +27,13 @@ namespace MeetingRoomSystem.Web.Utilities.Extensions
             RoomType.Office => $"{room.PricePerMonth:N2} ₼/ay",
             _ => $"{room.PricePerHour:N2} ₼/saat · {room.PricePerMonth:N2} ₼/ay"
         };
+
+        public static int ToFlag(this RoomType type) => 1 << ((int)type - 1);
+
+        public static int ToFlags(this IEnumerable<RoomType> types)
+            => types.Distinct().Aggregate(0, (acc, t) => acc | t.ToFlag());
+
+        public static List<RoomType> RoomTypesFromFlags(int flags)
+            => Enum.GetValues<RoomType>().Where(t => (flags & t.ToFlag()) != 0).ToList();
     }
 }

@@ -26,6 +26,23 @@
                 <span asp-validation-for="Name" class="text-danger"></span>
             </div>
 
+            <div class="mb-3">
+                <label class="form-label">Standart olduğu otaq növləri</label>
+                @foreach (var roomType in Enum.GetValues<MeetingRoomSystem.Web.Utilities.Enums.RoomType>())
+                {
+                    <div class="form-check">
+                        <input type="checkbox" name="DefaultForRoomTypes" value="@((int)roomType)"
+                               class="form-check-input" id="rt_@((int)roomType)"
+                               checked="@(Model.DefaultForRoomTypes.Contains(roomType))" />
+                        <label class="form-check-label" for="rt_@((int)roomType)">@roomType.Label()</label>
+                    </div>
+                }
+                <div class="form-text">
+                    Yeni otaq yaradanda seçilmiş növ üçün bu avadanlıq avtomatik işarələnəcək.
+                    Heç biri seçilməsə, avtomatik gəlməyəcək.
+                </div>
+            </div>
+
             @if (!string.IsNullOrEmpty(Model.ExistingPhotoUrl))
             {
                 <div class="mb-2">

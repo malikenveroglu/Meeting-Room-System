@@ -21,6 +21,9 @@ namespace MeetingRoomSystem.Modules.Rooms.Data.Configurations
             builder.Property(e => e.PhotoUrl)
                 .HasMaxLength(300);
 
+            builder.Property(e => e.DefaultRoomTypes)
+                .IsRequired();
+
             builder.Property(e => e.CreatedAt)
                 .IsRequired()
                 .HasDefaultValueSql("GETUTCDATE()");

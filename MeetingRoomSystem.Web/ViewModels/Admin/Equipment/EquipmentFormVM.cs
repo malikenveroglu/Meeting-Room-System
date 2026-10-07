@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using MeetingRoomSystem.Web.Utilities.Enums;
 
 namespace MeetingRoomSystem.Web.ViewModels.Admin.Equipment
 {
@@ -10,6 +11,9 @@ namespace MeetingRoomSystem.Web.ViewModels.Admin.Equipment
         [MaxLength(100, ErrorMessage = "Avadanlıq adı 100 simvoldan uzun ola bilməz.")]
         [Display(Name = "Avadanlıq adı")]
         public string Name { get; set; } = string.Empty;
+
+        [Display(Name = "Standart olduğu otaq növləri")]
+        public List<RoomType> DefaultForRoomTypes { get; set; } = new();
 
         [Display(Name = "Şəkil")]
         public IFormFile? Photo { get; set; }
