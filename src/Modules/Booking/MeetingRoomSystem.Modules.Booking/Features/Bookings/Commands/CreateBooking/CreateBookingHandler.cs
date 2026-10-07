@@ -22,6 +22,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
         {
             var room = await _mediator.Send(new GetRoomByIdQuery(request.RoomId), cancellationToken);
 
+            BookingTypeRules.EnsureAllowed(room.Type, request.Type);
+
             if (request.Participants is { Count: > 0 } && request.Participants.Count > room.Capacity)
                 throw new ArgumentException(
                     $"İştirakçıların sayı otağın tutumunu ({room.Capacity}) aşa bilməz.");

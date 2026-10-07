@@ -70,6 +70,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
                 RoomSortBy sortBy = RoomSortBy.Name,
                 bool descending = false,
                 RoomTier? tier = null,
+                RoomType? type = null,
                 decimal? minPricePerHour = null,
                 decimal? maxPricePerHour = null)
         {
@@ -80,6 +81,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
                 FloorId: floorId,
                 EquipmentIds: equipmentIds?.ToList(),
                 Tier: tier,
+                Type: type,
                 MinPricePerHour: minPricePerHour,
                 MaxPricePerHour: maxPricePerHour,
                 SortBy: sortBy,
@@ -124,6 +126,13 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
             if (!Enum.TryParse<RoomTier>(form["tier"].ToString(), true, out var tier))
                 return Results.BadRequest(new { error = "Tier Standard, Premium və ya VIP olmalıdır." });
 
+            var rawType = form["type"].ToString();
+
+            var type = RoomType.MeetingRoom;
+            if (!string.IsNullOrWhiteSpace(rawType) &&
+                (!Enum.TryParse(rawType, true, out type) || !Enum.IsDefined(type)))
+                return Results.BadRequest(new { error = "Otaq növü Konfrans zalı, Görüş otağı və ya Ofis olmalıdır." });
+
             var equipmentIds = new List<long>();
             foreach (var raw in form["equipmentIds"])
             {
@@ -152,7 +161,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
                 await using var tx = await context.Database.BeginTransactionAsync(cancellationToken);
 
                 var created = await mediator.Send(
-                    new CreateRoomCommand(name, capacity, floorId, equipmentIds, tier), cancellationToken);
+                    new CreateRoomCommand(name, capacity, floorId, equipmentIds, tier, type), cancellationToken);
 
                 var now = DateTime.UtcNow;
                 var photoEntities = savedUrls

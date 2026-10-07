@@ -56,6 +56,9 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetAllRooms
             if (request.Tier.HasValue)
                 query = query.Where(r => r.Tier == request.Tier.Value);
 
+            if (request.Type.HasValue)
+                query = query.Where(r => r.Type == request.Type.Value);
+
             if (request.MinPricePerHour is > 0)
                 query = query.Where(r => r.PricePerHour >= request.MinPricePerHour);
 
@@ -95,6 +98,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetAllRooms
                 r.Floor.Name,
                 r.RoomEquipments.Select(re => new EquipmentItem(re.Equipment.Id, re.Equipment.Name)).ToList(),
                 r.Tier,
+                r.Type,
                 r.PricePerHour,
                 r.PricePerMonth,
                 r.Photos.Select(p => new RoomPhotoResponse(p.Id, p.PhotoUrl, p.IsMain)).ToList()

@@ -18,6 +18,7 @@ using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBookingById
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetCustomerStats;
 using MeetingRoomSystem.Modules.Booking.Entities;
 using MeetingRoomSystem.Modules.Identity.Features.Users.Queries.GetUserById;
+using MeetingRoomSystem.Modules.Rooms.Entities;
 
 namespace MeetingRoomSystem.Modules.Booking.Endpoints
 {
@@ -101,9 +102,9 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
 
         private static async Task<IResult> GetAvailableRooms(
             IMediator mediator, DateTime startTime, DateTime endTime,
-            int? minCapacity, long? floorId, long[]? equipmentIds)
+            int? minCapacity, long? floorId, long[]? equipmentIds, RoomType? roomType)
         {
-            var query = new GetAvailableRoomsQuery(startTime, endTime, minCapacity, floorId, equipmentIds?.ToList());
+            var query = new GetAvailableRoomsQuery(startTime, endTime, minCapacity, floorId, equipmentIds?.ToList(), roomType);
             var result = await mediator.Send(query);
             return Results.Ok(result);
         }

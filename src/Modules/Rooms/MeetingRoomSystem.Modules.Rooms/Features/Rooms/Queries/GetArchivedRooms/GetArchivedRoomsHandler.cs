@@ -72,6 +72,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetArchivedRoom
                     r.Floor.Name,
                     r.RoomEquipments.Select(re => new EquipmentItem(re.Equipment.Id, re.Equipment.Name)).ToList(),
                     r.Tier,
+                    r.Type,
                     r.PricePerHour,
                     r.PricePerMonth,
                     r.Photos.Select(p => new RoomPhotoResponse(p.Id, p.PhotoUrl, p.IsMain)).ToList()

@@ -226,6 +226,9 @@ namespace MeetingRoomSystem.Modules.Rooms.Data.Migrations
                     b.Property<int>("Tier")
                         .HasColumnType("int");
 
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
 

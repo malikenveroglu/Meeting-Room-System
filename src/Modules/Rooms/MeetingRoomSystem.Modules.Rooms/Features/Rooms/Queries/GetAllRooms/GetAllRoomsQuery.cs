@@ -12,6 +12,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetAllRooms
         long? FloorId = null,
         List<long>? EquipmentIds = null,
         RoomTier? Tier = null,
+        RoomType? Type = null,
         decimal? MinPricePerHour = null,
         decimal? MaxPricePerHour = null,
         RoomSortBy SortBy = RoomSortBy.Name,
