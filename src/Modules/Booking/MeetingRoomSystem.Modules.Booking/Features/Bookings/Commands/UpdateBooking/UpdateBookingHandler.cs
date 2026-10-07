@@ -22,6 +22,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
         public async Task<BookingResponse> Handle(UpdateBookingCommand request, CancellationToken cancellationToken)
         {
             var booking = await _context.Bookings.FirstOrDefaultAsync(b => b.Id == request.Id, cancellationToken);
+
             if (booking == null)
                 throw new NotFoundException("Bron tapılmadı.");
 
@@ -51,6 +52,9 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
             if (scheduleChanged || request.Participants != null)
             {
                 var room = await _mediator.Send(new GetRoomByIdQuery(booking.RoomId), cancellationToken);
+
+                if (scheduleChanged)
+                    BookingTypeRules.EnsureAllowed(room.Type, request.Type);
 
                 if (request.Participants is { Count: > 0 } && request.Participants.Count > room.Capacity)
                     throw new ArgumentException(

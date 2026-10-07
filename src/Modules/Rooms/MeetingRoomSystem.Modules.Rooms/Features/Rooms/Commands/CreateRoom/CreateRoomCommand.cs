@@ -8,7 +8,8 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.CreateRoom
         int Capacity,
         long FloorId,
         List<long> EquipmentIds,
-        RoomTier Tier) : IRequest<RoomResponse>;
+        RoomTier Tier,
+        RoomType Type) : IRequest<RoomResponse>;
 
     public record RoomResponse(
         long Id,
@@ -18,6 +19,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.CreateRoom
         string FloorName,
         List<EquipmentItem> Equipment,
         RoomTier Tier,
+        RoomType Type,
         decimal PricePerHour,
         decimal PricePerMonth,
         List<RoomPhotoResponse>? Photos = null);

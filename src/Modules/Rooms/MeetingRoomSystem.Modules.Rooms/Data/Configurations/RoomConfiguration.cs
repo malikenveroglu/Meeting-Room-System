@@ -24,6 +24,9 @@ namespace MeetingRoomSystem.Modules.Rooms.Data.Configurations
             builder.Property(r => r.Tier)
                 .IsRequired();
 
+            builder.Property(r => r.Type)
+                .IsRequired();
+
             builder.Property(r => r.PricePerHour)
                 .IsRequired()
                 .HasColumnType("decimal(10,2)");

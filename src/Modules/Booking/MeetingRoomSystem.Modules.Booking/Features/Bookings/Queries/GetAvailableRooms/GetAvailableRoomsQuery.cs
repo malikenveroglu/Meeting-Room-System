@@ -8,5 +8,6 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetAvailab
         DateTime EndTime,
         int? MinCapacity,
         long? FloorId,
-        List<long>? EquipmentIds) : IRequest<List<RoomResponse>>;
+        List<long>? EquipmentIds,
+        MeetingRoomSystem.Modules.Rooms.Entities.RoomType? RoomType = null) : IRequest<List<RoomResponse>>;
 }

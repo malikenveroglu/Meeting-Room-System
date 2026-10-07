@@ -45,6 +45,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.CreateRoom
                 Capacity = request.Capacity,
                 FloorId = request.FloorId,
                 Tier = request.Tier,
+                Type = request.Type,
                 PricePerHour = pricePerHour,
                 PricePerMonth = pricePerMonth,
             };
@@ -63,7 +64,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.CreateRoom
 
             return new RoomResponse(
                 room.Id, room.Name, room.Capacity, floor.Id, floor.Name, equipmentNames,
-                room.Tier, room.PricePerHour, room.PricePerMonth, new List<RoomPhotoResponse>());
+                room.Tier, room.Type, room.PricePerHour, room.PricePerMonth, new List<RoomPhotoResponse>());
         }
     }
 }

@@ -26,6 +26,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetAvailab
                 MaxCapacity: null,
                 FloorId: request.FloorId,
                 EquipmentIds: request.EquipmentIds,
+                Type: request.RoomType,
                 SortBy: RoomSortBy.Name,
                 Descending: false,
                 Page: 1,
