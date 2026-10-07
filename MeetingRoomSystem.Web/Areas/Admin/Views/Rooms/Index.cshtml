@@ -6,6 +6,7 @@
     var minCapacity = ViewData["MinCapacity"] as int?;
     var maxCapacity = ViewData["MaxCapacity"] as int?;
     var tier = ViewData["Tier"] as MeetingRoomSystem.Web.Utilities.Enums.RoomTier?;
+    var roomType = ViewData["RoomType"] as MeetingRoomSystem.Web.Utilities.Enums.RoomType?;
     var minPrice = ViewData["MinPrice"] as decimal?;
     var maxPrice = ViewData["MaxPrice"] as decimal?;
     var selectedEquipmentIds = ViewData["SelectedEquipmentIds"] as List<long> ?? new();
@@ -25,7 +26,7 @@
                    ?? new MeetingRoomSystem.Web.Models.PagedResultDto<MeetingRoomSystem.Web.Models.RoomDto>(new(), 1, 10, 0);
     var apiBaseUrl = (Configuration["ApiBaseUrl"] ?? "https://localhost:7000/").TrimEnd('/');
 
-    var hasAdvancedFilters = minCapacity.HasValue || maxCapacity.HasValue || tier.HasValue
+    var hasAdvancedFilters = minCapacity.HasValue || maxCapacity.HasValue || tier.HasValue || roomType.HasValue
                               || minPrice.HasValue || maxPrice.HasValue || selectedEquipmentIds.Count > 0;
 
     var hasArchivedAdvancedFilters = archivedMinCapacity.HasValue || archivedMaxCapacity.HasValue || archivedTier.HasValue
@@ -42,6 +43,7 @@
         if (minCapacity is > 0) qp.Add($"minCapacity={minCapacity}");
         if (maxCapacity is > 0) qp.Add($"maxCapacity={maxCapacity}");
         if (tier.HasValue) qp.Add($"tier={(int)tier.Value}");
+        if (roomType.HasValue) qp.Add($"roomType={(int)roomType.Value}");
         if (minPrice is > 0) qp.Add($"minPrice={minPrice}");
         if (maxPrice is > 0) qp.Add($"maxPrice={maxPrice}");
         foreach (var eqId in selectedEquipmentIds) qp.Add($"equipmentIds={eqId}");
@@ -141,6 +143,16 @@
                         <input type="number" min="0" step="0.01" name="maxPrice" value="@maxPrice" class="form-control" />
                     </div>
                     <div class="col-12 col-md-4">
+                        <label class="form-label mb-1">Növ</label>
+                        <select name="roomType" class="form-select">
+                            <option value="">Hamısı</option>
+                            @foreach (var typeOption in Enum.GetValues<MeetingRoomSystem.Web.Utilities.Enums.RoomType>())
+                            {
+                                <option value="@((int)typeOption)" selected="@(roomType == typeOption)">@typeOption.Label()</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-4">
                         <label class="form-label mb-1">Səviyyə</label>
                         <select name="tier" class="form-select">
                             <option value="">Hamısı</option>
@@ -180,8 +192,9 @@
                     <th>Ad</th>
                     <th>Mərtəbə</th>
                     <th>Tutum</th>
+                    <th>Növ</th>
                     <th>Səviyyə</th>
-                    <th>Qiymət (saat / ay)</th>
+                    <th>Qiymət</th>
                     <th>Avadanlıq</th>
                     <th class="text-end" style="width: 160px;">Əməliyyatlar</th>
                 </tr>
@@ -190,7 +203,7 @@
                 @if (Model.Items.Count == 0)
                 {
                     <tr>
-                        <td colspan="8" class="text-center text-muted py-4">Heç bir otaq tapılmadı.</td>
+                        <td colspan="9" class="text-center text-muted py-4">Heç bir otaq tapılmadı.</td>
                     </tr>
                 }
                 else
@@ -216,8 +229,9 @@
                             <td>@item.Name</td>
                             <td>@item.FloorName</td>
                             <td>@item.Capacity</td>
+                            <td>@item.Type.Label()</td>
                             <td><span class="badge text-bg-secondary">@item.Tier</span></td>
-                            <td>@item.PricePerHour.ToString("N2") / @item.PricePerMonth.ToString("N2")</td>
+                            <td>@item.PriceLabel()</td>
                             <td>
                                 @if (item.Equipment.Count == 0)
                                 {
@@ -274,6 +288,7 @@
             <input type="hidden" name="minCapacity" value="@minCapacity" />
             <input type="hidden" name="maxCapacity" value="@maxCapacity" />
             <input type="hidden" name="tier" value="@(tier.HasValue ? ((int)tier.Value).ToString() : "")" />
+            <input type="hidden" name="roomType" value="@(roomType.HasValue ? ((int)roomType.Value).ToString() : "")" />
             <input type="hidden" name="minPrice" value="@minPrice" />
             <input type="hidden" name="maxPrice" value="@maxPrice" />
             @foreach (var eqId in selectedEquipmentIds)
@@ -375,6 +390,7 @@
                     <th>Ad</th>
                     <th>Mərtəbə</th>
                     <th>Tutum</th>
+                    <th>Növ</th>
                     <th>Səviyyə</th>
                     <th>Avadanlıq</th>
                     <th class="text-end" style="width: 140px;">Əməliyyat</th>
@@ -384,7 +400,7 @@
                 @if (archived.Items.Count == 0)
                 {
                     <tr>
-                        <td colspan="7" class="text-center text-muted py-4">Heç bir arxivlənmiş otaq tapılmadı.</td>
+                        <td colspan="8" class="text-center text-muted py-4">Heç bir arxivlənmiş otaq tapılmadı.</td>
                     </tr>
                 }
                 else
@@ -410,6 +426,7 @@
                             <td>@item.Name</td>
                             <td>@item.FloorName</td>
                             <td>@item.Capacity</td>
+                            <td>@item.Type.Label()</td>
                             <td><span class="badge text-bg-secondary">@item.Tier</span></td>
                             <td>
                                 @if (item.Equipment.Count == 0)

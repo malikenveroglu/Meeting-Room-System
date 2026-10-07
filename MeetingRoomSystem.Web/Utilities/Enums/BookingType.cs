@@ -1,8 +1,10 @@
-﻿namespace MeetingRoomSystem.Web.Utilities.Enums
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace MeetingRoomSystem.Web.Utilities.Enums
 {
     public enum BookingType
     {
-        Hourly = 1,
-        Monthly = 2,
+        [Display(Name = "Saatlıq")] Hourly = 1,
+        [Display(Name = "Aylıq")] Monthly = 2,
     }
 }

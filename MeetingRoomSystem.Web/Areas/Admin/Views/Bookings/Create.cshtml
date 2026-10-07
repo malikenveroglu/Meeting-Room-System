@@ -40,6 +40,7 @@
                 <div class="col-md-3 mb-3">
                     <label asp-for="Type" class="form-label"></label>
                     <select asp-for="Type" asp-items="Html.GetEnumSelectList<BookingType>()" class="form-select"></select>
+                    <div class="form-text">Saatlıq: konfrans zalı, görüş otağı. Aylıq: görüş otağı, ofis.</div>
                 </div>
                 <div class="col-md-3 mb-3">
                     <label asp-for="MinCapacity" class="form-label"></label>
@@ -87,7 +88,7 @@
                     <label class="form-label">Boş otaqlar</label>
                     @if (Model.AvailableRooms.Count == 0)
                     {
-                        <p class="text-muted">Seçilmiş meyarlara uyğun boş otaq tapılmadı.</p>
+                        <p class="text-muted">Seçilmiş meyarlara və bron tipinə uyğun boş otaq tapılmadı.</p>
                     }
                     else
                     {
@@ -104,8 +105,13 @@
                                             </div>
                                             <small class="text-muted d-block">Mərtəbə: @r.FloorName</small>
                                             <small class="text-muted d-block">Tutum: @r.Capacity</small>
+                                            <small class="text-muted d-block">Növ: @r.Type.Label()</small>
                                             <small class="text-muted d-block">Səviyyə: @r.Tier</small>
-                                            <small class="text-muted d-block">@r.PricePerHour ₼/saat · @r.PricePerMonth ₼/ay</small>
+                                            <small class="text-muted d-block">
+                                                @(Model.Type == BookingType.Hourly
+                                                    ? $"{r.PricePerHour:N2} ₼/saat"
+                                                    : $"{r.PricePerMonth:N2} ₼/ay")
+                                            </small>
                                         </div>
                                     </div>
                                 </div>

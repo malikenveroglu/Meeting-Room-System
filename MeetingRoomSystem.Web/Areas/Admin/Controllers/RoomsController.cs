@@ -36,6 +36,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             int? minCapacity,
             int? maxCapacity,
             RoomTier? tier,
+            RoomType? roomType,
             decimal? minPrice,
             decimal? maxPrice,
             long[]? equipmentIds,
@@ -63,6 +64,8 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 url += $"&maxCapacity={maxCapacity}";
             if (tier.HasValue)
                 url += $"&tier={(int)tier.Value}";
+            if (roomType.HasValue)
+                url += $"&type={(int)roomType.Value}";
             if (minPrice is > 0)
                 url += $"&minPricePerHour={minPrice}";
             if (maxPrice is > 0)
@@ -133,6 +136,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             ViewData["MinCapacity"] = minCapacity;
             ViewData["MaxCapacity"] = maxCapacity;
             ViewData["Tier"] = tier;
+            ViewData["RoomType"] = roomType;
             ViewData["MinPrice"] = minPrice;
             ViewData["MaxPrice"] = maxPrice;
             ViewData["SelectedEquipmentIds"] = equipmentIds?.ToList() ?? new List<long>();
@@ -160,6 +164,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             int? minCapacity,
             int? maxCapacity,
             RoomTier? tier,
+            RoomType? roomType,
             decimal? minPrice,
             decimal? maxPrice,
             long[]? equipmentIds,
@@ -178,6 +183,8 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 url += $"&maxCapacity={maxCapacity}";
             if (tier.HasValue)
                 url += $"&tier={(int)tier.Value}";
+            if (roomType.HasValue)
+                url += $"&type={(int)roomType.Value}";
             if (minPrice is > 0)
                 url += $"&minPricePerHour={minPrice}";
             if (maxPrice is > 0)
@@ -215,6 +222,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             ViewData["MinCapacity"] = minCapacity;
             ViewData["MaxCapacity"] = maxCapacity;
             ViewData["Tier"] = tier;
+            ViewData["RoomType"] = roomType;
             ViewData["MinPrice"] = minPrice;
             ViewData["MaxPrice"] = maxPrice;
             ViewData["SelectedEquipmentIds"] = equipmentIds?.ToList() ?? new List<long>();
@@ -264,6 +272,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 model.Capacity,
                 model.FloorId,
                 model.Tier.ToString(),
+                model.Type.ToString(),
                 model.SelectedEquipmentIds,
                 model.Photos!);
 
@@ -305,6 +314,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 FloorId = room.FloorId,
                 SelectedEquipmentIds = room.Equipment.Select(e => e.Id).ToList(),
                 Tier = room.Tier,
+                Type = room.Type,
                 ExistingPhotos = room.Photos
             };
 
@@ -437,6 +447,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             {
                 var room = await response.Content.ReadFromJsonAsync<RoomDto>(JsonOptions);
                 vm.ExistingPhotos = room?.Photos ?? new();
+                if (room != null) vm.Type = room.Type;
             }
         }
 

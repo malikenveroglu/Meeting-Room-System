@@ -20,7 +20,7 @@ namespace MeetingRoomSystem.Web.Utilities.Extensions
 
         public static async Task<HttpResponseMessage> PostRoomWithPhotosAsync(
             this HttpClient client, string url, string name, int capacity, long floorId,
-            string tier, IEnumerable<long> equipmentIds, List<IFormFile> photos)
+            string tier, string type, IEnumerable<long> equipmentIds, List<IFormFile> photos)
         {
             using var content = new MultipartFormDataContent();
 
@@ -28,6 +28,7 @@ namespace MeetingRoomSystem.Web.Utilities.Extensions
             content.Add(new StringContent(capacity.ToString()), "capacity");
             content.Add(new StringContent(floorId.ToString()), "floorId");
             content.Add(new StringContent(tier), "tier");
+            content.Add(new StringContent(type), "type");
 
             foreach (var equipmentId in equipmentIds)
                 content.Add(new StringContent(equipmentId.ToString()), "equipmentIds");
