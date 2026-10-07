@@ -46,14 +46,9 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.UpdateRoom
             if (equipmentCount != distinctEquipmentIds.Count)
                 throw new NotFoundException("Seçilmiş avadanlıqlardan biri və ya bir neçəsi tapılmadı.");
 
-            var (pricePerHour, pricePerMonth) = RoomTierRates.GetRates(request.Tier);
-
             room.Name = request.Name;
             room.Capacity = request.Capacity;
             room.FloorId = request.FloorId;
-            room.Tier = request.Tier;
-            room.PricePerHour = pricePerHour;
-            room.PricePerMonth = pricePerMonth;
             room.UpdatedAt = DateTime.UtcNow;
 
             room.RoomEquipments.Clear();
