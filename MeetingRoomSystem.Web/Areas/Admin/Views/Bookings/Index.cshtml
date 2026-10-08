@@ -137,13 +137,16 @@
                                 {
                                     if (b.EndTime >= bakuNow)
                                     {
+                                        var cancelConfirm = b.StartTime <= bakuNow
+                                            ? $"«{b.Title}» bronu artıq başlayıb. Ləğv etsəniz, gəlirdən tam çıxarılacaq. Davam edək?"
+                                            : $"«{b.Title}» bronunu ləğv etmək istədiyinizə əminsiniz?";
                                         <a asp-area="Admin" asp-controller="Bookings" asp-action="Edit" asp-route-id="@b.Id"
                                            class="btn btn-sm btn-outline-primary me-1" title="Redaktə et">
                                             <i class="bi bi-pencil"></i>
                                         </a>
                                         <form asp-area="Admin" asp-controller="Bookings" asp-action="Cancel" asp-route-id="@b.Id"
                                               method="post" class="d-inline"
-                                              data-confirm="«@b.Title» bronunu ləğv etmək istədiyinizə əminsiniz?" onsubmit="return confirm(this.dataset.confirm);">
+                                              data-confirm="@cancelConfirm" onsubmit="return confirm(this.dataset.confirm);">
                                             <button type="submit" class="btn btn-sm btn-outline-danger" title="Ləğv et">
                                                 <i class="bi bi-x-lg"></i>
                                             </button>

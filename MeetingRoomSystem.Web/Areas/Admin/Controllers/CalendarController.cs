@@ -121,7 +121,8 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                         typeLabel = b.Type == BookingType.Hourly ? "Saatlıq" : "Aylıq",
                         price = b.TotalPrice.ToString("N2"),
                         participants = b.Participants?.Count ?? 0,
-                        isPast = b.EndTime < bakuNow
+                        isPast = b.EndTime < bakuNow,
+                        isOngoing = b.StartTime <= bakuNow && b.EndTime >= bakuNow
                     }
                 };
             }).ToList();
