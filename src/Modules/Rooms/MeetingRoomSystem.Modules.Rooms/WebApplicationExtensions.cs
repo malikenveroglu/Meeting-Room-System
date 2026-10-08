@@ -8,6 +8,7 @@ namespace MeetingRoomSystem.Modules.Rooms
         public static void MapRoomsModule(this WebApplication app)
         {
             app.MapRoomEndpoints();
+            app.MapPublicRoomEndpoints();
             app.MapFloorEndpoints();
             app.MapEquipmentEndpoints();
         }
