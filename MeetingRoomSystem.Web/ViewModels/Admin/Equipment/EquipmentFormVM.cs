@@ -15,6 +15,9 @@ namespace MeetingRoomSystem.Web.ViewModels.Admin.Equipment
         [Display(Name = "Standart olduğu otaq növləri")]
         public List<RoomType> DefaultForRoomTypes { get; set; } = new();
 
+        [Display(Name = "Standart olduğu səviyyələr")]
+        public List<RoomTier> DefaultForTiers { get; set; } = new();
+
         [Display(Name = "Şəkil")]
         public IFormFile? Photo { get; set; }
 

@@ -35,7 +35,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Equipment.Queries.GetAllEquip
                 .OrderBy(e => e.Name)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
-                .Select(e => new EquipmentResponse(e.Id, e.Name, e.PhotoUrl, e.DefaultRoomTypes))
+                .Select(e => new EquipmentResponse(e.Id, e.Name, e.PhotoUrl, e.DefaultRoomTypes, e.DefaultTiers))
                 .ToListAsync(cancellationToken);
 
             return new PagedResult<EquipmentResponse>(items, page, pageSize, totalCount);

@@ -9,5 +9,5 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.UpdateRoom
         string Name,
         int Capacity,
         long FloorId,
-        List<long> EquipmentIds : IRequest<RoomResponse>;
+        List<long> EquipmentIds) : IRequest<RoomResponse>;
 }

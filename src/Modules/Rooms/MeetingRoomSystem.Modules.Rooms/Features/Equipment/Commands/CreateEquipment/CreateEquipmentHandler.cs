@@ -28,11 +28,17 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.CreateEqui
                     ? $"'{request.Name}' adlı avadanlıq arxivdədir. Yenisini yaratmaq əvəzinə arxivdən bərpa edin."
                     : $"'{request.Name}' adlı avadanlıq artıq mövcuddur.");
 
-            var equipment = new EquipmentEntity { Name = request.Name, DefaultRoomTypes = request.DefaultRoomTypes };
+            var equipment = new EquipmentEntity
+            {
+                Name = request.Name,
+                DefaultRoomTypes = request.DefaultRoomTypes,
+                DefaultTiers = request.DefaultTiers
+            };
+
             _context.Equipment.Add(equipment);
             await _context.SaveChangesAsync(cancellationToken);
 
-            return new EquipmentResponse(equipment.Id, equipment.Name, equipment.PhotoUrl, equipment.DefaultRoomTypes);
+            return new EquipmentResponse(equipment.Id, equipment.Name, equipment.PhotoUrl, equipment.DefaultRoomTypes, equipment.DefaultTiers);
         }
     }
 }

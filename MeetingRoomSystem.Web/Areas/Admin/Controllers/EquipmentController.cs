@@ -120,7 +120,8 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             var response = await client.PostAsJsonAsync("api/equipment", new
             {
                 Name = model.Name,
-                DefaultRoomTypes = model.DefaultForRoomTypes.ToFlags()
+                DefaultRoomTypes = model.DefaultForRoomTypes.ToFlags(),
+                DefaultTiers = model.DefaultForTiers.TierFlags()
             });
 
             if (!response.IsSuccessStatusCode)
@@ -162,11 +163,12 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             }
 
             return View(new EquipmentFormVM
-            {
+            {   
                 Id = equipment.Id,
                 Name = equipment.Name,
                 ExistingPhotoUrl = equipment.PhotoUrl,
-                DefaultForRoomTypes = RoomTypeExtensions.RoomTypesFromFlags(equipment.DefaultRoomTypes)
+                DefaultForRoomTypes = RoomTypeExtensions.RoomTypesFromFlags(equipment.DefaultRoomTypes),
+                DefaultForTiers = RoomTypeExtensions.TiersFromFlags(equipment.DefaultTiers)
             });
         }
 
@@ -182,7 +184,8 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             var response = await client.PutAsJsonAsync($"api/equipment/{id}", new
             {
                 Name = model.Name,
-                DefaultRoomTypes = model.DefaultForRoomTypes.ToFlags()
+                DefaultRoomTypes = model.DefaultForRoomTypes.ToFlags(),
+                DefaultTiers = model.DefaultForTiers.TierFlags()
             });
 
             if (!response.IsSuccessStatusCode)

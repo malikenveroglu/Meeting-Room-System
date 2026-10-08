@@ -28,6 +28,25 @@ namespace MeetingRoomSystem.Web.Utilities.Extensions
             _ => $"{room.PricePerHour:N2} ₼/saat · {room.PricePerMonth:N2} ₼/ay"
         };
 
+        public static int TierFlag(this RoomTier tier) => 1 << ((int)tier - 1);
+
+        public static int TierFlags(this IEnumerable<RoomTier> tiers)
+            => tiers.Distinct().Aggregate(0, (acc, t) => acc | t.TierFlag());
+
+        public static List<RoomTier> TiersFromFlags(int flags)
+            => Enum.GetValues<RoomTier>().Where(t => (flags & t.TierFlag()) != 0).ToList();
+        public static string DefaultsLabel(int typeFlags, int tierFlags)
+        {
+            var types = RoomTypesFromFlags(typeFlags);
+            if (types.Count == 0) return "—";
+
+            var tiers = TiersFromFlags(tierFlags);
+            var tiersText = tiers.Count == 0 || tiers.Count == Enum.GetValues<RoomTier>().Length
+                ? "bütün səviyyələr"
+                : string.Join(", ", tiers);
+
+            return $"{string.Join(", ", types.Select(t => t.Label()))} · {tiersText}";
+        }
         public static int ToFlag(this RoomType type) => 1 << ((int)type - 1);
 
         public static int ToFlags(this IEnumerable<RoomType> types)

@@ -34,10 +34,11 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.UpdateEqui
 
             equipment.Name = request.Name;
             equipment.DefaultRoomTypes = request.DefaultRoomTypes;
+            equipment.DefaultTiers = request.DefaultTiers;
             equipment.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync(cancellationToken);
 
-            return new EquipmentResponse(equipment.Id, equipment.Name, equipment.PhotoUrl, equipment.DefaultRoomTypes);
+            return new EquipmentResponse(equipment.Id, equipment.Name, equipment.PhotoUrl, equipment.DefaultRoomTypes, equipment.DefaultTiers);
         }
     }
 }

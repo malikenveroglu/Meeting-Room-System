@@ -132,6 +132,9 @@ namespace MeetingRoomSystem.Modules.Rooms.Data.Migrations
                     b.Property<int>("DefaultRoomTypes")
                         .HasColumnType("int");
 
+                    b.Property<int>("DefaultTiers")
+                        .HasColumnType("int");
+
                     b.Property<bool>("IsDeleted")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
