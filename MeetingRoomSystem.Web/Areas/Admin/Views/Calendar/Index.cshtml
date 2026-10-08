@@ -15,6 +15,7 @@
         .fc-event-cancelled { opacity: .75; }
         .fc-event-cancelled .fc-event-title,
         .fc-event-cancelled .fc-list-event-title a { text-decoration: line-through; }
+        .fc-event-pending { border-style: dashed !important; }
         .cal-legend-dot {
             width: .75rem; height: .75rem; border-radius: 50%;
             display: inline-block; margin-right: .4rem; vertical-align: -1px;
@@ -121,6 +122,9 @@
             <div class="modal-footer">
                 <span id="mPastNote" class="text-muted small me-auto" style="display:none;">
                     <i class="bi bi-lock me-1"></i>Bitmiş bron dəyişdirilə bilməz.
+                </span>
+                <span id="mPendingNote" class="text-muted small me-auto" style="display:none;">
+                    <i class="bi bi-hourglass-split me-1"></i>Gözləyən sorğu. Bronlar səhifəsindən təsdiqləyin və ya rədd edin.
                 </span>
                 <a id="mEdit" class="btn btn-outline-primary">
                     <i class="bi bi-pencil me-1"></i>Redaktə et
@@ -282,11 +286,18 @@
                     document.getElementById('mParticipants').textContent = p.participants;
 
                     const statusEl = document.getElementById('mStatus');
-                    const confirmed = p.status === 'Confirmed';
+                                        const confirmed = p.status === 'Confirmed';
+                    const statusBadges = {
+                        Confirmed: ['text-bg-success', 'Təsdiqlənib'],
+                        Pending: ['text-bg-warning', 'Gözləyir'],
+                        Rejected: ['text-bg-danger', 'Rədd edilib'],
+                        Cancelled: ['text-bg-secondary', 'Ləğv edilib']
+                    };
+                    const sb = statusBadges[p.status] || statusBadges.Cancelled;
                     statusEl.innerHTML = '';
                     const badge = document.createElement('span');
-                    badge.className = 'badge ' + (confirmed ? 'text-bg-success' : 'text-bg-secondary');
-                    badge.textContent = confirmed ? 'Təsdiqlənib' : 'Ləğv edilib';
+                    badge.className = 'badge ' + sb[0];
+                    badge.textContent = sb[1];
                     statusEl.appendChild(badge);
 
                     mEdit.href = editUrlTemplate.replace('__ID__', encodeURIComponent(e.id));
@@ -294,6 +305,7 @@
                     mEdit.style.display = canChange ? '' : 'none';
                     mCancel.style.display = canChange ? '' : 'none';
                     document.getElementById('mPastNote').style.display = (confirmed && p.isPast) ? '' : 'none';
+                    document.getElementById('mPendingNote').style.display = p.status === 'Pending' ? '' : 'none';
 
                     modal.show();
                 }

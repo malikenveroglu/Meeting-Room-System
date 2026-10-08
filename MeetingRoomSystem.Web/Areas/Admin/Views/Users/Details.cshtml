@@ -98,6 +98,12 @@
     </div>
     <div class="col-6 col-md">
         <div class="card h-100"><div class="card-body">
+            <div class="text-muted small">Rədd edilib</div>
+            <div class="fs-4 fw-bold text-danger">@s.RejectedCount</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md">
+        <div class="card h-100"><div class="card-body">
             <div class="text-muted small">Gələcək bronlar</div>
             <div class="fs-4 fw-bold text-primary">@s.UpcomingCount</div>
         </div></div>
@@ -175,6 +181,8 @@
                 <option value="">Bütün statuslar</option>
                 <option value="Confirmed" selected="@(Model.StatusFilter == BookingStatus.Confirmed)">Təsdiqlənib</option>
                 <option value="Cancelled" selected="@(Model.StatusFilter == BookingStatus.Cancelled)">Ləğv edilib</option>
+                <option value="Pending" selected="@(Model.StatusFilter == BookingStatus.Pending)">Gözləyir</option>
+                <option value="Rejected" selected="@(Model.StatusFilter == BookingStatus.Rejected)">Rədd edilib</option>
             </select>
             <button type="submit" class="btn btn-sm btn-outline-secondary">Filtrlə</button>
         </form>
@@ -221,7 +229,7 @@
                                 }
                                 else
                                 {
-                                    <span class="badge text-bg-secondary">Ləğv edilib</span>
+                                    <span class="badge @b.Status.BadgeClass()" title="@b.RejectionReason">@b.Status.Label()</span>
                                 }
                             </td>
                         </tr>

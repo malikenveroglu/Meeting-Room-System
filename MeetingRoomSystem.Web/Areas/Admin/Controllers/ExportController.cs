@@ -158,12 +158,14 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             }
 
             var confirmed = items.Where(b => b.Status == BookingStatus.Confirmed).ToList();
-            var cancelledCount = items.Count - confirmed.Count;
+            var cancelledCount = items.Count(b => b.Status == BookingStatus.Cancelled);
             var revenue = confirmed.Sum(b => b.TotalPrice);
 
             table.Summary.Add(("Bron sayı", items.Count.ToString()));
             table.Summary.Add(("Təsdiqlənmiş", confirmed.Count.ToString()));
             table.Summary.Add(("Ləğv edilmiş", cancelledCount.ToString()));
+            table.Summary.Add(("Gözləyən", items.Count(b => b.Status == BookingStatus.Pending).ToString()));
+            table.Summary.Add(("Rədd edilmiş", items.Count(b => b.Status == BookingStatus.Rejected).ToString()));
             table.Summary.Add(("Gəlir (təsdiqlənmiş)", revenue.ToString("#,##0.00", System.Globalization.CultureInfo.InvariantCulture) + " AZN"));
 
             var totals = new object?[table.Columns.Count];
@@ -259,6 +261,8 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
         {
             "Confirmed" => "Təsdiqlənib",
             "Cancelled" => "Ləğv edilib",
+            "Pending" => "Gözləyir",
+            "Rejected" => "Rədd edilib",
             _ => status
         };
 

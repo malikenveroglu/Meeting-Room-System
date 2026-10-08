@@ -18,7 +18,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
         decimal AverageBookingPrice,
         RoomStat? MostBookedRoom,
         FloorStat? BusiestFloor,
-        OrganiserStat? TopOrganiser);
+        OrganiserStat? TopOrganiser,
+        int RejectedCount = 0);
 
     public record RoomStat(string RoomName, int BookingCount);
     public record FloorStat(string FloorName, int BookingCount);

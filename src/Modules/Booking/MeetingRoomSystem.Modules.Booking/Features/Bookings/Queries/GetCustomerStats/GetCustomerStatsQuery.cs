@@ -10,5 +10,6 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetCustome
         int ConfirmedCount,
         int CancelledCount,
         int UpcomingCount,
-        decimal TotalSpent);
+        decimal TotalSpent,
+        int RejectedCount = 0);
 }

@@ -20,6 +20,9 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetMyBooki
         {
             var query = _context.Bookings.Where(b => b.OrganiserId == request.CurrentUserId);
 
+            if (request.Status.HasValue)
+                query = query.Where(b => b.Status == request.Status.Value);
+
             if (request.UpcomingOnly)
             {
                 var bakuNow = BakuClock.Now;

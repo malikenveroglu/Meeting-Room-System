@@ -16,7 +16,8 @@
         decimal AverageBookingPrice,
         RoomStatDto? MostBookedRoom,
         FloorStatDto? BusiestFloor,
-        OrganiserStatDto? TopOrganiser);
+        OrganiserStatDto? TopOrganiser,
+        int RejectedCount = 0);
 
     public record RevenuePointDto(DateTime PeriodStart, int BookingCount, decimal Revenue);
     public record RevenueTrendDto(List<RevenuePointDto> Points, decimal TotalRevenue);
