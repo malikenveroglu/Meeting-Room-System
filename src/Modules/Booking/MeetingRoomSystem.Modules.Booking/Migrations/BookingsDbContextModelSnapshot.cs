@@ -53,6 +53,10 @@ namespace MeetingRoomSystem.Modules.Booking.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<long>("RoomId")
                         .HasColumnType("bigint");
 

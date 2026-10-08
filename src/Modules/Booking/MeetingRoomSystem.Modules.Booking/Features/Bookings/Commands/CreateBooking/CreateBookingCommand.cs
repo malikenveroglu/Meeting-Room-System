@@ -20,7 +20,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
         BookingType Type,
         string OrganiserId,
         string OrganiserName,
-        List<string>? Participants = null) : IRequest<BookingResponse>;
+        List<string>? Participants = null,
+        bool AsAdmin = false) : IRequest<BookingResponse>;
 
     public record BookingResponse(
         long Id,
@@ -34,5 +35,6 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
         List<string> Participants,
         BookingStatus Status,
         BookingType Type,
-        decimal TotalPrice);
+        decimal TotalPrice,
+        string? RejectionReason = null);
 }

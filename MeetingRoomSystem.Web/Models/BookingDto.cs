@@ -14,5 +14,6 @@ namespace MeetingRoomSystem.Web.Models
         List<string> Participants,
         BookingStatus Status,
         BookingType Type,
-        decimal TotalPrice);
+        decimal TotalPrice,
+        string? RejectionReason = null);
 }

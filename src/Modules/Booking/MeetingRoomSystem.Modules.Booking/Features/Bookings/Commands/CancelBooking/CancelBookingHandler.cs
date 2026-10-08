@@ -27,11 +27,17 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CancelBoo
             if (booking.Status == BookingStatus.Cancelled)
                 throw new ConflictException("Bron artıq ləğv edilib.");
 
+            if (booking.Status == BookingStatus.Rejected)
+                throw new ConflictException("Rədd edilmiş sorğu ləğv edilə bilməz.");
+
             var bakuNow = TimeZoneInfo.ConvertTimeFromUtc(
                 DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Asia/Baku"));
 
             if (booking.EndTime < bakuNow)
                 throw new ConflictException("Bitmiş bron ləğv edilə bilməz.");
+
+            if (!request.IsAdmin && booking.Status == BookingStatus.Confirmed && booking.StartTime <= bakuNow)
+                throw new ForbiddenException("Başlamış bronu yalnız admin ləğv edə bilər.");
 
             booking.Status = BookingStatus.Cancelled;
             booking.UpdatedAt = DateTime.UtcNow;

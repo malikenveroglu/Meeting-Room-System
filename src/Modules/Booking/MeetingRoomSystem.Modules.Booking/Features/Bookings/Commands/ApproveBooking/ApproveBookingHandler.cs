@@ -1,0 +1,63 @@
+﻿using MediatR;
+using Microsoft.EntityFrameworkCore;
+using MeetingRoomSystem.Modules.Booking.Data;
+using MeetingRoomSystem.Modules.Booking.Entities;
+using MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBooking;
+using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetRoomById;
+using MeetingRoomSystem.Shared.Exceptions;
+
+namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.ApproveBooking
+{
+    public class ApproveBookingHandler : IRequestHandler<ApproveBookingCommand, BookingResponse>
+    {
+        private readonly IBookingsDbContext _context;
+        private readonly IMediator _mediator;
+
+        public ApproveBookingHandler(IBookingsDbContext context, IMediator mediator)
+        {
+            _context = context;
+            _mediator = mediator;
+        }
+
+        public async Task<BookingResponse> Handle(ApproveBookingCommand request, CancellationToken cancellationToken)
+        {
+            var booking = await _context.Bookings.FirstOrDefaultAsync(b => b.Id == request.Id, cancellationToken);
+            if (booking == null)
+                throw new NotFoundException("Bron tapılmadı.");
+
+            if (booking.Status != BookingStatus.Pending)
+                throw new ConflictException("Yalnız gözləyən sorğu təsdiqlənə bilər.");
+
+            if (booking.EndTime <= BakuClock.Now)
+                throw new ConflictException("Sorğunun vaxtı keçib, təsdiqlənə bilməz.");
+
+            await _mediator.Send(new GetRoomByIdQuery(booking.RoomId), cancellationToken);
+
+            await using var tx = await _context.BeginAsync(booking.RoomId, cancellationToken);
+
+            var hasOverlap = await _context.Bookings.AnyAsync(b =>
+                b.Id != booking.Id &&
+                b.RoomId == booking.RoomId &&
+                b.Status == BookingStatus.Confirmed &&
+                b.StartTime < booking.EndTime &&
+                b.EndTime > booking.StartTime,
+                cancellationToken);
+
+            if (hasOverlap)
+                throw new ConflictException(
+                    "Bu vaxt aralığında otaq artıq başqa təsdiqlənmiş bronla doludur. Sorğunu rədd edin.");
+
+            booking.Status = BookingStatus.Confirmed;
+            booking.RejectionReason = null;
+            booking.UpdatedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync(cancellationToken);
+            await tx.CommitAsync(cancellationToken);
+
+            return new BookingResponse(
+                booking.Id, booking.RoomId, booking.RoomName, booking.OrganiserId, booking.OrganiserName,
+                booking.Title, booking.StartTime, booking.EndTime, booking.Participants, booking.Status,
+                booking.Type, booking.TotalPrice, booking.RejectionReason);
+        }
+    }
+}

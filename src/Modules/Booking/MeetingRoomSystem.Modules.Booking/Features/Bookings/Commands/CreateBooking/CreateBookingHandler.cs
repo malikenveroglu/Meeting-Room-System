@@ -53,7 +53,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
                 StartTime = request.StartTime,
                 EndTime = request.EndTime,
                 Participants = request.Participants ?? new List<string>(),
-                Status = BookingStatus.Confirmed,
+                Status = request.AsAdmin ? BookingStatus.Confirmed : BookingStatus.Pending,
                 Type = request.Type,
                 TotalPrice = totalPrice,
             };

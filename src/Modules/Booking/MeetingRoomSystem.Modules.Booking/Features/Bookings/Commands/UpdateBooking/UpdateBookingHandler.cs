@@ -29,8 +29,12 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
             if (booking.OrganiserId != request.CurrentUserId && !request.IsAdmin)
                 throw new ForbiddenException("Yalnız təşkilatçı bronu dəyişə bilər.");
 
-            if (booking.Status == BookingStatus.Cancelled)
-                throw new ConflictException("Ləğv edilmiş bron dəyişdirilə bilməz.");
+            if (booking.Status is BookingStatus.Cancelled or BookingStatus.Rejected)
+                throw new ConflictException("Ləğv edilmiş və ya rədd edilmiş bron dəyişdirilə bilməz.");
+
+            if (!request.IsAdmin && booking.Status != BookingStatus.Pending)
+                throw new ForbiddenException(
+                    "Təsdiqlənmiş bronu yalnız admin dəyişə bilər. Dəyişiklik üçün bronu ləğv edib yenisini yaradın.");
 
             var bakuNow = TimeZoneInfo.ConvertTimeFromUtc(
                 DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Asia/Baku"));

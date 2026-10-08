@@ -19,6 +19,8 @@ using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetCustomerSta
 using MeetingRoomSystem.Modules.Booking.Entities;
 using MeetingRoomSystem.Modules.Identity.Features.Users.Queries.GetUserById;
 using MeetingRoomSystem.Modules.Rooms.Entities;
+using MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.ApproveBooking;
+using MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.RejectBooking;
 
 namespace MeetingRoomSystem.Modules.Booking.Endpoints
 {
@@ -96,7 +98,14 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
             group.MapPost("/organisers/{organiserId}/cancel-upcoming", CancelUpcomingByOrganiser)
                 .RequireAuthorization(p => p.RequireRole("Admin"));
 
+            group.MapPost("/{id:long}/approve", ApproveBooking)
+                .RequireAuthorization(p => p.RequireRole("Admin"));
+
+            group.MapPost("/{id:long}/reject", RejectBooking)
+                .RequireAuthorization(p => p.RequireRole("Admin"));
+
             group.MapPut("/{id}", UpdateBooking).RequireAuthorization();
+
             group.MapDelete("/{id}", CancelBooking).RequireAuthorization();
         }
 
@@ -123,7 +132,7 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
 
             var command = new CreateBookingCommand(
                 request.RoomId, request.Title, request.StartTime, request.EndTime, request.Type,
-                organiserId, organiserName, request.Participants);
+                organiserId, organiserName, request.Participants, user.IsInRole("Admin"));
 
             var result = await mediator.Send(command);
             return Results.Created($"/api/bookings/{result.Id}", result);
@@ -199,6 +208,18 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
             var isAdmin = user.IsInRole("Admin");
 
             var result = await mediator.Send(new CancelBookingCommand(id, currentUserId, isAdmin));
+            return Results.Ok(result);
+        }
+
+        private static async Task<IResult> ApproveBooking(long id, IMediator mediator)
+        {
+            var result = await mediator.Send(new ApproveBookingCommand(id));
+            return Results.Ok(result);
+        }
+
+        private static async Task<IResult> RejectBooking(long id, RejectBookingRequest request, IMediator mediator)
+        {
+            var result = await mediator.Send(new RejectBookingCommand(id, request.Reason));
             return Results.Ok(result);
         }
     }
