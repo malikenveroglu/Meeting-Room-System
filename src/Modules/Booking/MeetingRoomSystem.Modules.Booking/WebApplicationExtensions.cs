@@ -8,6 +8,7 @@ namespace MeetingRoomSystem.Modules.Booking
         public static void MapBookingModule(this WebApplication app)
         {
             app.MapBookingEndpoints();
+            app.MapAvailabilityEndpoints();
         }
     }
 }
