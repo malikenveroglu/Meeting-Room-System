@@ -16,12 +16,16 @@
     {
         BookingStatus.Confirmed => "Təsdiqlənmiş bronlar",
         BookingStatus.Cancelled => "Ləğv edilmiş bronlar",
+        BookingStatus.Pending => "Gözləyən sorğular",
+        BookingStatus.Rejected => "Rədd edilmiş bronlar",
         _ => "Bütün bronlar"
     };
     var pageSubtitle = status switch
     {
         BookingStatus.Confirmed => "Status filtri: Təsdiqlənib. Tarix və digər filtrlərlə dəqiqləşdirə bilərsiniz.",
         BookingStatus.Cancelled => "Status filtri: Ləğv edilib. Tarix və digər filtrlərlə dəqiqləşdirə bilərsiniz.",
+        BookingStatus.Pending => "Status filtri: Gözləyir. Təsdiq və ya rədd üçün sətirdəki düymələrdən istifadə edin.",
+        BookingStatus.Rejected => "Status filtri: Rədd edilib. Rədd səbəbi status sütununda görünür.",
         _ => "Status, tarix və digər filtrlərlə bütün bronların siyahısı."
     };
 }
@@ -54,6 +58,8 @@
                     <option value="">Hamısı</option>
                     <option value="Confirmed" selected="@(status == BookingStatus.Confirmed)">Təsdiqlənib</option>
                     <option value="Cancelled" selected="@(status == BookingStatus.Cancelled)">Ləğv edilib</option>
+                    <option value="Pending" selected="@(status == BookingStatus.Pending)">Gözləyir</option>
+                    <option value="Rejected" selected="@(status == BookingStatus.Rejected)">Rədd edilib</option>
                 </select>
             </div>
             <div class="col-md-2">
@@ -138,16 +144,13 @@
                             <td>@(b.Type == BookingType.Hourly ? "Saatlıq" : "Aylıq")</td>
                             <td>@b.TotalPrice.ToString("N2") ₼</td>
                             <td>
-                                @if (b.Status == BookingStatus.Confirmed)
+                                <span class="badge @b.Status.BadgeClass()">@b.Status.Label()</span>
+                                @if (b.Status == BookingStatus.Rejected && !string.IsNullOrWhiteSpace(b.RejectionReason))
                                 {
-                                    <span class="badge text-bg-success">Təsdiqlənib</span>
-                                }
-                                else
-                                {
-                                    <span class="badge text-bg-secondary">Ləğv edilib</span>
+                                    <div class="small text-muted mt-1">@b.RejectionReason</div>
                                 }
                             </td>
-                                                        <td class="text-end">
+                            <td class="text-end">
                                 @if (b.Status == BookingStatus.Confirmed)
                                 {
                                     if (b.EndTime >= bakuNow)
@@ -174,6 +177,23 @@
                                         </span>
                                     }
                                 }
+
+                                                                @if (b.Status == BookingStatus.Pending)
+                                {
+                                    <form asp-area="Admin" asp-controller="Bookings" asp-action="Approve" asp-route-id="@b.Id"
+                                          method="post" class="d-inline"
+                                          data-confirm="«@b.Title» sorğusunu təsdiqləmək istədiyinizə əminsiniz?" onsubmit="return confirm(this.dataset.confirm);">
+                                        <button type="submit" class="btn btn-sm btn-outline-success me-1" title="Təsdiqlə">
+                                            <i class="bi bi-check-lg"></i>
+                                        </button>
+                                    </form>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" title="Rədd et"
+                                            data-bs-toggle="modal" data-bs-target="#rejectModal"
+                                            data-booking-id="@b.Id" data-booking-title="@b.Title">
+                                        <i class="bi bi-x-circle"></i>
+                                    </button>
+                                }
+                           
                             </td>
                         </tr>
                     }
@@ -206,3 +226,5 @@
         }
     </div>
 </div>
+
+@await Html.PartialAsync("_RejectModal")

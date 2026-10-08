@@ -38,7 +38,8 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             string? search,
             int page = 1,
             int upcomingPage = 1,
-            int cancelledPage = 1)
+            int cancelledPage = 1,
+            int rejectedPage = 1)
         {
             var client = _httpClientFactory.CreateClient("MeetingRoomApi");
 
@@ -81,6 +82,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             List<BookingDto> todayBookings = todayResponse.IsSuccessStatusCode
                 ? await todayResponse.Content.ReadFromJsonAsync<List<BookingDto>>(JsonOptions) ?? new()
                 : new();
+            todayBookings = todayBookings.Where(b => b.Status != BookingStatus.Rejected).ToList();
 
             var upcomingResult = new PagedResultDto<BookingDto>(new List<BookingDto>(), upcomingPage, 10, 0);
             var upcomingResponse = await client.GetAsync(
@@ -98,6 +100,22 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 cancelledResult = await cancelledResponse.Content.ReadFromJsonAsync<PagedResultDto<BookingDto>>(JsonOptions) ?? cancelledResult;
             }
 
+            var pendingResult = new PagedResultDto<BookingDto>(new List<BookingDto>(), 1, 20, 0);
+            var pendingResponse = await client.GetAsync(
+                "api/bookings?status=Pending&sortAscending=true&page=1&pageSize=20");
+            if (pendingResponse.IsSuccessStatusCode)
+            {
+                pendingResult = await pendingResponse.Content.ReadFromJsonAsync<PagedResultDto<BookingDto>>(JsonOptions) ?? pendingResult;
+            }
+
+            var rejectedResult = new PagedResultDto<BookingDto>(new List<BookingDto>(), rejectedPage, 10, 0);
+            var rejectedResponse = await client.GetAsync(
+                $"api/bookings?status=Rejected&page={rejectedPage}&pageSize=10");
+            if (rejectedResponse.IsSuccessStatusCode)
+            {
+                rejectedResult = await rejectedResponse.Content.ReadFromJsonAsync<PagedResultDto<BookingDto>>(JsonOptions) ?? rejectedResult;
+            }
+
             ViewData["Status"] = status;
             ViewData["DateFrom"] = dateFrom;
             ViewData["DateTo"] = dateTo;
@@ -109,6 +127,8 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             ViewData["TodayBookings"] = todayBookings;
             ViewData["UpcomingBookings"] = upcomingResult;
             ViewData["CancelledBookings"] = cancelledResult;
+            ViewData["PendingBookings"] = pendingResult;
+            ViewData["RejectedBookings"] = rejectedResult;
 
             return View(result);
         }
@@ -286,6 +306,40 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        [HttpPost]
+        public async Task<IActionResult> Approve(long id)
+        {
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+            var response = await client.PostAsync($"api/bookings/{id}/approve", null);
+
+            if (!response.IsSuccessStatusCode)
+                TempData["Error"] = await TryReadErrorAsync(response) ?? "Sorğu təsdiqlənərkən xəta baş verdi.";
+            else
+                TempData["Success"] = "Sorğu təsdiqləndi.";
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Reject(long id, string? reason)
+        {
+            if (string.IsNullOrWhiteSpace(reason))
+            {
+                TempData["Error"] = "Rədd səbəbi tələb olunur.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+            var response = await client.PostAsJsonAsync($"api/bookings/{id}/reject", new { Reason = reason }, JsonOptions);
+
+            if (!response.IsSuccessStatusCode)
+                TempData["Error"] = await TryReadErrorAsync(response) ?? "Sorğu rədd edilərkən xəta baş verdi.";
+            else
+                TempData["Success"] = "Sorğu rədd edildi.";
+
+            return RedirectToAction(nameof(Index));
+        }
+
         [HttpGet]
         public async Task<IActionResult> Edit(long id)
         {
@@ -305,9 +359,9 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            if (booking.Status == BookingStatus.Cancelled)
+            if (booking.Status is BookingStatus.Cancelled or BookingStatus.Rejected)
             {
-                TempData["Error"] = "Ləğv edilmiş bron redaktə edilə bilməz.";
+                TempData["Error"] = "Ləğv edilmiş və ya rədd edilmiş bron redaktə edilə bilməz.";
                 return RedirectToAction(nameof(Index));
             }
 

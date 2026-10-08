@@ -51,7 +51,9 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             var stats = statsResponse.IsSuccessStatusCode
                 ? (await statsResponse.Content.ReadFromJsonAsync<DashboardSummaryDto>(JsonOptions))?.Summary
                 : null;
+            var pendingResponse = await client.GetAsync("api/bookings?status=Pending&pageSize=1");
 
+            ViewData["PendingCount"] = await ReadTotalCountAsync(pendingResponse);
             ViewData["RoomsCount"] = roomsCount;
             ViewData["FloorsCount"] = floorsCount;
             ViewData["EquipmentCount"] = equipmentCount;

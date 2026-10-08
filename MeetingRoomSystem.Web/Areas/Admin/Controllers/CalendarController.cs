@@ -77,7 +77,6 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                           $"&dateTo={Uri.EscapeDataString(end.ToString("o"))}" +
                           $"&sortAscending=true&page={page}&pageSize={ApiPageSize}";
                 if (roomId is > 0) url += $"&roomId={roomId}";
-                if (!includeCancelled) url += "&status=Confirmed";
 
                 var response = await client.GetAsync(url);
                 if (!response.IsSuccessStatusCode)
@@ -95,13 +94,17 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             if (typeRoomIds != null)
                 all = all.Where(b => typeRoomIds.Contains(b.RoomId)).ToList();
 
+            if (!includeCancelled)
+                all = all.Where(b => b.Status is BookingStatus.Confirmed or BookingStatus.Pending).ToList();
+
             var bakuNow = TimeZoneInfo.ConvertTimeFromUtc(
                 DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Asia/Baku"));
             
             var events = all.Select(b =>
             {
-                var cancelled = b.Status == BookingStatus.Cancelled;
-                var color = cancelled ? "#adb5bd" : ColorForRoom(b.RoomId);
+                var inactive = b.Status is BookingStatus.Cancelled or BookingStatus.Rejected;
+                var pending = b.Status == BookingStatus.Pending;
+                var color = inactive ? "#adb5bd" : pending ? "#ffc107" : ColorForRoom(b.RoomId);
 
                 return new
                 {
@@ -111,7 +114,10 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                     end = b.EndTime,
                     backgroundColor = color,
                     borderColor = color,
-                    classNames = cancelled ? new[] { "fc-event-cancelled" } : Array.Empty<string>(),
+                    classNames = inactive ? new[] { "fc-event-cancelled" }
+                                 : pending ? new[] { "fc-event-pending" }
+                                 : Array.Empty<string>(),
+                    textColor = pending ? "#212529" : "#ffffff",
                     extendedProps = new
                     {
                         roomName = b.RoomName,

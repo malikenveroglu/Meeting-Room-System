@@ -74,6 +74,7 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
                     operation.Parameters[0].Description = "true = yalnız gələcək bronlar, false = hamısı (default)";
                     operation.Parameters[1].Description = "Səhifə nömrəsi, 1-dən başlayır (default: 1)";
                     operation.Parameters[2].Description = "Bir səhifədə neçə bron göstərilsin (default: 10, maksimum: 100)";
+                    operation.Parameters[3].Description = "Statusa görə filtr: Confirmed (təsdiqlənib), Cancelled (ləğv edilib), Pending (gözləyir), Rejected (rədd edilib). Boş = hamısı";
                     return operation;
                 });
 
@@ -81,7 +82,7 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
                 .RequireAuthorization(p => p.RequireRole("Admin"))
                 .WithOpenApi(operation =>
                 {
-                    operation.Parameters[0].Description = "Statusa görə filtr: Confirmed və ya Cancelled (boş = hamısı)";
+                    operation.Parameters[0].Description = "Statusa görə filtr: Confirmed (təsdiqlənib), Cancelled (ləğv edilib), Pending (gözləyir), Rejected (rədd edilib). Boş = hamısı";
                     operation.Parameters[1].Description = "Aralığın başlanğıcı (Bakı yerli vaxtı, məs. 2026-09-01T00:00:00) — bundan sonra bitən bronlar";
                     operation.Parameters[2].Description = "Aralığın sonu (Bakı yerli vaxtı, məs. 2026-09-30T23:59:59) — bundan əvvəl başlayan bronlar";
                     operation.Parameters[3].Description = "Konkret otağın ID-si";
@@ -161,10 +162,10 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
 
         private static async Task<IResult> GetMyBookings(
             IMediator mediator, ClaimsPrincipal user,
-            bool upcomingOnly = false, int page = 1, int pageSize = 10)
+            bool upcomingOnly = false, int page = 1, int pageSize = 10, BookingStatus? status = null)
         {
             var currentUserId = user.FindFirstValue(ClaimTypes.NameIdentifier)!;
-            var result = await mediator.Send(new GetMyBookingsQuery(currentUserId, upcomingOnly, page, pageSize));
+            var result = await mediator.Send(new GetMyBookingsQuery(currentUserId, upcomingOnly, page, pageSize, status));
             return Results.Ok(result);
         }
 

@@ -43,6 +43,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetCustome
                 var confirmed = list.Where(b => b.Status == BookingStatus.Confirmed).ToList();
 
                 var cancelled = list.Count(b => b.Status == BookingStatus.Cancelled);
+                var rejected = list.Count(b => b.Status == BookingStatus.Rejected);
 
                 return new CustomerStatsItem(
                     id,
@@ -50,7 +51,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetCustome
                     confirmed.Count,
                     cancelled,
                     confirmed.Count(b => b.StartTime > nowBaku),
-                    confirmed.Sum(b => b.TotalPrice));
+                    confirmed.Sum(b => b.TotalPrice),
+                    rejected);
             }).ToList();
         }
     }

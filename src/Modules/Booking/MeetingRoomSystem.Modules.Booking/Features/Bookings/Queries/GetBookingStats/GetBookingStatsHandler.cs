@@ -94,11 +94,13 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
                     busiestFloor = new FloorStat(floorGroup.Key, floorGroup.Count());
             }
 
+            var rejectedCount = bookings.Count(b => b.Status == BookingStatus.Rejected);
+
             return new BookingStatsResponse(
                 totalBookings, confirmedCount, cancelledCount, cancellationRate,
                 todayCount, upcomingCount, totalParticipants,
                 totalRevenue, averageBookingPrice,
-                mostBookedRoom, busiestFloor, topOrganiser);
+                mostBookedRoom, busiestFloor, topOrganiser, rejectedCount);
         }
     }
 }
