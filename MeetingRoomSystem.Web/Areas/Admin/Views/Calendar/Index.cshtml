@@ -171,6 +171,7 @@
             const mEdit = document.getElementById('mEdit');
             const mCancel = document.getElementById('mCancel');
             let currentEventId = null;
+            let currentEventOngoing = false;
 
             function pad(n) { return String(n).padStart(2, '0'); }
 
@@ -270,6 +271,7 @@
                     const e = info.event;
                     const p = e.extendedProps;
                     currentEventId = e.id;
+                    currentEventOngoing = !!p.isOngoing;
 
                     document.getElementById('mTitle').textContent = p.bookingTitle;
                     document.getElementById('mRoom').textContent = p.roomName;
@@ -334,7 +336,10 @@
 
             mCancel.addEventListener('click', async function () {
                 if (!currentEventId) return;
-                if (!confirm('Bu bronu ləğv etmək istədiyinizə əminsiniz?')) return;
+                    const cancelMsg = currentEventOngoing
+                    ? 'Bu bron artıq başlayıb. Ləğv etsəniz, gəlirdən tam çıxarılacaq. Davam edək?'
+                    : 'Bu bronu ləğv etmək istədiyinizə əminsiniz?';
+                if (!confirm(cancelMsg)) return;
 
             mCancel.disabled = true;
                                try {
