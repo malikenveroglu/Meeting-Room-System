@@ -16,5 +16,6 @@
         public decimal TotalPrice { get; set; }
 
         public BookingStatus Status { get; set; } = BookingStatus.Confirmed;
+        public string? RejectionReason { get; set; }
     }
 }

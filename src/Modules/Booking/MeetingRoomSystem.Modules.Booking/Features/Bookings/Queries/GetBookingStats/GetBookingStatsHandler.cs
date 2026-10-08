@@ -46,10 +46,10 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
             var nowBaku = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, bakuZone);
             var todayBaku = nowBaku.Date;
             var tomorrowBaku = todayBaku.AddDays(1);
-            var totalBookings = bookings.Count;
+            var totalBookings = bookings.Count(b => b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.Cancelled);
             var confirmed = bookings.Where(b => b.Status == BookingStatus.Confirmed).ToList();
             var confirmedCount = confirmed.Count;
-            var cancelledCount = totalBookings - confirmedCount;
+            var cancelledCount = bookings.Count(b => b.Status == BookingStatus.Cancelled);
             var cancellationRate = totalBookings == 0 ? 0 : Math.Round(cancelledCount * 100.0 / totalBookings, 1);
             var todayCount = confirmed.Count(b => b.StartTime.Date == todayBaku);
             var upcomingCount = confirmed.Count(b => b.StartTime.Date >= tomorrowBaku);

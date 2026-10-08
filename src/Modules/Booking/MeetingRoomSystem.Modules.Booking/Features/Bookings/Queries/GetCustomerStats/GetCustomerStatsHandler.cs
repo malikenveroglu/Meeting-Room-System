@@ -42,11 +42,13 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetCustome
                 var list = lookup[id].ToList();
                 var confirmed = list.Where(b => b.Status == BookingStatus.Confirmed).ToList();
 
+                var cancelled = list.Count(b => b.Status == BookingStatus.Cancelled);
+
                 return new CustomerStatsItem(
                     id,
-                    list.Count,
+                    confirmed.Count + cancelled,
                     confirmed.Count,
-                    list.Count - confirmed.Count,
+                    cancelled,
                     confirmed.Count(b => b.StartTime > nowBaku),
                     confirmed.Sum(b => b.TotalPrice));
             }).ToList();

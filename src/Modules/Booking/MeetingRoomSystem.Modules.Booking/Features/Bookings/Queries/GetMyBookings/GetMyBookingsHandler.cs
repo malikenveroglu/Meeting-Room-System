@@ -41,7 +41,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetMyBooki
             var items = bookings.Select(b => new BookingResponse(
                 b.Id, b.RoomId, b.RoomName, b.OrganiserId, b.OrganiserName,
                 b.Title, b.StartTime, b.EndTime, b.Participants, b.Status,
-                b.Type, b.TotalPrice))
+                b.Type, b.TotalPrice, b.RejectionReason))
                 .ToList();
 
             return new PagedResult<BookingResponse>(items, page, pageSize, totalCount);

@@ -26,7 +26,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CancelUpc
 
             var bookings = await _context.Bookings
                 .Where(b => b.OrganiserId == request.OrganiserId
-                            && b.Status == BookingStatus.Confirmed
+                            && (b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.Pending)
                             && b.StartTime > nowBaku)
                 .ToListAsync(cancellationToken);
 
