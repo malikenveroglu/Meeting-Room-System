@@ -1,0 +1,104 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Admin.Bookings.BookingDetailsVM
+@using MeetingRoomSystem.Web.Models
+@using MeetingRoomSystem.Web.Utilities.Enums
+@{
+    var b = Model.Booking;
+    var duration = b.EndTime - b.StartTime;
+    var durationText = b.Type == BookingType.Hourly
+        ? $"{(int)duration.TotalHours} saat {duration.Minutes} dəq"
+        : $"{(int)duration.TotalDays} gün";
+
+    string? createdText = null;
+    if (b.CreatedAt.HasValue)
+    {
+        var utc = DateTime.SpecifyKind(b.CreatedAt.Value, DateTimeKind.Utc);
+        createdText = TimeZoneInfo.ConvertTimeFromUtc(utc, TimeZoneInfo.FindSystemTimeZoneById("Asia/Baku"))
+            .ToString("dd.MM.yyyy HH:mm");
+    }
+
+    string RoomTypeText(RoomType t) => t switch
+    {
+        RoomType.ConferenceHall => "Konfrans zalı",
+        RoomType.MeetingRoom => "Görüş otağı",
+        _ => "Ofis"
+    };
+}
+
+<div class="d-flex justify-content-between align-items-start mb-3">
+    <h5 class="mb-0">@b.Title</h5>
+    <span class="badge @b.Status.BadgeClass()">@b.Status.Label()</span>
+</div>
+
+@if (b.Status == BookingStatus.Rejected && !string.IsNullOrWhiteSpace(b.RejectionReason))
+{
+    <div class="alert alert-danger py-2">
+        <strong>Rədd səbəbi:</strong> @b.RejectionReason
+    </div>
+}
+
+<h6 class="text-muted text-uppercase small mt-3">Otaq</h6>
+<dl class="row mb-2">
+    <dt class="col-4">Ad</dt>
+    <dd class="col-8">@b.RoomName</dd>
+    @if (Model.Room != null)
+    {
+        <dt class="col-4">Tip</dt>
+        <dd class="col-8">@RoomTypeText(Model.Room.Type) · @Model.Room.Tier</dd>
+        <dt class="col-4">Mərtəbə</dt>
+        <dd class="col-8">@Model.Room.FloorName</dd>
+        <dt class="col-4">Tutum</dt>
+        <dd class="col-8">@Model.Room.Capacity nəfər</dd>
+    }
+</dl>
+
+<h6 class="text-muted text-uppercase small mt-3">Təşkilatçı</h6>
+<dl class="row mb-2">
+    <dt class="col-4">Ad</dt>
+    <dd class="col-8">
+        <a asp-area="Admin" asp-controller="Users" asp-action="Details" asp-route-id="@b.OrganiserId">@b.OrganiserName</a>
+    </dd>
+    @if (Model.Organiser != null)
+    {
+        <dt class="col-4">Email</dt>
+        <dd class="col-8">@Model.Organiser.Email</dd>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.Company))
+    {
+        <dt class="col-4">Şirkət</dt>
+        <dd class="col-8">@Model.Company</dd>
+    }
+</dl>
+
+<h6 class="text-muted text-uppercase small mt-3">Vaxt və qiymət</h6>
+<dl class="row mb-2">
+    <dt class="col-4">Başlanğıc</dt>
+    <dd class="col-8">@b.StartTime.ToString("dd.MM.yyyy HH:mm")</dd>
+    <dt class="col-4">Bitmə</dt>
+    <dd class="col-8">@b.EndTime.ToString("dd.MM.yyyy HH:mm")</dd>
+    <dt class="col-4">Müddət</dt>
+    <dd class="col-8">@durationText</dd>
+    <dt class="col-4">Bron tipi</dt>
+    <dd class="col-8">@(b.Type == BookingType.Hourly ? "Saatlıq" : "Aylıq")</dd>
+    <dt class="col-4">Məbləğ</dt>
+    <dd class="col-8">@b.TotalPrice.ToString("N2") ₼</dd>
+    @if (createdText != null)
+    {
+        <dt class="col-4">Yaradılıb</dt>
+        <dd class="col-8">@createdText</dd>
+    }
+</dl>
+
+<h6 class="text-muted text-uppercase small mt-3">İştirakçılar (@b.Participants.Count)</h6>
+@if (b.Participants.Count == 0)
+{
+    <p class="text-muted mb-0">İştirakçı qeyd edilməyib.</p>
+}
+else
+{
+    <div class="d-flex flex-wrap gap-1">
+        @foreach (var p in b.Participants)
+        {
+            <span class="badge text-bg-light border">@p</span>
+        }
+    </div>
+}

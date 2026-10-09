@@ -139,13 +139,14 @@
                     <th>Bitmə</th>
                     <th>Tip</th>
                     <th>Qiymət</th>
+                    <th></th>
                 </tr>
             </thead>
             <tbody>
                 @if (Model.Upcoming.Count == 0)
                 {
                     <tr>
-                        <td colspan="6" class="text-center text-muted py-4">Gələcək bron yoxdur.</td>
+                        <td colspan="7" class="text-center text-muted py-4">Gələcək bron yoxdur.</td>
                     </tr>
                 }
                 else
@@ -159,6 +160,7 @@
                             <td>@b.EndTime.ToString("dd.MM.yyyy HH:mm")</td>
                             <td>@(b.Type == BookingType.Hourly ? "Saatlıq" : "Aylıq")</td>
                             <td>@b.TotalPrice.ToString("N2") ₼</td>
+                            <td class="text-end">@await Html.PartialAsync("_DetailsButton", b.Id)</td>
                         </tr>
                     }
                 }
@@ -198,13 +200,14 @@
                     <th>Tip</th>
                     <th>Qiymət</th>
                     <th>Status</th>
+                    <th></th>
                 </tr>
             </thead>
             <tbody>
                 @if (history.Items.Count == 0)
                 {
                     <tr>
-                        <td colspan="7" class="text-center text-muted py-4">Bron tapılmadı.</td>
+                        <td colspan="8" class="text-center text-muted py-4">Bron tapılmadı.</td>
                     </tr>
                 }
                 else
@@ -232,6 +235,7 @@
                                     <span class="badge @b.Status.BadgeClass()" title="@b.RejectionReason">@b.Status.Label()</span>
                                 }
                             </td>
+                            <td class="text-end">@await Html.PartialAsync("_DetailsButton", b.Id)</td>
                         </tr>
                     }
                 }
