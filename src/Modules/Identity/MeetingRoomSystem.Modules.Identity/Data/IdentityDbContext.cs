@@ -15,7 +15,11 @@ namespace MeetingRoomSystem.Modules.Identity.Data
         {
             base.OnModelCreating(builder);
 
-            builder.Entity<AppUser>(b => b.ToTable("Users"));
+            builder.Entity<AppUser>(b =>
+            {
+                b.ToTable("Users");
+                b.Property(u => u.Company).HasMaxLength(100);
+            });
             builder.Entity<IdentityRole>(b => b.ToTable("Roles"));
             builder.HasDefaultSchema(DbSchemas.Identity);
         }

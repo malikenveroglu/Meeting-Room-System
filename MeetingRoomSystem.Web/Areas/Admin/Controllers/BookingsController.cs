@@ -349,7 +349,8 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             {
                 Booking = booking,
                 Room = room,
-                Organiser = organiser
+                Organiser = organiser,
+                Company = organiser?.Company
             });
         }
 

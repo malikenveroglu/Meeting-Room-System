@@ -1,3 +1,65 @@
 body { font-family: system-ui, sans-serif; margin: 0; padding: 0; }
 header nav { padding: 16px 24px; border-bottom: 1px solid #e1e3dc; }
 main { max-width: 960px; margin: 0 auto; padding: 40px 24px; }
+.form-card {
+    max-width: 480px;
+    margin: 0 auto;
+}
+
+.form-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 16px;
+}
+
+    .form-row label {
+        font-weight: 600;
+    }
+
+    .form-row input {
+        padding: 8px 10px;
+        border: 1px solid #c9ccc3;
+        border-radius: 6px;
+        font: inherit;
+    }
+
+        .form-row input[readonly] {
+            background: #f3f4f0;
+            color: #666;
+        }
+
+.field-error {
+    color: #b42318;
+    font-size: 0.9rem;
+}
+
+.field-hint {
+    color: #666;
+    font-size: 0.85rem;
+}
+
+.alert-success {
+    background: #e7f6ec;
+    border: 1px solid #b7e1c4;
+    color: #1e6b3a;
+    padding: 10px 12px;
+    border-radius: 6px;
+    margin-bottom: 16px;
+}
+
+.form-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+    .form-actions button {
+        padding: 8px 16px;
+        border: 0;
+        border-radius: 6px;
+        background: #1d4ed8;
+        color: #fff;
+        font: inherit;
+        cursor: pointer;
+    }

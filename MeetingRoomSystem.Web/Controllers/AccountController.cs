@@ -87,6 +87,7 @@ namespace MeetingRoomSystem.Web.Controllers
                     Surname = model.Surname,
                     Username = model.Username,
                     Email = model.Email,
+                    Company = model.Company,
                     Password = model.Password,
                     ConfirmPassword = model.ConfirmPassword
                 });

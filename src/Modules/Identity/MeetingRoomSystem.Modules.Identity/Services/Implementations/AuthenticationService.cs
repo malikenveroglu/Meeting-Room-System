@@ -38,6 +38,7 @@ namespace MeetingRoomSystem.Modules.Identity.Services.Implementations
                 Surname = request.Surname,
                 UserName = request.Username,
                 Email = request.Email,
+                Company = string.IsNullOrWhiteSpace(request.Company) ? null : request.Company.Trim(),
             };
 
             var result = await _userManager.CreateAsync(user, request.Password);
@@ -95,7 +96,7 @@ namespace MeetingRoomSystem.Modules.Identity.Services.Implementations
             var roles = await _userManager.GetRolesAsync(user);
             var role = roles.FirstOrDefault() ?? AppRoles.Employee;
 
-            return new UserDto(user.Id, user.Name, user.Surname, user.Email!, role, UserBlocking.IsBlocked(user));
+            return new UserDto(user.Id, user.Name, user.Surname, user.Email!, role, UserBlocking.IsBlocked(user), user.Company);
         }
 
         private async Task<AuthResponseDto> BuildAuthResponseAsync(AppUser user)

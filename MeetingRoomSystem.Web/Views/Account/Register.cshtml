@@ -53,6 +53,13 @@
                     </div>
                     <span asp-validation-for="Email" class="text-danger d-block mb-2"></span>
 
+                    <label class="visually-hidden" asp-for="Company"></label>
+                    <div class="input-group mb-1">
+                        <input asp-for="Company" class="form-control" placeholder="Şirkət (məcburi deyil)" autocomplete="organization" />
+                        <div class="input-group-text"><span class="bi bi-building"></span></div>
+                    </div>
+                    <span asp-validation-for="Company" class="text-danger d-block mb-2"></span>
+
                     <label class="visually-hidden" asp-for="Password"></label>
                     <div class="input-group mb-1">
                         <input asp-for="Password" class="form-control" placeholder="Parol" autocomplete="new-password" />

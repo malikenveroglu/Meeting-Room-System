@@ -6,6 +6,8 @@ namespace MeetingRoomSystem.Modules.Identity.Entities
     {
         public string Name { get; set; } = null!;
         public string Surname { get; set; } = null!;
+        public string? Company { get; set; }
         public bool IsDeleted { get; set; }
+
     }
 }

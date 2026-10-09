@@ -28,7 +28,8 @@ namespace MeetingRoomSystem.Modules.Identity.Features.Users.Queries.GetAllUsers
                     EF.Functions.Like(u.Name, $"%{search}%") ||
                     EF.Functions.Like(u.Surname, $"%{search}%") ||
                     EF.Functions.Like(u.UserName!, $"%{search}%") ||
-                    EF.Functions.Like(u.Email!, $"%{search}%"));
+                    EF.Functions.Like(u.Email!, $"%{search}%") ||
+                    EF.Functions.Like(u.Company!, $"%{search}%"));
             }
 
             if (request.Blocked.HasValue)
@@ -57,7 +58,8 @@ namespace MeetingRoomSystem.Modules.Identity.Features.Users.Queries.GetAllUsers
                 .Select(user => new UserDto(
                     user.Id, user.Name, user.Surname, user.Email!,
                     adminIds.Contains(user.Id) ? AppRoles.Admin : AppRoles.Employee,
-                    UserBlocking.IsBlocked(user)))
+                    UserBlocking.IsBlocked(user),
+                    user.Company))
                 .ToList();
 
             return new PagedResult<UserDto>(items, page, pageSize, totalCount);

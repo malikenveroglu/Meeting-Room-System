@@ -17,6 +17,9 @@ namespace MeetingRoomSystem.Web.ViewModels.Accounts
         [EmailAddress(ErrorMessage = "Email formatı düzgün deyil.")]
         public string Email { get; set; } = null!;
 
+        [MaxLength(100, ErrorMessage = "Şirkət adı 100 simvoldan uzun ola bilməz.")]
+        public string? Company { get; set; }
+
         [Required(ErrorMessage = "Parol tələb olunur.")]
         [MinLength(6, ErrorMessage = "Parol ən azı 6 simvoldan ibarət olmalıdır.")]
         [DataType(DataType.Password)]

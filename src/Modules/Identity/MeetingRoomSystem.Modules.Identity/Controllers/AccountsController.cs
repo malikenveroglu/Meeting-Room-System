@@ -9,6 +9,8 @@ using MeetingRoomSystem.Modules.Identity.Features.Users.Queries.GetAllUsers;
 using MeetingRoomSystem.Modules.Identity.Features.Users.Queries.GetUserById;
 using MeetingRoomSystem.Modules.Identity.Options;
 using MeetingRoomSystem.Modules.Identity.Services.Interfaces;
+using MeetingRoomSystem.Modules.Identity.Features.Users.Commands.ChangeMyPassword;
+using MeetingRoomSystem.Modules.Identity.Features.Users.Commands.UpdateMyProfile;
 
 namespace MeetingRoomSystem.Modules.Identity.Controllers
 {
@@ -61,6 +63,30 @@ namespace MeetingRoomSystem.Modules.Identity.Controllers
             if (userId == null) return Unauthorized();
             var user = await _authenticationService.GetUserByIdAsync(userId);
             return Ok(user);
+        }
+
+        [Authorize]
+        [HttpPut("me")]
+        public async Task<IActionResult> UpdateMyProfile([FromBody] UpdateProfileRequest request)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (userId == null) return Unauthorized();
+
+            var result = await _mediator.Send(
+                new UpdateMyProfileCommand(userId, request.Name, request.Surname, request.Company));
+            return Ok(result);
+        }
+
+        [Authorize]
+        [HttpPut("me/password")]
+        public async Task<IActionResult> ChangeMyPassword([FromBody] ChangePasswordRequest request)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (userId == null) return Unauthorized();
+
+            await _mediator.Send(
+                new ChangeMyPasswordCommand(userId, request.CurrentPassword, request.NewPassword, request.ConfirmNewPassword));
+            return NoContent();
         }
 
         [Authorize(Roles = AppRoles.Admin)]
