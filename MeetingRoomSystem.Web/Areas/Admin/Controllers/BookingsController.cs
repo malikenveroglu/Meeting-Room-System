@@ -43,13 +43,19 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
         {
             var client = _httpClientFactory.CreateClient("MeetingRoomApi");
 
-            var url = $"api/bookings?page={page}&pageSize={PageSize}";
+            var common = string.Empty;
+            if (roomId is > 0) common += $"&roomId={roomId}";
+            if (!string.IsNullOrWhiteSpace(organiserId)) common += $"&organiserId={Uri.EscapeDataString(organiserId)}";
+            if (!string.IsNullOrWhiteSpace(search)) common += $"&search={Uri.EscapeDataString(search)}";
+
+            var dateFromParam = dateFrom.HasValue
+                ? $"&dateFrom={Uri.EscapeDataString(dateFrom.Value.ToString("o"))}" : string.Empty;
+            var dateToParam = dateTo.HasValue
+                ? $"&dateTo={Uri.EscapeDataString(dateTo.Value.ToEndOfDayParam())}" : string.Empty;
+            var dates = dateFromParam + dateToParam;
+
+            var url = $"api/bookings?page={page}&pageSize={PageSize}{dates}{common}";
             if (status.HasValue) url += $"&status={status.Value}";
-            if (dateFrom.HasValue) url += $"&dateFrom={Uri.EscapeDataString(dateFrom.Value.ToString("o"))}";
-            if (dateTo.HasValue) url += $"&dateTo={Uri.EscapeDataString(dateTo.Value.ToEndOfDayParam())}";
-            if (roomId is > 0) url += $"&roomId={roomId}";
-            if (!string.IsNullOrWhiteSpace(organiserId)) url += $"&organiserId={Uri.EscapeDataString(organiserId)}";
-            if (!string.IsNullOrWhiteSpace(search)) url += $"&search={Uri.EscapeDataString(search)}";
 
             var result = new PagedResultDto<BookingDto>(new List<BookingDto>(), page, PageSize, 0);
 
@@ -83,10 +89,20 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 ? await todayResponse.Content.ReadFromJsonAsync<List<BookingDto>>(JsonOptions) ?? new()
                 : new();
             todayBookings = todayBookings.Where(b => b.Status != BookingStatus.Rejected).ToList();
+            if (roomId is > 0)
+                todayBookings = todayBookings.Where(b => b.RoomId == roomId).ToList();
+            if (!string.IsNullOrWhiteSpace(organiserId))
+                todayBookings = todayBookings.Where(b => b.OrganiserId == organiserId).ToList();
+            if (!string.IsNullOrWhiteSpace(search))
+                todayBookings = todayBookings
+                    .Where(b => b.Title.Contains(search, StringComparison.OrdinalIgnoreCase)).ToList();
 
+            var upcomingFrom = dateFrom.HasValue && dateFrom.Value.Date > tomorrowBaku
+                ? dateFrom.Value.Date : tomorrowBaku;
             var upcomingResult = new PagedResultDto<BookingDto>(new List<BookingDto>(), upcomingPage, 10, 0);
             var upcomingResponse = await client.GetAsync(
-                $"api/bookings?status=Confirmed&dateFrom={tomorrowBaku:yyyy-MM-dd}&sortAscending=true&page={upcomingPage}&pageSize=10");
+                $"api/bookings?status=Confirmed&dateFrom={upcomingFrom:yyyy-MM-dd}{dateToParam}{common}" +
+                $"&sortAscending=true&page={upcomingPage}&pageSize=10");
             if (upcomingResponse.IsSuccessStatusCode)
             {
                 upcomingResult = await upcomingResponse.Content.ReadFromJsonAsync<PagedResultDto<BookingDto>>(JsonOptions) ?? upcomingResult;
@@ -94,7 +110,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
 
             var cancelledResult = new PagedResultDto<BookingDto>(new List<BookingDto>(), cancelledPage, 10, 0);
             var cancelledResponse = await client.GetAsync(
-                $"api/bookings?status=Cancelled&page={cancelledPage}&pageSize=10");
+                $"api/bookings?status=Cancelled&page={cancelledPage}&pageSize=10{dates}{common}");
             if (cancelledResponse.IsSuccessStatusCode)
             {
                 cancelledResult = await cancelledResponse.Content.ReadFromJsonAsync<PagedResultDto<BookingDto>>(JsonOptions) ?? cancelledResult;
@@ -102,7 +118,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
 
             var pendingResult = new PagedResultDto<BookingDto>(new List<BookingDto>(), 1, 20, 0);
             var pendingResponse = await client.GetAsync(
-                "api/bookings?status=Pending&sortAscending=true&page=1&pageSize=20");
+                $"api/bookings?status=Pending&sortAscending=true&page=1&pageSize=20{dates}{common}");
             if (pendingResponse.IsSuccessStatusCode)
             {
                 pendingResult = await pendingResponse.Content.ReadFromJsonAsync<PagedResultDto<BookingDto>>(JsonOptions) ?? pendingResult;
@@ -110,7 +126,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
 
             var rejectedResult = new PagedResultDto<BookingDto>(new List<BookingDto>(), rejectedPage, 10, 0);
             var rejectedResponse = await client.GetAsync(
-                $"api/bookings?status=Rejected&page={rejectedPage}&pageSize=10");
+                $"api/bookings?status=Rejected&page={rejectedPage}&pageSize=10{dates}{common}");
             if (rejectedResponse.IsSuccessStatusCode)
             {
                 rejectedResult = await rejectedResponse.Content.ReadFromJsonAsync<PagedResultDto<BookingDto>>(JsonOptions) ?? rejectedResult;
