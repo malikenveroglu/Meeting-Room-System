@@ -121,7 +121,7 @@
                     <th>Tip</th>
                     <th>Qiymət</th>
                     <th>Status</th>
-                    <th class="text-end" style="width: 140px;">Əməliyyatlar</th>
+                    <th class="text-end" style="width: 170px;">Əməliyyatlar</th>
                 </tr>
             </thead>
             <tbody>
@@ -151,6 +151,7 @@
                                 }
                             </td>
                             <td class="text-end">
+                                @await Html.PartialAsync("_DetailsButton", b.Id)
                                 @if (b.Status == BookingStatus.Confirmed)
                                 {
                                     if (b.EndTime >= bakuNow)

@@ -83,13 +83,14 @@
                     <th>Təşkilatçı</th>
                     <th>Tarix</th>
                     <th>Vaxt</th>
+                    <th></th>
                 </tr>
             </thead>
             <tbody>
                 @if (Model.Items.Count == 0)
                 {
                     <tr>
-                        <td colspan="5" class="text-center text-muted py-3">Ləğv edilmiş bron yoxdur.</td>
+                        <td colspan="6" class="text-center text-muted py-3">Ləğv edilmiş bron yoxdur.</td>
                     </tr>
                 }
                 else
@@ -102,6 +103,7 @@
                             <td>@b.OrganiserName</td>
                             <td>@b.StartTime.ToString("dd.MM.yyyy")</td>
                             <td>@b.StartTime.ToString("HH:mm") – @b.EndTime.ToString("HH:mm")</td>
+                            <td class="text-end">@await Html.PartialAsync("_DetailsButton", b.Id)</td>
                         </tr>
                     }
                 }

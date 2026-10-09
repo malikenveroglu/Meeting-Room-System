@@ -27,7 +27,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
             return new BookingResponse(
                 booking.Id, booking.RoomId, booking.RoomName, booking.OrganiserId, booking.OrganiserName,
                 booking.Title, booking.StartTime, booking.EndTime, booking.Participants, booking.Status,
-                booking.Type, booking.TotalPrice, booking.RejectionReason);
+                booking.Type, booking.TotalPrice, booking.RejectionReason, booking.CreatedAt);
         }
     }
 }

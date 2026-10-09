@@ -322,6 +322,37 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        [HttpGet]
+        public async Task<IActionResult> Details(long id)
+        {
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+
+            var response = await client.GetAsync($"api/bookings/{id}");
+            if (!response.IsSuccessStatusCode)
+                return NotFound();
+
+            var booking = await response.Content.ReadFromJsonAsync<BookingDto>(JsonOptions);
+            if (booking is null)
+                return NotFound();
+
+            RoomDto? room = null;
+            var roomResponse = await client.GetAsync($"api/rooms/{booking.RoomId}");
+            if (roomResponse.IsSuccessStatusCode)
+                room = await roomResponse.Content.ReadFromJsonAsync<RoomDto>(JsonOptions);
+
+            UserDto? organiser = null;
+            var userResponse = await client.GetAsync($"api/accounts/{Uri.EscapeDataString(booking.OrganiserId)}");
+            if (userResponse.IsSuccessStatusCode)
+                organiser = await userResponse.Content.ReadFromJsonAsync<UserDto>(JsonOptions);
+
+            return PartialView("_BookingDetails", new BookingDetailsVM
+            {
+                Booking = booking,
+                Room = room,
+                Organiser = organiser
+            });
+        }
+
         [HttpPost]
         public async Task<IActionResult> Approve(long id)
         {

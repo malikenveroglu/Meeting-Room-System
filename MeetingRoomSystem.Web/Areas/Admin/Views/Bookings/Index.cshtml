@@ -48,7 +48,7 @@
                     <th>Bitmə</th>
                     <th>Tip</th>
                     <th>Qiymət</th>
-                    <th class="text-end" style="width: 140px;">Əməliyyatlar</th>
+                    <th class="text-end" style="width: 170px;">Əməliyyatlar</th>
                 </tr>
             </thead>
             <tbody>
@@ -71,6 +71,7 @@
                             <td>@(b.Type == BookingType.Hourly ? "Saatlıq" : "Aylıq")</td>
                             <td>@b.TotalPrice.ToString("N2") ₼</td>
                             <td class="text-end">
+                                @await Html.PartialAsync("_DetailsButton", b.Id)
                                 <form asp-area="Admin" asp-controller="Bookings" asp-action="Approve" asp-route-id="@b.Id"
                                       method="post" class="d-inline"
                                       data-confirm="«@b.Title» sorğusunu təsdiqləmək istədiyinizə əminsiniz?" onsubmit="return confirm(this.dataset.confirm);">
@@ -174,7 +175,7 @@
                     <th>Tip</th>
                     <th>Qiymət</th>
                     <th>Status</th>
-                    <th class="text-end" style="width: 140px;">Əməliyyatlar</th>
+                    <th class="text-end" style="width: 170px;">Əməliyyatlar</th>
                 </tr>
             </thead>
             <tbody>
@@ -200,6 +201,7 @@
                                 <span class="badge @b.Status.BadgeClass()">@b.Status.Label()</span>
                             </td>
                             <td class="text-end">
+                                @await Html.PartialAsync("_DetailsButton", b.Id)
                                 @if (b.Status == BookingStatus.Confirmed)
                                 {
                                     if (b.EndTime >= bakuNow)
@@ -227,7 +229,7 @@
                                     }
                                 }
 
-                                                                @if (b.Status == BookingStatus.Pending)
+                                @if (b.Status == BookingStatus.Pending)
                                 {
                                     <form asp-area="Admin" asp-controller="Bookings" asp-action="Approve" asp-route-id="@b.Id"
                                           method="post" class="d-inline"
@@ -291,13 +293,14 @@
                     <th>Təşkilatçı</th>
                     <th>Vaxt</th>
                     <th>Status</th>
+                    <th></th>
                 </tr>
             </thead>
             <tbody>
                 @if (todayBookings.Count == 0)
                 {
                     <tr>
-                        <td colspan="5" class="text-center text-muted py-3">Bu gün üçün bron yoxdur.</td>
+                        <td colspan="6" class="text-center text-muted py-3">Bu gün üçün bron yoxdur.</td>
                     </tr>
                 }
                 else
@@ -312,6 +315,7 @@
                             <td>
                                 <span class="badge @b.Status.BadgeClass()">@b.Status.Label()</span>
                             </td>
+                            <td class="text-end">@await Html.PartialAsync("_DetailsButton", b.Id)</td>
                         </tr>
                     }
                 }
@@ -337,13 +341,14 @@
                     <th>Tarix</th>
                     <th>Vaxt</th>
                     <th>Status</th>
+                    <th></th>
                 </tr>
             </thead>
             <tbody>
                 @if (upcomingResult.Items.Count == 0)
                 {
                     <tr>
-                        <td colspan="6" class="text-center text-muted py-3">Gələcək bron yoxdur.</td>
+                        <td colspan="7" class="text-center text-muted py-3">Gələcək bron yoxdur.</td>
                     </tr>
                 }
                 else
@@ -357,6 +362,7 @@
                             <td>@b.StartTime.ToString("dd.MM.yyyy")</td>
                             <td>@b.StartTime.ToString("HH:mm") – @b.EndTime.ToString("HH:mm")</td>
                             <td><span class="badge text-bg-success">Təsdiqlənib</span></td>
+                            <td class="text-end">@await Html.PartialAsync("_DetailsButton", b.Id)</td>
                         </tr>
                     }
                 }
@@ -405,13 +411,14 @@
                     <th>Təşkilatçı</th>
                     <th>Tarix</th>
                     <th>Vaxt</th>
+                    <th></th>
                 </tr>
             </thead>
             <tbody>
                 @if (cancelledResult.Items.Count == 0)
                 {
                     <tr>
-                        <td colspan="5" class="text-center text-muted py-3">Ləğv edilmiş bron yoxdur.</td>
+                        <td colspan="6" class="text-center text-muted py-3">Ləğv edilmiş bron yoxdur.</td>
                     </tr>
                 }
                 else
@@ -424,12 +431,13 @@
                             <td>@b.OrganiserName</td>
                             <td>@b.StartTime.ToString("dd.MM.yyyy")</td>
                             <td>@b.StartTime.ToString("HH:mm") – @b.EndTime.ToString("HH:mm")</td>
+                            <td class="text-end">@await Html.PartialAsync("_DetailsButton", b.Id)</td>
                         </tr>
                     }
                 }
             </tbody>
         </table>
-        </div>
+    </div>
     <div class="card-footer d-flex justify-content-between align-items-center">
         <small class="text-muted">Cəmi: @cancelledResult.TotalCount ləğv edilmiş bron</small>
         @if (cancelledResult.TotalPages > 1)
@@ -459,7 +467,7 @@
     </div>
 </div>
 
-                               <div class="card mt-4" id="rejected-bookings">
+<div class="card mt-4" id="rejected-bookings">
     <div class="card-header fw-semibold">
         <i class="bi bi-slash-circle me-1"></i>Rədd edilmiş bronlar
     </div>
@@ -473,13 +481,14 @@
                     <th>Tarix</th>
                     <th>Vaxt</th>
                     <th>Rədd səbəbi</th>
+                    <th></th>
                 </tr>
             </thead>
             <tbody>
                 @if (rejectedResult.Items.Count == 0)
                 {
                     <tr>
-                        <td colspan="6" class="text-center text-muted py-3">Rədd edilmiş bron yoxdur.</td>
+                        <td colspan="7" class="text-center text-muted py-3">Rədd edilmiş bron yoxdur.</td>
                     </tr>
                 }
                 else
@@ -493,6 +502,7 @@
                             <td>@b.StartTime.ToString("dd.MM.yyyy")</td>
                             <td>@b.StartTime.ToString("HH:mm") – @b.EndTime.ToString("HH:mm")</td>
                             <td>@b.RejectionReason</td>
+                            <td class="text-end">@await Html.PartialAsync("_DetailsButton", b.Id)</td>
                         </tr>
                     }
                 }

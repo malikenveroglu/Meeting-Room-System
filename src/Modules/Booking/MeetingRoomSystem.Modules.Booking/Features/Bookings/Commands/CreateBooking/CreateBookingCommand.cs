@@ -1,4 +1,4 @@
-﻿using MediatR;
+﻿    using MediatR;
 using MeetingRoomSystem.Modules.Booking.Entities;
 
 namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBooking
@@ -36,5 +36,6 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
         BookingStatus Status,
         BookingType Type,
         decimal TotalPrice,
-        string? RejectionReason = null);
+        string? RejectionReason = null,
+        DateTime? CreatedAt = null);
 }

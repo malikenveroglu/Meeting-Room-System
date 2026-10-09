@@ -1,0 +1,28 @@
+﻿<div class="modal fade" id="bookingDetailsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-info-circle me-1"></i>Bron detalları</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Bağla"></button>
+            </div>
+            <div class="modal-body" id="bookingDetailsBody"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Bağla</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('bookingDetailsModal').addEventListener('show.bs.modal', function (e) {
+        var body = document.getElementById('bookingDetailsBody');
+        body.innerHTML = '<div class="text-center text-muted py-4"><div class="spinner-border spinner-border-sm me-2"></div>Yüklənir...</div>';
+
+        fetch(e.relatedTarget.getAttribute('data-details-url'))
+            .then(function (r) { if (!r.ok) throw new Error(); return r.text(); })
+            .then(function (html) { body.innerHTML = html; })
+            .catch(function () {
+                body.innerHTML = '<div class="alert alert-danger mb-0">Detallar yüklənmədi.</div>';
+            });
+    });
+</script>
