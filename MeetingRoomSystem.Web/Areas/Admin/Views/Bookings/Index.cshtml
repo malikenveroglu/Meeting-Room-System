@@ -150,6 +150,9 @@
                 <a asp-area="Admin" asp-controller="Bookings" asp-action="Index" class="btn btn-outline-danger">
                     <i class="bi bi-x-lg me-1"></i>Təmizlə
                 </a>
+                <small class="text-muted ms-2">
+                    Status yalnız "Bütün bronlar" cədvəlinə, tarix isə "Bugünə olan bronlar"-dan başqa bütün cədvəllərə tətbiq olunur.
+                </small>
             </div>
         </form>
     </div>
@@ -265,7 +268,8 @@
                                asp-route-search="@search"
                                asp-route-page="@p"
                                asp-route-upcomingPage="@upcomingResult.Page"
-                               asp-route-cancelledPage="@cancelledResult.Page">@p</a>
+                               asp-route-cancelledPage="@cancelledResult.Page"
+                               asp-route-rejectedPage="@rejectedResult.Page">@p</a>
                         </li>
                     }
                 </ul>
@@ -378,7 +382,8 @@
                                asp-route-search="@search"
                                asp-route-page="@Model.Page"
                                asp-route-upcomingPage="@p"
-                               asp-route-cancelledPage="@cancelledResult.Page">@p</a>
+                               asp-route-cancelledPage="@cancelledResult.Page"
+                               asp-route-rejectedPage="@rejectedResult.Page">@p</a>
                         </li>
                     }
                 </ul>
@@ -444,7 +449,8 @@
                                asp-route-search="@search"
                                asp-route-page="@Model.Page"
                                asp-route-upcomingPage="@upcomingResult.Page"
-                               asp-route-cancelledPage="@p">@p</a>
+                               asp-route-cancelledPage="@p"
+                               asp-route-rejectedPage="@rejectedResult.Page">@p</a>
                         </li>
                     }
                 </ul>
@@ -502,7 +508,18 @@
                     @for (var p = 1; p <= rejectedResult.TotalPages; p++)
                     {
                         <li class="page-item @(p == rejectedResult.Page ? "active" : "")">
-                            <a class="page-link" asp-action="Index" asp-route-rejectedPage="@p">@p</a>
+                            <a class="page-link"
+                               asp-action="Index"
+                               asp-route-status="@status"
+                               asp-route-dateFrom="@dateFrom"
+                               asp-route-dateTo="@dateTo"
+                               asp-route-roomId="@roomId"
+                               asp-route-organiserId="@organiserId"
+                               asp-route-search="@search"
+                               asp-route-page="@Model.Page"
+                               asp-route-upcomingPage="@upcomingResult.Page"
+                               asp-route-cancelledPage="@cancelledResult.Page"
+                               asp-route-rejectedPage="@p">@p</a>
                         </li>
                     }
                 </ul>
