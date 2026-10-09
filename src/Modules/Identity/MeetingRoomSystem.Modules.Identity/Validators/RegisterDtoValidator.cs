@@ -17,6 +17,8 @@ namespace MeetingRoomSystem.Modules.Identity.Validators
                 .NotEmpty().WithMessage("İstifadəçi adı tələb olunur.")
                 .MaximumLength(50).WithMessage("İstifadəçi adı 50 simvoldan uzun ola bilməz.");
             RuleFor(x => x.Email).NotEmpty().EmailAddress().WithMessage("Düzgün email daxil edin.");
+            RuleFor(x => x.Company)
+                .MaximumLength(100).WithMessage("Şirkət adı 100 simvoldan uzun ola bilməz.");
             RuleFor(x => x.Password)
                 .MinimumLength(6).WithMessage("Parol ən azı 6 simvoldan ibarət olmalıdır.")
                 .Matches("[0-9]").WithMessage("Parolda ən azı bir rəqəm istifadə olunmalıdır.")

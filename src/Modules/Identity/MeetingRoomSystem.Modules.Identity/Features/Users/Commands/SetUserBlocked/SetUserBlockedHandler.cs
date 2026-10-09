@@ -43,7 +43,7 @@ namespace MeetingRoomSystem.Modules.Identity.Features.Users.Commands.SetUserBloc
             var roles = await _userManager.GetRolesAsync(user);
             var role = roles.FirstOrDefault() ?? AppRoles.Employee;
 
-            return new UserDto(user.Id, user.Name, user.Surname, user.Email!, role, UserBlocking.IsBlocked(user));
+            return new UserDto(user.Id, user.Name, user.Surname, user.Email!, role, UserBlocking.IsBlocked(user), user.Company);
         }
     }
 }
