@@ -1,0 +1,176 @@
+﻿using System.Net;
+
+namespace MeetingRoomSystem.Shared.Email
+{   public record BookingEmailInfo(
+        string RoomName,
+        string DateText,
+        string TimeText,
+        string? Title = null,
+        IReadOnlyList<string>? Participants = null);
+
+    public static class EmailTemplates
+    {
+        private const string Brand = "Ark Business Center";
+        private const int MaxParticipantsShown = 10;
+
+        // Rənglər
+        private const string Parchment = "#F1E6CF";
+        private const string InkBrown = "#2B1A0E";
+        private const string Wood = "#4A2F1B";
+        private const string WoodLight = "#8A5A32";
+        private const string Lantern = "#F2C14E";
+
+        // Gəmi işarəsi şəkil deyil, HTML/CSS ilə çəkilir: Gmail kimi klientlərdə şəkil bloklanmasından təsirlənmir
+        private static readonly string ArkMark = $@"<div style=""width:120px;margin:0 auto;text-align:center;line-height:0;font-size:0;"">
+<div style=""width:0;height:0;border-left:32px solid transparent;border-right:32px solid transparent;border-bottom:16px solid {Wood};margin:0 auto;""></div>
+<div style=""width:52px;height:18px;background:{Wood};margin:0 auto;text-align:center;""><div style=""padding-top:7px;font-size:0;line-height:0;"">
+<span style=""display:inline-block;width:5px;height:5px;border-radius:50%;background:{Parchment};margin:0 2px 0 0;""></span><span style=""display:inline-block;width:5px;height:5px;border-radius:50%;background:{Parchment};margin:0 7px 0 2px;""></span><span style=""display:inline-block;width:5px;height:5px;border-radius:50%;background:{Parchment};margin:0 2px 0 7px;""></span><span style=""display:inline-block;width:5px;height:5px;border-radius:50%;background:{Parchment};margin:0 0 0 2px;""></span>
+</div></div>
+<div style=""width:84px;height:0;border-top:16px solid {Wood};border-left:12px solid transparent;border-right:12px solid transparent;margin:0 auto;""></div>
+<div style=""font-family:Georgia,serif;font-size:14px;line-height:12px;color:{WoodLight};letter-spacing:3px;padding-top:2px;"">~ ~ ~ ~ ~ ~ ~</div>
+</div>";
+
+        private static string E(string? value) => WebUtility.HtmlEncode(value ?? string.Empty);
+
+        private static string Layout(string heading, string introHtml, string bodyHtml = "", string? buttonText = null, string? buttonUrl = null)
+        {
+            var button = buttonUrl is null ? "" :
+                $@"<p style=""text-align:center;margin:24px 0 8px;""><a href=""{E(buttonUrl)}"" style=""display:inline-block;background:{Wood};color:{Parchment};text-decoration:none;font-weight:bold;padding:12px 26px;border-radius:6px;"">{E(buttonText)}</a></p>
+<p style=""text-align:center;font-size:12px;color:#5B3A22;margin:8px 0 0;"">Düymə işləmirsə, bu ünvanı brauzerinizə köçürün:<br><span style=""word-break:break-all;"">{E(buttonUrl)}</span></p>";
+
+            return $@"<!DOCTYPE html>
+<html lang=""az"">
+<body style=""margin:0;padding:0;background:#E6DFCD;font-family:Georgia,'Times New Roman',serif;color:{InkBrown};"">
+  <table role=""presentation"" width=""100%"" cellpadding=""0"" cellspacing=""0"" style=""background:#E6DFCD;padding:24px 0;"">
+    <tr><td align=""center"">
+      <table role=""presentation"" width=""560"" cellpadding=""0"" cellspacing=""0"" style=""background:{Parchment};border-radius:10px;overflow:hidden;max-width:560px;width:100%;"">
+        <tr><td align=""center"" style=""padding:22px 28px 12px;border-bottom:3px double {WoodLight};"">
+          {ArkMark}
+          <div style=""font-family:Georgia,serif;font-size:20px;font-weight:bold;letter-spacing:2px;color:{Wood};margin-top:4px;"">{Brand}</div>
+        </td></tr>
+        <tr><td style=""padding:28px;line-height:1.6;font-size:15px;"">
+          <h2 style=""margin:0 0 12px 0;font-size:24px;text-align:center;font-family:Georgia,serif;"">{E(heading)}</h2>
+          <p style=""margin:0 0 10px 0;text-align:center;"">{introHtml}</p>
+          {bodyHtml}
+          {button}
+        </td></tr>
+        <tr><td align=""center"" style=""padding:12px 28px 18px;border-top:1px dashed {WoodLight};font-size:12px;color:#5B3A22;"">Bu məktub {Brand} sistemi tərəfindən avtomatik göndərilib. Cavab yazmağa ehtiyac yoxdur.</td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>";
+        }
+
+        private static string ParticipantsText(IReadOnlyList<string> participants)
+        {
+            var shown = participants.Take(MaxParticipantsShown).Select(E);
+            var text = $"{participants.Count} nəfər: {string.Join(", ", shown)}";
+            if (participants.Count > MaxParticipantsShown)
+                text += $" və daha {participants.Count - MaxParticipantsShown} nəfər";
+            return text;
+        }
+
+        private static string BookingTicket(BookingEmailInfo b, string label = "BRON BİLETİ")
+        {
+            string Row(string name, string valueHtml) =>
+                $@"<tr><td style=""color:#D9C7A3;width:95px;vertical-align:top;"">{name}</td><td style=""color:{Parchment};"">{valueHtml}</td></tr>";
+
+            var rows = Row("Otaq", $"<b>{E(b.RoomName)}</b>")
+                     + Row("Tarix", E(b.DateText))
+                     + Row("Saat", E(b.TimeText));
+
+            if (!string.IsNullOrWhiteSpace(b.Title))
+                rows += Row("Mövzu", E(b.Title));
+
+            if (b.Participants is { Count: > 0 })
+                rows += Row("İştirakçılar", ParticipantsText(b.Participants));
+
+            return $@"<div style=""background:{Wood};border-radius:6px;border-left:6px solid {Lantern};padding:16px 20px;margin:16px 0;"">
+  <div style=""font-family:Georgia,serif;font-size:11px;font-weight:bold;letter-spacing:2px;color:{Lantern};margin-bottom:6px;"">{label}</div>
+  <table role=""presentation"" width=""100%"" cellpadding=""4"" cellspacing=""0"" style=""font-size:14px;border-collapse:collapse;"">{rows}</table>
+</div>";
+        }
+
+        // 1. Qeydiyyat təsdiqi
+        public static EmailMessage RegistrationConfirmation(string to, string name, string confirmUrl) =>
+            new(to, $"{Brand} — qeydiyyatı təsdiqləyin",
+                Layout("Qeydiyyatı təsdiqləyin",
+                    $"Salam, {E(name)}! Gəmiyə qalxmağınıza bir addım qalıb.",
+                    @"<p style=""text-align:center;margin:0;"">Hesabınız yalnız aşağıdakı düyməyə kliklədikdən sonra yaradılacaq. Link <b>24 saat</b> ərzində etibarlıdır. Əgər qeydiyyatdan keçməmisinizsə, bu məktubu nəzərə almayın.</p>",
+                    "Qeydiyyatı təsdiqlə", confirmUrl));
+
+        // 2. Bron sorğusu qəbul edildi
+        public static EmailMessage BookingRequestReceived(string to, string name, BookingEmailInfo b) =>
+            new(to, $"{Brand} — bron sorğunuz qəbul edildi",
+                Layout("Bron sorğunuz qəbul edildi",
+                    $"Salam, {E(name)}! Sorğunuz kapitana (adminə) çatdı, qərar gözlənilir. Qərar verildikdə sizə email göndəriləcək.",
+                    BookingTicket(b)));
+
+        // 3. Bron təsdiqləndi
+        public static EmailMessage BookingApproved(string to, string name, BookingEmailInfo b) =>
+            new(to, $"{Brand} — bronunuz təsdiqləndi",
+                Layout("Bronunuz təsdiqləndi",
+                    $"Salam, {E(name)}! Tufan başladı, gəmidə yeriniz hazırdır.",
+                    BookingTicket(b)));
+
+        // 4. Bron rədd edildi
+        public static EmailMessage BookingRejected(string to, string name, BookingEmailInfo b, string reason) =>
+            new(to, $"{Brand} — bron sorğunuz rədd edildi",
+                Layout("Bron sorğunuz rədd edildi",
+                    $"Salam, {E(name)}! Təəssüf ki, bu sorğunuz təsdiqlənmədi.",
+                    BookingTicket(b, "BRON MƏLUMATI") +
+                    $@"<p style=""margin:0;text-align:center;""><b>Səbəb:</b> {E(reason)}</p>"));
+
+        // 5. Bron ləğv edildi
+        public static EmailMessage BookingCancelled(string to, string name, BookingEmailInfo b) =>
+            new(to, $"{Brand} — bron ləğv edildi",
+                Layout("Bron ləğv edildi",
+                    $"Salam, {E(name)}! Aşağıdakı bron ləğv edildi.",
+                    BookingTicket(b, "BRON MƏLUMATI")));
+
+        // 6. Admin istifadəçi üçün bron yaratdı
+        public static EmailMessage BookingCreatedByAdmin(string to, string name, BookingEmailInfo b) =>
+            new(to, $"{Brand} — sizin üçün bron yaradıldı",
+                Layout("Sizin üçün bron yaradıldı",
+                    $"Salam, {E(name)}! Gəmidə sizin üçün yer ayrıldı. Administrator bronu yaratdı və o təsdiqlənmiş statusdadır.",
+                    BookingTicket(b)));
+
+        // 6a. Bron dəyişdirildi (istifadəçiyə): istifadəçi özü və ya admin dəyişəndə
+        public static EmailMessage BookingUpdated(string to, string name, BookingEmailInfo b, bool editedByAdmin, bool awaitingApproval)
+        {
+            var intro = editedByAdmin
+                ? $"Salam, {E(name)}! Administrator bronunuzda dəyişiklik etdi."
+                : $"Salam, {E(name)}! Bron sorğunuzdakı dəyişikliklər qəbul edildi.";
+
+            var note = awaitingApproval
+                ? "Sorğunuz hələ admin təsdiqini gözləyir. Qərar verildikdə sizə email göndəriləcək."
+                : "Bronunuz təsdiqlənmiş statusda qalır.";
+
+            return new(to, $"{Brand} — bronunuz dəyişdirildi",
+                Layout("Bronunuz dəyişdirildi", intro,
+                    BookingTicket(b, "YENİLƏNMİŞ BRON") +
+                    $@"<p style=""margin:0;text-align:center;"">{note}</p>"));
+        }
+
+        // 7. Adminə: yeni bron sorğusu
+        public static EmailMessage NewBookingRequestForAdmin(string to, string organiserName, BookingEmailInfo b, string? adminUrl = null) =>
+            new(to, $"{Brand} — yeni bron sorğusu",
+                Layout("Yeni bron sorğusu",
+                    $"Göyərtəyə yeni sorğu gəlib: <b>{E(organiserName)}</b> təsdiqinizi gözləyir.",
+                    BookingTicket(b, "SORĞU MƏLUMATI"),
+                    adminUrl is null ? null : "Sorğulara bax", adminUrl));
+
+        // 8. Parol dəyişdirildi
+        public static EmailMessage PasswordChanged(string to, string name) =>
+            new(to, $"{Brand} — parolunuz dəyişdirildi",
+                Layout("Parolunuz dəyişdirildi",
+                    $"Salam, {E(name)}! Hesabınızın parolu dəyişdirildi.",
+                    @"<p style=""text-align:center;margin:0;"">Bunu siz etməmisinizsə, dərhal administrasiya ilə əlaqə saxlayın.</p>"));
+
+        // 9. Test
+        public static EmailMessage Test(string to) =>
+            new(to, $"{Brand} — test məktubu",
+                Layout("Test məktubu", "Email göndərmə sistemi düzgün işləyir."));
+    }
+}

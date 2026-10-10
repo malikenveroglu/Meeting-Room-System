@@ -6,6 +6,7 @@ using MeetingRoomSystem.Modules.Analytics;
 using MediatR;
 using MeetingRoomSystem.Shared.Behaviors;
 using Microsoft.AspNetCore.Authorization;
+using MeetingRoomSystem.Api.Email;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -62,6 +63,7 @@ builder.Services.AddIdentityModule(builder.Configuration);
 builder.Services.AddRoomsModule(builder.Configuration.GetConnectionString("DefaultConnection")!);
 builder.Services.AddBookingModule(builder.Configuration.GetConnectionString("DefaultConnection")!);
 builder.Services.AddAnalyticsModule();
+builder.Services.AddEmailInfrastructure(builder.Configuration);
 
 // Bütün modulların MediatR sorğuları üçün validasiya bir dəfə burada qoşulur
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
