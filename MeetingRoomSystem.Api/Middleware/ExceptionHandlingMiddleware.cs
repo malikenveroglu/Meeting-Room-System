@@ -38,6 +38,8 @@ namespace MeetingRoomSystem.Api.Middleware
                 UnauthorizedAccessException => (HttpStatusCode.Unauthorized, exception.Message),
                 FluentValidation.ValidationException validationEx =>
                     (HttpStatusCode.BadRequest, string.Join(" ", validationEx.Errors.Select(e => e.ErrorMessage))),
+                Microsoft.AspNetCore.Http.BadHttpRequestException =>
+                    (HttpStatusCode.BadRequest, "Sorğunun formatı düzgün deyil."),
                 ArgumentException => (HttpStatusCode.BadRequest, exception.Message),
                 _ => (HttpStatusCode.InternalServerError, "Daxili server xətası baş verdi."),
             };
