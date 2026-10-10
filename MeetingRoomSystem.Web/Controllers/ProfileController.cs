@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MeetingRoomSystem.Web.Models;
 using MeetingRoomSystem.Web.ViewModels.Profiles;
+using MeetingRoomSystem.Web.Utilities.RateLimiting;
 
 namespace MeetingRoomSystem.Web.Controllers
 {
@@ -103,6 +104,7 @@ namespace MeetingRoomSystem.Web.Controllers
         }
 
         [HttpPost]
+        [RateLimit("ChangePassword")]
         public async Task<IActionResult> ChangePassword(ChangePasswordVM model)
         {
             if (!ModelState.IsValid) return View(model);

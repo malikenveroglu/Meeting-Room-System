@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using MeetingRoomSystem.Web.Models;
 using MeetingRoomSystem.Web.ViewModels.Accounts;
 using System.Text.Json;
+using MeetingRoomSystem.Web.Utilities.RateLimiting;
 
 namespace MeetingRoomSystem.Web.Controllers
 {
@@ -25,6 +26,7 @@ namespace MeetingRoomSystem.Web.Controllers
         }
 
         [HttpPost]
+        [RateLimit("Login")]
         public async Task<IActionResult> Login(LoginVM model)
         {
             if (!ModelState.IsValid) return View(model);
@@ -72,6 +74,7 @@ namespace MeetingRoomSystem.Web.Controllers
         }
 
         [HttpPost]
+        [RateLimit("Register")]
         public async Task<IActionResult> Register(RegisterVM model)
         {
             if (!ModelState.IsValid) return View(model);
