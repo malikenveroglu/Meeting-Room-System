@@ -213,13 +213,11 @@
                                            class="btn btn-sm btn-outline-primary me-1" title="Redaktə et">
                                             <i class="bi bi-pencil"></i>
                                         </a>
-                                        <form asp-area="Admin" asp-controller="Bookings" asp-action="Cancel" asp-route-id="@b.Id"
-                                              method="post" class="d-inline"
-                                              data-confirm="@cancelConfirm" onsubmit="return confirm(this.dataset.confirm);">
-                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Ləğv et">
-                                                <i class="bi bi-x-lg"></i>
-                                            </button>
-                                        </form>
+                                        <button type="button" class="btn btn-sm btn-outline-danger" title="Ləğv et"
+                                                data-bs-toggle="modal" data-bs-target="#cancelModal"
+                                                data-booking-id="@b.Id" data-booking-warning="@cancelConfirm">
+                                            <i class="bi bi-x-lg"></i>
+                                        </button>
                                     }
                                     else
                                     {
@@ -539,3 +537,4 @@
 </div>
 
 @await Html.PartialAsync("_RejectModal")
+@await Html.PartialAsync("_CancelModal")

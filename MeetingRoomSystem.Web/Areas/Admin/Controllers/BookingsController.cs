@@ -309,10 +309,16 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Cancel(long id)
+        public async Task<IActionResult> Cancel(long id, string? reason)
         {
+            if (string.IsNullOrWhiteSpace(reason))
+            {
+                TempData["Error"] = "Ləğv səbəbi tələb olunur.";
+                return RedirectToAction(nameof(Index));
+            }
+
             var client = _httpClientFactory.CreateClient("MeetingRoomApi");
-            var response = await client.DeleteAsync($"api/bookings/{id}");
+            var response = await client.DeleteAsync($"api/bookings/{id}?reason={Uri.EscapeDataString(reason.Trim())}");
 
             if (!response.IsSuccessStatusCode)
                 TempData["Error"] = await TryReadErrorAsync(response) ?? "Bron ləğv edilərkən xəta baş verdi.";

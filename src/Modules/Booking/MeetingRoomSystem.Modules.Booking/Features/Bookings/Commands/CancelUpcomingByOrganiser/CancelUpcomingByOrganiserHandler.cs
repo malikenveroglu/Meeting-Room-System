@@ -24,6 +24,13 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CancelUpc
             if (string.IsNullOrWhiteSpace(request.OrganiserId))
                 throw new ArgumentException("İstifadəçi ID-si boş ola bilməz.");
 
+            if (string.IsNullOrWhiteSpace(request.Reason))
+                throw new ArgumentException("Ləğv səbəbi tələb olunur.");
+
+            var reason = request.Reason.Trim();
+            if (reason.Length > 500)
+                throw new ArgumentException("Ləğv səbəbi 500 simvoldan uzun ola bilməz.");
+
             var bakuZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Baku");
             var nowBaku = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, bakuZone);
 
@@ -36,13 +43,14 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CancelUpc
             foreach (var booking in bookings)
             {
                 booking.Status = BookingStatus.Cancelled;
+                booking.RejectionReason = reason;
                 booking.UpdatedAt = DateTime.UtcNow;
             }
 
             if (bookings.Count > 0)
             {
                 await _context.SaveChangesAsync(cancellationToken);
-                await _notifier.BulkCancelledAsync(request.OrganiserId, bookings);
+                await _notifier.BulkCancelledAsync(request.OrganiserId, bookings, reason);
             }
 
             return new CancelUpcomingByOrganiserResponse(bookings.Count);

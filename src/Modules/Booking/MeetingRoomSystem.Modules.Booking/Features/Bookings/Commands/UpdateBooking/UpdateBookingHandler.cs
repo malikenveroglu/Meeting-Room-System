@@ -96,6 +96,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
             if (hasOverlap)
                 throw new ConflictException("Bu otaq seçilmiş vaxt aralığında artıq bron edilib.");
 
+            var previous = BookingSnapshot.From(booking);
             var titleChanged = booking.Title != request.Title;
             var participantsChanged = request.Participants != null
                 && !request.Participants.SequenceEqual(booking.Participants);
@@ -122,7 +123,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
             {
                 var awaitingApproval = booking.Status == BookingStatus.Pending;
                 var notifyAdmin = !request.IsAdmin && materialChange && awaitingApproval;
-                await _notifier.UpdatedAsync(booking, request.IsAdmin, awaitingApproval, notifyAdmin);
+                await _notifier.UpdatedAsync(booking, previous, request.IsAdmin, awaitingApproval, notifyAdmin);
             }
 
             return new BookingResponse(

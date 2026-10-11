@@ -68,35 +68,37 @@ namespace MeetingRoomSystem.Modules.Booking.Services
 
             var user = await FindUserAsync(booking.OrganiserId);
             if (user != null)
-                await _emailSender.EnqueueAsync(EmailTemplates.BookingCancelled(user.Email, user.Name, info));
+                await _emailSender.EnqueueAsync(EmailTemplates.BookingCancelled(
+                    user.Email, user.Name, info, cancelledByAdmin ? booking.RejectionReason : null));
 
             if (!cancelledByAdmin)
                 await SendToAdminAsync(to => EmailTemplates.BookingCancelledForAdmin(to, booking.OrganiserName, info));
         });
 
-        public Task UpdatedAsync(BookingEntity booking, bool editedByAdmin, bool awaitingApproval, bool notifyAdmin) => RunAsync(async () =>
+        public Task UpdatedAsync(BookingEntity booking, BookingSnapshot previous, bool editedByAdmin, bool awaitingApproval, bool notifyAdmin) => RunAsync(async () =>
         {
-            var info = ToInfo(booking);
+            var info = ToInfo(booking, withPrice: true);
+            var previousInfo = ToInfo(previous);
 
             var user = await FindUserAsync(booking.OrganiserId);
             if (user != null)
                 await _emailSender.EnqueueAsync(
-                    EmailTemplates.BookingUpdated(user.Email, user.Name, info, editedByAdmin, awaitingApproval));
+                    EmailTemplates.BookingUpdated(user.Email, user.Name, info, editedByAdmin, awaitingApproval, previousInfo));
 
             if (notifyAdmin)
                 await SendToAdminAsync(to =>
-                    EmailTemplates.BookingChangeRequestForAdmin(to, booking.OrganiserName, info, AdminUrl));
+                    EmailTemplates.BookingChangeRequestForAdmin(to, booking.OrganiserName, info, previousInfo, AdminUrl));
         });
 
-        public Task BulkCancelledAsync(string organiserId, IReadOnlyList<BookingEntity> bookings) => RunAsync(async () =>
+        public Task BulkCancelledAsync(string organiserId, IReadOnlyList<BookingEntity> bookings, string reason) => RunAsync(async () =>
         {
             if (bookings.Count == 0) return;
 
             var user = await FindUserAsync(organiserId);
             if (user == null) return;
 
-            var infos = bookings.OrderBy(b => b.StartTime).Select(ToInfo).ToList();
-            await _emailSender.EnqueueAsync(EmailTemplates.BookingsCancelledSummary(user.Email, user.Name, infos));
+            var infos = bookings.OrderBy(b => b.StartTime).Select(x => ToInfo(x)).ToList();
+            await _emailSender.EnqueueAsync(EmailTemplates.BookingsCancelledSummary(user.Email, user.Name, infos, reason));
         });
 
         private string AdminUrl =>
@@ -140,15 +142,23 @@ namespace MeetingRoomSystem.Modules.Booking.Services
             }
         }
 
-        private static BookingEmailInfo ToInfo(BookingEntity b)
+        private static BookingEmailInfo ToInfo(BookingEntity b, bool withPrice = false) =>
+            BuildInfo(b.RoomName, b.StartTime, b.EndTime, b.Title, b.Participants, b.TotalPrice, withPrice);
+
+        private static BookingEmailInfo ToInfo(BookingSnapshot s) =>
+            BuildInfo(s.RoomName, s.StartTime, s.EndTime, s.Title, s.Participants, s.TotalPrice, withPrice: true);
+
+        private static BookingEmailInfo BuildInfo(
+            string roomName, DateTime start, DateTime end, string title,
+            IReadOnlyList<string> participants, decimal price, bool withPrice)
         {
             var inv = CultureInfo.InvariantCulture;
-            var dateText = b.StartTime.Date == b.EndTime.Date
-                ? b.StartTime.ToString("dd.MM.yyyy", inv)
-                : $"{b.StartTime.ToString("dd.MM.yyyy", inv)} – {b.EndTime.ToString("dd.MM.yyyy", inv)}";
-            var timeText = $"{b.StartTime.ToString("HH:mm", inv)} – {b.EndTime.ToString("HH:mm", inv)}";
+            var dateText = start.Date == end.Date
+                ? start.ToString("dd.MM.yyyy", inv)
+                : $"{start.ToString("dd.MM.yyyy", inv)} – {end.ToString("dd.MM.yyyy", inv)}";
+            var timeText = $"{start.ToString("HH:mm", inv)} – {end.ToString("HH:mm", inv)}";
 
-            return new BookingEmailInfo(b.RoomName, dateText, timeText, b.Title, b.Participants);
+            return new BookingEmailInfo(roomName, dateText, timeText, title, participants, withPrice ? price : null);
         }
     }
 }

@@ -201,9 +201,10 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
             return Results.Ok(result);
         }
 
-        private static async Task<IResult> CancelUpcomingByOrganiser(string organiserId, IMediator mediator)
+        private static async Task<IResult> CancelUpcomingByOrganiser(
+            string organiserId, CancelUpcomingRequest request, IMediator mediator)
         {
-            var result = await mediator.Send(new CancelUpcomingByOrganiserCommand(organiserId));
+            var result = await mediator.Send(new CancelUpcomingByOrganiserCommand(organiserId, request.Reason));
             return Results.Ok(result);
         }
 
@@ -219,12 +220,12 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
             return Results.Ok(result);
         }
 
-        private static async Task<IResult> CancelBooking(long id, ClaimsPrincipal user, IMediator mediator)
+        private static async Task<IResult> CancelBooking(long id, string? reason, ClaimsPrincipal user, IMediator mediator)
         {
             var currentUserId = user.FindFirstValue(ClaimTypes.NameIdentifier)!;
             var isAdmin = user.IsInRole("Admin");
 
-            var result = await mediator.Send(new CancelBookingCommand(id, currentUserId, isAdmin));
+            var result = await mediator.Send(new CancelBookingCommand(id, currentUserId, isAdmin, reason));
             return Results.Ok(result);
         }
 

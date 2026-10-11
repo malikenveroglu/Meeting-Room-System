@@ -42,12 +42,17 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CancelBoo
             if (!request.IsAdmin && booking.Status == BookingStatus.Confirmed && booking.StartTime <= bakuNow)
                 throw new ForbiddenException("Başlamış bronu yalnız admin ləğv edə bilər.");
 
+            var cancelledByAdmin = request.IsAdmin && booking.OrganiserId != request.CurrentUserId;
+            if (cancelledByAdmin && string.IsNullOrWhiteSpace(request.Reason))
+                throw new ArgumentException("Ləğv səbəbi tələb olunur.");
+
             booking.Status = BookingStatus.Cancelled;
+            booking.RejectionReason = cancelledByAdmin ? request.Reason!.Trim() : null;
             booking.UpdatedAt = DateTime.UtcNow;
 
             await _context.SaveChangesAsync(cancellationToken);
 
-            await _notifier.CancelledAsync(booking, request.IsAdmin);
+            await _notifier.CancelledAsync(booking, cancelledByAdmin);
 
             return new CancelBookingResponse(true);
         }
