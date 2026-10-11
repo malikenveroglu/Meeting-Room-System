@@ -99,7 +99,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
 
             var bakuNow = TimeZoneInfo.ConvertTimeFromUtc(
                 DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Asia/Baku"));
-            
+
             var events = all.Select(b =>
             {
                 var inactive = b.Status is BookingStatus.Cancelled or BookingStatus.Rejected;
@@ -137,10 +137,13 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Cancel(long id)
+        public async Task<IActionResult> Cancel(long id, string? reason)
         {
+            if (string.IsNullOrWhiteSpace(reason))
+                return StatusCode(400, new { success = false, error = "Ləğv səbəbi tələb olunur." });
+
             var client = _httpClientFactory.CreateClient("MeetingRoomApi");
-            var response = await client.DeleteAsync($"api/bookings/{id}");
+            var response = await client.DeleteAsync($"api/bookings/{id}?reason={Uri.EscapeDataString(reason.Trim())}");
 
             if (response.IsSuccessStatusCode)
                 return Json(new { success = true });

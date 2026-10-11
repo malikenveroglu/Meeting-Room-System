@@ -35,6 +35,12 @@
         <strong>Rədd səbəbi:</strong> @b.RejectionReason
     </div>
 }
+else if (b.Status == BookingStatus.Cancelled && !string.IsNullOrWhiteSpace(b.RejectionReason))
+{
+    <div class="alert alert-secondary py-2">
+        <strong>Ləğv səbəbi:</strong> @b.RejectionReason
+    </div>
+}
 
 <h6 class="text-muted text-uppercase small mt-3">Otaq</h6>
 <dl class="row mb-2">

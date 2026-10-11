@@ -125,12 +125,9 @@
         <strong><i class="bi bi-calendar-event me-1"></i>Gələcək bronlar (@s.UpcomingCount)</strong>
         @if (s.UpcomingCount > 0)
         {
-            <form asp-area="Admin" asp-controller="Users" asp-action="CancelUpcoming" asp-route-id="@u.Id" method="post"
-                  data-confirm="@cancelMessage" onsubmit="return confirm(this.dataset.confirm);">
-                <button type="submit" class="btn btn-sm btn-danger">
-                    <i class="bi bi-x-circle me-1"></i>Gələcək bronları ləğv et
-                </button>
-            </form>
+            <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#cancelUpcomingModal">
+                <i class="bi bi-x-circle me-1"></i>Gələcək bronları ləğv et
+            </button>
         }
     </div>
     <div class="card-body p-0 table-responsive">
@@ -262,5 +259,26 @@
                 </ul>
             </nav>
         }
+    </div>
+</div>
+
+<div class="modal fade" id="cancelUpcomingModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form asp-area="Admin" asp-controller="Users" asp-action="CancelUpcoming" asp-route-id="@u.Id" method="post" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Gələcək bronları ləğv et</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Bağla"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">@cancelMessage</p>
+                <label class="form-label" for="cancelUpcomingReason">Ləğv səbəbi</label>
+                <textarea name="reason" id="cancelUpcomingReason" class="form-control" rows="3" maxlength="500" required></textarea>
+                <div class="form-text">Müştəri bu səbəbi emaildə görəcək. Maksimum 500 simvol.</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Bağla</button>
+                <button type="submit" class="btn btn-danger">Ləğv et</button>
+            </div>
+        </form>
     </div>
 </div>

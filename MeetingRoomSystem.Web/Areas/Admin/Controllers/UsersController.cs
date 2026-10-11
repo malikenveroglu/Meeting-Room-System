@@ -121,11 +121,18 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> CancelUpcoming(string id)
+        public async Task<IActionResult> CancelUpcoming(string id, string? reason)
         {
+            if (string.IsNullOrWhiteSpace(reason))
+            {
+                TempData["Error"] = "Ləğv səbəbi tələb olunur.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
             var client = _httpClientFactory.CreateClient("MeetingRoomApi");
-            var response = await client.PostAsync(
-                $"api/bookings/organisers/{Uri.EscapeDataString(id)}/cancel-upcoming", null);
+            var response = await client.PostAsJsonAsync(
+                $"api/bookings/organisers/{Uri.EscapeDataString(id)}/cancel-upcoming",
+                new { Reason = reason.Trim() });
 
             if (!response.IsSuccessStatusCode)
             {

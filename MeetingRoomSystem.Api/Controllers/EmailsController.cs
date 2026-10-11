@@ -50,6 +50,9 @@ namespace MeetingRoomSystem.Api.Controllers
             var webUrl = (_configuration["WebClientUrl"] ?? "https://localhost:7100").TrimEnd('/');
             var booking = new BookingEmailInfo("Konfrans otağı A", "15.10.2026", "10:00 – 12:00", "Həftəlik planlaşdırma",
                 new[] { "Aysel Məmmədova", "Rəşad Əliyev", "Nigar Hüseynova" });
+            var newVersion = booking with { Price = 166.67m };
+            var oldVersion = new BookingEmailInfo("Konfrans otağı B", "14.10.2026", "09:00 – 10:00", "Həftəlik planlaşdırma",
+                new[] { "Aysel Məmmədova", "Rəşad Əliyev" }, 233.33m);
 
             var message = template switch
             {
@@ -57,15 +60,15 @@ namespace MeetingRoomSystem.Api.Controllers
                 EmailTemplateKind.BookingRequestReceived => EmailTemplates.BookingRequestReceived(to, "Malik", booking),
                 EmailTemplateKind.BookingApproved => EmailTemplates.BookingApproved(to, "Malik", booking),
                 EmailTemplateKind.BookingRejected => EmailTemplates.BookingRejected(to, "Malik", booking, "Həmin vaxtda otaq texniki xidmətdədir."),
-                EmailTemplateKind.BookingCancelled => EmailTemplates.BookingCancelled(to, "Malik", booking),
+                EmailTemplateKind.BookingCancelled => EmailTemplates.BookingCancelled(to, "Malik", booking, "Həmin vaxtda otaq texniki xidmətdədir."),
                 EmailTemplateKind.BookingCreatedByAdmin => EmailTemplates.BookingCreatedByAdmin(to, "Malik", booking),
-                EmailTemplateKind.BookingUpdatedByCustomer => EmailTemplates.BookingUpdated(to, "Malik", booking, editedByAdmin: false, awaitingApproval: true),
-                EmailTemplateKind.BookingUpdatedByAdmin => EmailTemplates.BookingUpdated(to, "Malik", booking, editedByAdmin: true, awaitingApproval: false),
+                EmailTemplateKind.BookingUpdatedByCustomer => EmailTemplates.BookingUpdated(to, "Malik", newVersion, editedByAdmin: false, awaitingApproval: true, previous: oldVersion),
+                EmailTemplateKind.BookingUpdatedByAdmin => EmailTemplates.BookingUpdated(to, "Malik", newVersion, editedByAdmin: true, awaitingApproval: false, previous: oldVersion),
                 EmailTemplateKind.NewBookingRequestForAdmin => EmailTemplates.NewBookingRequestForAdmin(to, "Malik", booking, $"{webUrl}/Admin"),
                 EmailTemplateKind.PasswordChanged => EmailTemplates.PasswordChanged(to, "Malik"),
                 EmailTemplateKind.BookingCancelledForAdmin => EmailTemplates.BookingCancelledForAdmin(to, "Malik", booking),
-                EmailTemplateKind.BookingChangeRequestForAdmin => EmailTemplates.BookingChangeRequestForAdmin(to, "Malik", booking, $"{webUrl}/Admin/Bookings"),
-                EmailTemplateKind.BookingsCancelledSummary => EmailTemplates.BookingsCancelledSummary(to, "Malik", new[] { booking, booking }),
+                EmailTemplateKind.BookingChangeRequestForAdmin => EmailTemplates.BookingChangeRequestForAdmin(to, "Malik", newVersion, oldVersion, $"{webUrl}/Admin/Bookings"),
+                EmailTemplateKind.BookingsCancelledSummary => EmailTemplates.BookingsCancelledSummary(to, "Malik", new[] { booking, booking }, "İstifadəçi hesabı müvəqqəti bağlanıb."),
                 _ => EmailTemplates.Test(to),
             };
 

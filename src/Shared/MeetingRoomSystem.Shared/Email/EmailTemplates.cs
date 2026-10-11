@@ -7,7 +7,8 @@ namespace MeetingRoomSystem.Shared.Email
         string DateText,
         string TimeText,
         string? Title = null,
-        IReadOnlyList<string>? Participants = null);
+        IReadOnlyList<string>? Participants = null,
+        decimal? Price = null);
 
     public static class EmailTemplates
     {
@@ -60,6 +61,11 @@ namespace MeetingRoomSystem.Shared.Email
 </html>";
         }
 
+        private static string ReasonParagraph(string label, string? reason) =>
+            string.IsNullOrWhiteSpace(reason)
+                ? string.Empty
+                : $@"<p style=""margin:0;text-align:center;""><b>{E(label)}:</b> {E(reason)}</p>";
+
         private static string ParticipantsText(IReadOnlyList<string> participants)
         {
             var shown = participants.Take(MaxParticipantsShown).Select(E);
@@ -69,23 +75,47 @@ namespace MeetingRoomSystem.Shared.Email
             return text;
         }
 
-        private static string BookingTicket(BookingEmailInfo b, string label = "BRON BİLETİ")
+        private static string BookingTicket(BookingEmailInfo b, string label = "BRON BİLETİ", BookingEmailInfo? compareWith = null, bool muted = false)
         {
-            string Row(string name, string valueHtml) =>
-                $@"<tr><td style=""color:#D9C7A3;width:95px;vertical-align:top;"">{name}</td><td style=""color:{Parchment};"">{valueHtml}</td></tr>";
+            var nameColor = muted ? "#7A5A3A" : "#D9C7A3";
+            var valueColor = muted ? InkBrown : Parchment;
+            var background = muted ? "#E3D3AE" : Wood;
+            var accent = muted ? WoodLight : Lantern;
 
-            var rows = Row("Otaq", $"<b>{E(b.RoomName)}</b>")
-                     + Row("Tarix", E(b.DateText))
-                     + Row("Saat", E(b.TimeText));
+            string Row(string name, string valueHtml, bool changed = false)
+            {
+                if (changed && compareWith != null)
+                {
+                    valueHtml = muted
+                        ? $@"<span style=""text-decoration:line-through;"">{valueHtml}</span>"
+                        : $@"<span style=""color:{Lantern};font-weight:bold;"">{valueHtml}</span> <span style=""font-size:11px;color:{Lantern};"">(dəyişdi)</span>";
+                }
+
+                return $@"<tr><td style=""color:{nameColor};width:95px;vertical-align:top;"">{name}</td><td style=""color:{valueColor};"">{valueHtml}</td></tr>";
+            }
+
+            bool Differs(Func<BookingEmailInfo, string?> pick) => compareWith != null && pick(b) != pick(compareWith);
+
+            string PriceText(BookingEmailInfo x) =>
+                x.Price?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
+
+            string ParticipantsKey(BookingEmailInfo x) => string.Join("|", x.Participants ?? Array.Empty<string>());
+
+            var rows = Row("Otaq", $"<b>{E(b.RoomName)}</b>", Differs(x => x.RoomName))
+                     + Row("Tarix", E(b.DateText), Differs(x => x.DateText))
+                     + Row("Saat", E(b.TimeText), Differs(x => x.TimeText));
 
             if (!string.IsNullOrWhiteSpace(b.Title))
-                rows += Row("Mövzu", E(b.Title));
+                rows += Row("Mövzu", E(b.Title), Differs(x => x.Title));
 
             if (b.Participants is { Count: > 0 })
-                rows += Row("İştirakçılar", ParticipantsText(b.Participants));
+                rows += Row("İştirakçılar", ParticipantsText(b.Participants), Differs(ParticipantsKey));
 
-            return $@"<div style=""background:{Wood};border-radius:6px;border-left:6px solid {Lantern};padding:16px 20px;margin:16px 0;"">
-  <div style=""font-family:Georgia,serif;font-size:11px;font-weight:bold;letter-spacing:2px;color:{Lantern};margin-bottom:6px;"">{label}</div>
+            if (b.Price.HasValue)
+                rows += Row("Qiymət", $"{E(PriceText(b))} ₼", Differs(PriceText));
+
+            return $@"<div style=""background:{background};border-radius:6px;border-left:6px solid {accent};padding:16px 20px;margin:16px 0;"">
+  <div style=""font-family:Georgia,serif;font-size:11px;font-weight:bold;letter-spacing:2px;color:{accent};margin-bottom:6px;"">{label}</div>
   <table role=""presentation"" width=""100%"" cellpadding=""4"" cellspacing=""0"" style=""font-size:14px;border-collapse:collapse;"">{rows}</table>
 </div>";
         }
@@ -121,11 +151,11 @@ namespace MeetingRoomSystem.Shared.Email
                     $@"<p style=""margin:0;text-align:center;""><b>Səbəb:</b> {E(reason)}</p>"));
 
         // 5. Bron ləğv edildi
-        public static EmailMessage BookingCancelled(string to, string name, BookingEmailInfo b) =>
+        public static EmailMessage BookingCancelled(string to, string name, BookingEmailInfo b, string? reason = null) =>
             new(to, $"{Brand} — bron ləğv edildi",
                 Layout("Bron ləğv edildi",
                     $"Salam, {E(name)}! Aşağıdakı bron ləğv edildi.",
-                    BookingTicket(b, "BRON MƏLUMATI")));
+                    BookingTicket(b, "BRON MƏLUMATI") + ReasonParagraph("Ləğv səbəbi", reason)));
 
         // 6. Admin istifadəçi üçün bron yaratdı
         public static EmailMessage BookingCreatedByAdmin(string to, string name, BookingEmailInfo b) =>
@@ -135,7 +165,7 @@ namespace MeetingRoomSystem.Shared.Email
                     BookingTicket(b)));
 
         // 6a. Bron dəyişdirildi (istifadəçiyə): istifadəçi özü və ya admin dəyişəndə
-        public static EmailMessage BookingUpdated(string to, string name, BookingEmailInfo b, bool editedByAdmin, bool awaitingApproval)
+        public static EmailMessage BookingUpdated(string to, string name, BookingEmailInfo b, bool editedByAdmin, bool awaitingApproval, BookingEmailInfo? previous = null)
         {
             var intro = editedByAdmin
                 ? $"Salam, {E(name)}! Administrator bronunuzda dəyişiklik etdi."
@@ -147,7 +177,9 @@ namespace MeetingRoomSystem.Shared.Email
 
             return new(to, $"{Brand} — bronunuz dəyişdirildi",
                 Layout("Bronunuz dəyişdirildi", intro,
-                    BookingTicket(b, "YENİLƏNMİŞ BRON") +
+                    (previous is null
+                        ? BookingTicket(b, "YENİLƏNMİŞ BRON")
+                        : BookingTicket(previous, "ƏVVƏLKİ BRON", b, muted: true) + BookingTicket(b, "YENİ BRON", previous)) +
                     $@"<p style=""margin:0;text-align:center;"">{note}</p>"));
         }
 
@@ -167,15 +199,16 @@ namespace MeetingRoomSystem.Shared.Email
                     BookingTicket(b, "BRON MƏLUMATI")));
 
         // 7b. Adminə: istifadəçi bronunu dəyişdi, təsdiq gözlənilir
-        public static EmailMessage BookingChangeRequestForAdmin(string to, string organiserName, BookingEmailInfo b, string? adminUrl = null) =>
+        public static EmailMessage BookingChangeRequestForAdmin(string to, string organiserName, BookingEmailInfo b, BookingEmailInfo? previous = null, string? adminUrl = null) =>
             new(to, $"{Brand} — bron dəyişikliyi təsdiq gözləyir",
                 Layout("Bron dəyişikliyi gözləyir",
                     $"<b>{E(organiserName)}</b> bronunda dəyişiklik etdi və təsdiqinizi gözləyir. Köhnə vaxt azad sayılır.",
-                    BookingTicket(b, "YENİLƏNMİŞ SORĞU"),
+                    previous is null
+                        ? BookingTicket(b, "YENİLƏNMİŞ SORĞU")
+                        : BookingTicket(previous, "ƏVVƏLKİ BRON", b, muted: true) + BookingTicket(b, "YENİ BRON", previous),
                     adminUrl is null ? null : "Sorğulara bax", adminUrl));
 
-        // 7c. İstifadəçiyə: admin bir neçə gələcək bronu ləğv etdi (xülasə)
-        public static EmailMessage BookingsCancelledSummary(string to, string name, IReadOnlyList<BookingEmailInfo> bookings)
+        public static EmailMessage BookingsCancelledSummary(string to, string name, IReadOnlyList<BookingEmailInfo> bookings, string? reason = null)
         {
             const int maxShown = 10;
             var tickets = string.Concat(bookings.Take(maxShown).Select(b => BookingTicket(b, "LƏĞV EDİLƏN BRON")));
@@ -185,7 +218,7 @@ namespace MeetingRoomSystem.Shared.Email
             return new(to, $"{Brand} — gələcək bronlarınız ləğv edildi",
                 Layout("Bronlarınız ləğv edildi",
                     $"Salam, {E(name)}! Administrator gələcək bronlarınızı ləğv etdi. Ləğv edilən bronların sayı: <b>{bookings.Count}</b>.",
-                    tickets));
+                    tickets + ReasonParagraph("Ləğv səbəbi", reason)));
         }
 
         // 8. Parol dəyişdirildi
