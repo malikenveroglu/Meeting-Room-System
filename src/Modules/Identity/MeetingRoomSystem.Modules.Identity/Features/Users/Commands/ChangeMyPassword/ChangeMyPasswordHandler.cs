@@ -1,6 +1,7 @@
 ﻿using MediatR;
 using Microsoft.AspNetCore.Identity;
 using MeetingRoomSystem.Modules.Identity.Entities;
+using MeetingRoomSystem.Shared.Email;
 using MeetingRoomSystem.Shared.Exceptions;
 
 namespace MeetingRoomSystem.Modules.Identity.Features.Users.Commands.ChangeMyPassword
@@ -8,10 +9,12 @@ namespace MeetingRoomSystem.Modules.Identity.Features.Users.Commands.ChangeMyPas
     public class ChangeMyPasswordHandler : IRequestHandler<ChangeMyPasswordCommand, Unit>
     {
         private readonly UserManager<AppUser> _userManager;
+        private readonly IEmailSender _emailSender;
 
-        public ChangeMyPasswordHandler(UserManager<AppUser> userManager)
+        public ChangeMyPasswordHandler(UserManager<AppUser> userManager, IEmailSender emailSender)
         {
             _userManager = userManager;
+            _emailSender = emailSender;
         }
 
         public async Task<Unit> Handle(ChangeMyPasswordCommand request, CancellationToken cancellationToken)
@@ -28,6 +31,9 @@ namespace MeetingRoomSystem.Modules.Identity.Features.Users.Commands.ChangeMyPas
 
                 throw new ArgumentException(string.Join(", ", result.Errors.Select(e => e.Description)));
             }
+
+            if (!string.IsNullOrWhiteSpace(user.Email))
+                await _emailSender.EnqueueAsync(EmailTemplates.PasswordChanged(user.Email, user.Name), cancellationToken);
 
             return Unit.Value;
         }

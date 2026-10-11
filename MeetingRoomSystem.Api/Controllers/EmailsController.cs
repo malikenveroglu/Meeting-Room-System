@@ -17,6 +17,9 @@ namespace MeetingRoomSystem.Api.Controllers
         BookingUpdatedByAdmin,
         NewBookingRequestForAdmin,
         PasswordChanged,
+        BookingCancelledForAdmin,
+        BookingChangeRequestForAdmin,
+        BookingsCancelledSummary,
     }
 
     [ApiController]
@@ -60,6 +63,9 @@ namespace MeetingRoomSystem.Api.Controllers
                 EmailTemplateKind.BookingUpdatedByAdmin => EmailTemplates.BookingUpdated(to, "Malik", booking, editedByAdmin: true, awaitingApproval: false),
                 EmailTemplateKind.NewBookingRequestForAdmin => EmailTemplates.NewBookingRequestForAdmin(to, "Malik", booking, $"{webUrl}/Admin"),
                 EmailTemplateKind.PasswordChanged => EmailTemplates.PasswordChanged(to, "Malik"),
+                EmailTemplateKind.BookingCancelledForAdmin => EmailTemplates.BookingCancelledForAdmin(to, "Malik", booking),
+                EmailTemplateKind.BookingChangeRequestForAdmin => EmailTemplates.BookingChangeRequestForAdmin(to, "Malik", booking, $"{webUrl}/Admin/Bookings"),
+                EmailTemplateKind.BookingsCancelledSummary => EmailTemplates.BookingsCancelledSummary(to, "Malik", new[] { booking, booking }),
                 _ => EmailTemplates.Test(to),
             };
 
