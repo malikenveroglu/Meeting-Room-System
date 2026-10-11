@@ -15,6 +15,7 @@ using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetMyBookings;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBookingsByDate;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetAllBookings;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBookingById;
+using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBookingEditOptions;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetCustomerStats;
 using MeetingRoomSystem.Modules.Booking.Entities;
 using MeetingRoomSystem.Modules.Identity.Features.Users.Queries.GetUserById;
@@ -64,6 +65,8 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
                     operation.Parameters[0].Description = "Baxılacaq gün (saat hissəsi nəzərə alınmır, yalnız tarix)";
                     return operation;
                 });
+
+            group.MapGet("/{id:long}/edit-options", GetBookingEditOptions).RequireAuthorization();
 
             group.MapGet("/{id}", GetBookingById).RequireAuthorization();
 
@@ -160,6 +163,18 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
             return Results.Ok(result);
         }
 
+        private static async Task<IResult> GetBookingEditOptions(
+            long id, DateTime startTime, DateTime endTime, BookingType type, int? participantCount,
+            ClaimsPrincipal user, IMediator mediator)
+        {
+            var currentUserId = user.FindFirstValue(ClaimTypes.NameIdentifier)!;
+            var isAdmin = user.IsInRole("Admin");
+
+            var result = await mediator.Send(new GetBookingEditOptionsQuery(
+                id, startTime, endTime, type, participantCount, currentUserId, isAdmin));
+            return Results.Ok(result);
+        }
+
         private static async Task<IResult> GetMyBookings(
             IMediator mediator, ClaimsPrincipal user,
             bool upcomingOnly = false, int page = 1, int pageSize = 10, BookingStatus? status = null)
@@ -198,7 +213,8 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
             var isAdmin = user.IsInRole("Admin");
 
             var command = new UpdateBookingCommand(
-                id, request.Title, request.StartTime, request.EndTime, request.Type, currentUserId, isAdmin, request.Participants);
+                id, request.Title, request.StartTime, request.EndTime, request.Type, currentUserId, isAdmin,
+                request.Participants, request.RoomId);
             var result = await mediator.Send(command);
             return Results.Ok(result);
         }

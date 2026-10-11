@@ -426,6 +426,8 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             {
                 Id = booking.Id,
                 RoomName = booking.RoomName,
+                RoomId = booking.RoomId,
+                CurrentPrice = booking.TotalPrice,
                 OrganiserName = booking.OrganiserName,
                 Title = booking.Title,
                 StartTime = booking.StartTime,
@@ -457,7 +459,8 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 StartTime = model.StartTime,
                 EndTime = model.EndTime,
                 Type = model.Type,
-                Participants = participants
+                Participants = participants,
+                RoomId = model.RoomId > 0 ? model.RoomId : (long?)null
             }, JsonOptions);
 
             if (!response.IsSuccessStatusCode)
@@ -468,6 +471,38 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
 
             TempData["Success"] = "Bron uğurla yeniləndi.";
             return RedirectToAction(nameof(Index));
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> EditOptions(
+            long id, DateTime startTime, DateTime endTime, BookingType type, int? participantCount)
+        {
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+
+            var url = $"api/bookings/{id}/edit-options" +
+                      $"?startTime={Uri.EscapeDataString(startTime.ToString("o"))}" +
+                      $"&endTime={Uri.EscapeDataString(endTime.ToString("o"))}" +
+                      $"&type={type}";
+            if (participantCount is > 0) url += $"&participantCount={participantCount}";
+
+            HttpResponseMessage response;
+            try
+            {
+                response = await client.GetAsync(url);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+            {
+                return StatusCode(503, new { error = "Server əlçatan deyil. Bir az sonra yenidən cəhd edin." });
+            }
+
+            var body = await response.Content.ReadAsStringAsync();
+            if (!response.IsSuccessStatusCode)
+            {
+                var error = await TryReadErrorAsync(response) ?? "Uyğun otaqlar yüklənmədi.";
+                return StatusCode((int)response.StatusCode, new { error });
+            }
+
+            return Content(body, "application/json");
         }
 
         [HttpGet]

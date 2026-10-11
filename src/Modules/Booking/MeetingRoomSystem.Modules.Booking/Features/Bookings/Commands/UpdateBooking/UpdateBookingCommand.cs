@@ -9,7 +9,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
         DateTime StartTime,
         DateTime EndTime,
         BookingType Type,
-        List<string>? Participants = null);
+        List<string>? Participants = null,
+        long? RoomId = null);
 
     public record UpdateBookingCommand(
         long Id,
@@ -19,5 +20,6 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
         BookingType Type,
         string CurrentUserId,
         bool IsAdmin,
-        List<string>? Participants = null) : IRequest<BookingResponse>;
+        List<string>? Participants = null,
+        long? RoomId = null) : IRequest<BookingResponse>;
 }

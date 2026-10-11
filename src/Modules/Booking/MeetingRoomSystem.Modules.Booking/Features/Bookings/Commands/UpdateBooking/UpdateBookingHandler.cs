@@ -10,6 +10,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
 {
     public class UpdateBookingHandler : IRequestHandler<UpdateBookingCommand, BookingResponse>
     {
+        public const int CustomerEditCutoffHours = 1;
+
         private readonly IBookingsDbContext _context;
         private readonly IMediator _mediator;
 
@@ -32,12 +34,12 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
             if (booking.Status is BookingStatus.Cancelled or BookingStatus.Rejected)
                 throw new ConflictException("Ləğv edilmiş və ya rədd edilmiş bron dəyişdirilə bilməz.");
 
-            if (!request.IsAdmin && booking.Status != BookingStatus.Pending)
-                throw new ForbiddenException(
-                    "Təsdiqlənmiş bronu yalnız admin dəyişə bilər. Dəyişiklik üçün bronu ləğv edib yenisini yaradın.");
+            var bakuNow = BakuClock.Now;
 
-            var bakuNow = TimeZoneInfo.ConvertTimeFromUtc(
-                DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Asia/Baku"));
+            if (!request.IsAdmin && booking.StartTime - bakuNow < TimeSpan.FromHours(CustomerEditCutoffHours))
+                throw new ConflictException(
+                    $"Bronun başlamasına {CustomerEditCutoffHours} saatdan az qalıb və ya bron artıq başlayıb. " +
+                    "Dəyişiklik üçün administrasiya ilə əlaqə saxlayın.");
 
             if (booking.EndTime < bakuNow)
                 throw new ConflictException("Bitmiş bron dəyişdirilə bilməz.");
@@ -50,32 +52,39 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
                 throw new ArgumentException("Bitmə vaxtı keçmişdə ola bilməz.");
 
             var endChanged = (request.EndTime - booking.EndTime).Duration() >= TimeSpan.FromMinutes(1);
+            var targetRoomId = request.RoomId ?? booking.RoomId;
+            var roomChanged = targetRoomId != booking.RoomId;
             var scheduleChanged = startChanged || endChanged || request.Type != booking.Type;
+            var materialChange = scheduleChanged || roomChanged;
 
             var totalPrice = booking.TotalPrice;
-            if (scheduleChanged || request.Participants != null)
-            {
-                var room = await _mediator.Send(new GetRoomByIdQuery(booking.RoomId), cancellationToken);
+            var roomName = booking.RoomName;
 
-                if (scheduleChanged)
+            if (materialChange || request.Participants != null)
+            {
+                var room = await _mediator.Send(new GetRoomByIdQuery(targetRoomId), cancellationToken);
+                roomName = room.Name;
+
+                if (materialChange)
                     BookingTypeRules.EnsureAllowed(room.Type, request.Type);
 
-                if (request.Participants is { Count: > 0 } && request.Participants.Count > room.Capacity)
+                var participants = request.Participants ?? booking.Participants;
+                if (participants.Count > 0 && participants.Count > room.Capacity)
                     throw new ArgumentException(
                         $"İştirakçıların sayı otağın tutumunu ({room.Capacity}) aşa bilməz.");
 
-                if (scheduleChanged)
+                if (materialChange)
                 {
                     totalPrice = BookingPriceCalculator.Calculate(
                         request.Type, request.StartTime, request.EndTime, room.PricePerHour, room.PricePerMonth);
                 }
             }
 
-            await using var tx = await _context.BeginAsync(booking.RoomId, cancellationToken);
+            await using var tx = await _context.BeginAsync(targetRoomId, cancellationToken);
 
             var hasOverlap = await _context.Bookings.AnyAsync(b =>
                 b.Id != request.Id &&
-                b.RoomId == booking.RoomId &&
+                b.RoomId == targetRoomId &&
                 b.Status == BookingStatus.Confirmed &&
                 b.StartTime < request.EndTime &&
                 b.EndTime > request.StartTime,
@@ -85,12 +94,18 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
                 throw new ConflictException("Bu otaq seçilmiş vaxt aralığında artıq bron edilib.");
 
             booking.Title = request.Title;
+            booking.RoomId = targetRoomId;
+            booking.RoomName = roomName;
             booking.StartTime = request.StartTime;
             booking.EndTime = request.EndTime;
             booking.Type = request.Type;
             booking.TotalPrice = totalPrice;
             if (request.Participants != null)
                 booking.Participants = request.Participants;
+
+            if (!request.IsAdmin && booking.Status == BookingStatus.Confirmed && materialChange)
+                booking.Status = BookingStatus.Pending;
+
             booking.UpdatedAt = DateTime.UtcNow;
 
             await _context.SaveChangesAsync(cancellationToken);
