@@ -4,17 +4,17 @@ namespace MeetingRoomSystem.Modules.Booking.Entities
 {
     public static class BookingTypeRules
     {
+        public static bool IsAllowed(RoomType roomType, BookingType bookingType) => roomType switch
+        {
+            RoomType.ConferenceHall => bookingType == BookingType.Hourly,
+            RoomType.MeetingRoom => true,
+            RoomType.Office => bookingType == BookingType.Monthly,
+            _ => false
+        };
+
         public static void EnsureAllowed(RoomType roomType, BookingType bookingType)
         {
-            var allowed = roomType switch
-            {
-                RoomType.ConferenceHall => bookingType == BookingType.Hourly,
-                RoomType.MeetingRoom => true,
-                RoomType.Office => bookingType == BookingType.Monthly,
-                _ => false
-            };
-
-            if (allowed) return;
+            if (IsAllowed(roomType, bookingType)) return;
 
             throw new ArgumentException(roomType switch
             {

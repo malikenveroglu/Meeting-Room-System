@@ -8,6 +8,11 @@ namespace MeetingRoomSystem.Web.ViewModels.Admin.Bookings
         public long Id { get; set; }
 
         public string RoomName { get; set; } = string.Empty;
+        public long RoomId { get; set; }
+        public decimal CurrentPrice { get; set; }
+        public int ParticipantsCount => string.IsNullOrWhiteSpace(ParticipantsRaw)
+            ? 0
+            : ParticipantsRaw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Length;
         public string OrganiserName { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Başlıq tələb olunur.")]
