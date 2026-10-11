@@ -1,7 +1,8 @@
 ﻿using System.Net;
 
 namespace MeetingRoomSystem.Shared.Email
-{   public record BookingEmailInfo(
+{
+    public record BookingEmailInfo(
         string RoomName,
         string DateText,
         string TimeText,
@@ -12,15 +13,12 @@ namespace MeetingRoomSystem.Shared.Email
     {
         private const string Brand = "Ark Business Center";
         private const int MaxParticipantsShown = 10;
-
-        // Rənglər
         private const string Parchment = "#F1E6CF";
         private const string InkBrown = "#2B1A0E";
         private const string Wood = "#4A2F1B";
         private const string WoodLight = "#8A5A32";
         private const string Lantern = "#F2C14E";
 
-        // Gəmi işarəsi şəkil deyil, HTML/CSS ilə çəkilir: Gmail kimi klientlərdə şəkil bloklanmasından təsirlənmir
         private static readonly string ArkMark = $@"<div style=""width:120px;margin:0 auto;text-align:center;line-height:0;font-size:0;"">
 <div style=""width:0;height:0;border-left:32px solid transparent;border-right:32px solid transparent;border-bottom:16px solid {Wood};margin:0 auto;""></div>
 <div style=""width:52px;height:18px;background:{Wood};margin:0 auto;text-align:center;""><div style=""padding-top:7px;font-size:0;line-height:0;"">
@@ -160,6 +158,35 @@ namespace MeetingRoomSystem.Shared.Email
                     $"Göyərtəyə yeni sorğu gəlib: <b>{E(organiserName)}</b> təsdiqinizi gözləyir.",
                     BookingTicket(b, "SORĞU MƏLUMATI"),
                     adminUrl is null ? null : "Sorğulara bax", adminUrl));
+
+        // 7a. Adminə: istifadəçi bronunu ləğv etdi
+        public static EmailMessage BookingCancelledForAdmin(string to, string organiserName, BookingEmailInfo b) =>
+            new(to, $"{Brand} — bron ləğv edildi",
+                Layout("Bron ləğv edildi",
+                    $"<b>{E(organiserName)}</b> bronunu ləğv etdi. Otaq həmin vaxt üçün yenidən boşdur.",
+                    BookingTicket(b, "BRON MƏLUMATI")));
+
+        // 7b. Adminə: istifadəçi bronunu dəyişdi, təsdiq gözlənilir
+        public static EmailMessage BookingChangeRequestForAdmin(string to, string organiserName, BookingEmailInfo b, string? adminUrl = null) =>
+            new(to, $"{Brand} — bron dəyişikliyi təsdiq gözləyir",
+                Layout("Bron dəyişikliyi gözləyir",
+                    $"<b>{E(organiserName)}</b> bronunda dəyişiklik etdi və təsdiqinizi gözləyir. Köhnə vaxt azad sayılır.",
+                    BookingTicket(b, "YENİLƏNMİŞ SORĞU"),
+                    adminUrl is null ? null : "Sorğulara bax", adminUrl));
+
+        // 7c. İstifadəçiyə: admin bir neçə gələcək bronu ləğv etdi (xülasə)
+        public static EmailMessage BookingsCancelledSummary(string to, string name, IReadOnlyList<BookingEmailInfo> bookings)
+        {
+            const int maxShown = 10;
+            var tickets = string.Concat(bookings.Take(maxShown).Select(b => BookingTicket(b, "LƏĞV EDİLƏN BRON")));
+            if (bookings.Count > maxShown)
+                tickets += $@"<p style=""margin:0;text-align:center;"">və daha {bookings.Count - maxShown} bron</p>";
+
+            return new(to, $"{Brand} — gələcək bronlarınız ləğv edildi",
+                Layout("Bronlarınız ləğv edildi",
+                    $"Salam, {E(name)}! Administrator gələcək bronlarınızı ləğv etdi. Ləğv edilən bronların sayı: <b>{bookings.Count}</b>.",
+                    tickets));
+        }
 
         // 8. Parol dəyişdirildi
         public static EmailMessage PasswordChanged(string to, string name) =>

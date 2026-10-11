@@ -1,0 +1,154 @@
+﻿using System.Globalization;
+using MediatR;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+using MeetingRoomSystem.Modules.Identity.DTOs;
+using MeetingRoomSystem.Modules.Identity.Features.Users.Queries.GetUserById;
+using MeetingRoomSystem.Shared.Email;
+using BookingEntity = MeetingRoomSystem.Modules.Booking.Entities.Booking;
+
+namespace MeetingRoomSystem.Modules.Booking.Services
+{
+    internal class BookingNotifier : IBookingNotifier
+    {
+        private readonly IEmailSender _emailSender;
+        private readonly IMediator _mediator;
+        private readonly IConfiguration _configuration;
+        private readonly ILogger<BookingNotifier> _logger;
+
+        public BookingNotifier(
+            IEmailSender emailSender,
+            IMediator mediator,
+            IConfiguration configuration,
+            ILogger<BookingNotifier> logger)
+        {
+            _emailSender = emailSender;
+            _mediator = mediator;
+            _configuration = configuration;
+            _logger = logger;
+        }
+
+        public Task RequestCreatedAsync(BookingEntity booking) => RunAsync(async () =>
+        {
+            var info = ToInfo(booking);
+
+            var user = await FindUserAsync(booking.OrganiserId);
+            if (user != null)
+                await _emailSender.EnqueueAsync(EmailTemplates.BookingRequestReceived(user.Email, user.Name, info));
+
+            await SendToAdminAsync(to =>
+                EmailTemplates.NewBookingRequestForAdmin(to, booking.OrganiserName, info, AdminUrl));
+        });
+
+        public Task CreatedByAdminAsync(BookingEntity booking) => RunAsync(async () =>
+        {
+            var user = await FindUserAsync(booking.OrganiserId);
+            if (user != null)
+                await _emailSender.EnqueueAsync(EmailTemplates.BookingCreatedByAdmin(user.Email, user.Name, ToInfo(booking)));
+        });
+
+        public Task ApprovedAsync(BookingEntity booking) => RunAsync(async () =>
+        {
+            var user = await FindUserAsync(booking.OrganiserId);
+            if (user != null)
+                await _emailSender.EnqueueAsync(EmailTemplates.BookingApproved(user.Email, user.Name, ToInfo(booking)));
+        });
+
+        public Task RejectedAsync(BookingEntity booking) => RunAsync(async () =>
+        {
+            var user = await FindUserAsync(booking.OrganiserId);
+            if (user != null)
+                await _emailSender.EnqueueAsync(EmailTemplates.BookingRejected(
+                    user.Email, user.Name, ToInfo(booking), booking.RejectionReason ?? string.Empty));
+        });
+
+        public Task CancelledAsync(BookingEntity booking, bool cancelledByAdmin) => RunAsync(async () =>
+        {
+            var info = ToInfo(booking);
+
+            var user = await FindUserAsync(booking.OrganiserId);
+            if (user != null)
+                await _emailSender.EnqueueAsync(EmailTemplates.BookingCancelled(user.Email, user.Name, info));
+
+            if (!cancelledByAdmin)
+                await SendToAdminAsync(to => EmailTemplates.BookingCancelledForAdmin(to, booking.OrganiserName, info));
+        });
+
+        public Task UpdatedAsync(BookingEntity booking, bool editedByAdmin, bool awaitingApproval, bool notifyAdmin) => RunAsync(async () =>
+        {
+            var info = ToInfo(booking);
+
+            var user = await FindUserAsync(booking.OrganiserId);
+            if (user != null)
+                await _emailSender.EnqueueAsync(
+                    EmailTemplates.BookingUpdated(user.Email, user.Name, info, editedByAdmin, awaitingApproval));
+
+            if (notifyAdmin)
+                await SendToAdminAsync(to =>
+                    EmailTemplates.BookingChangeRequestForAdmin(to, booking.OrganiserName, info, AdminUrl));
+        });
+
+        public Task BulkCancelledAsync(string organiserId, IReadOnlyList<BookingEntity> bookings) => RunAsync(async () =>
+        {
+            if (bookings.Count == 0) return;
+
+            var user = await FindUserAsync(organiserId);
+            if (user == null) return;
+
+            var infos = bookings.OrderBy(b => b.StartTime).Select(ToInfo).ToList();
+            await _emailSender.EnqueueAsync(EmailTemplates.BookingsCancelledSummary(user.Email, user.Name, infos));
+        });
+
+        private string AdminUrl =>
+            $"{(_configuration["WebClientUrl"] ?? "https://localhost:7100").TrimEnd('/')}/Admin/Bookings";
+
+        private async Task SendToAdminAsync(Func<string, EmailMessage> build)
+        {
+            var adminEmail = _configuration["Notifications:AdminEmail"];
+            if (string.IsNullOrWhiteSpace(adminEmail))
+            {
+                _logger.LogWarning("Notifications:AdminEmail ayarı boşdur, admin bildirişi göndərilmədi.");
+                return;
+            }
+
+            await _emailSender.EnqueueAsync(build(adminEmail.Trim()));
+        }
+
+        private async Task<UserDto?> FindUserAsync(string userId)
+        {
+            try
+            {
+                var user = await _mediator.Send(new GetUserByIdQuery(userId));
+                return string.IsNullOrWhiteSpace(user.Email) ? null : user;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Bildiriş üçün istifadəçi tapılmadı: {UserId}", userId);
+                return null;
+            }
+        }
+
+        private async Task RunAsync(Func<Task> action)
+        {
+            try
+            {
+                await action();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Bron bildirişi göndərilə bilmədi.");
+            }
+        }
+
+        private static BookingEmailInfo ToInfo(BookingEntity b)
+        {
+            var inv = CultureInfo.InvariantCulture;
+            var dateText = b.StartTime.Date == b.EndTime.Date
+                ? b.StartTime.ToString("dd.MM.yyyy", inv)
+                : $"{b.StartTime.ToString("dd.MM.yyyy", inv)} – {b.EndTime.ToString("dd.MM.yyyy", inv)}";
+            var timeText = $"{b.StartTime.ToString("HH:mm", inv)} – {b.EndTime.ToString("HH:mm", inv)}";
+
+            return new BookingEmailInfo(b.RoomName, dateText, timeText, b.Title, b.Participants);
+        }
+    }
+}

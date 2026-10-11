@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using MeetingRoomSystem.Modules.Booking.Data;
 using MeetingRoomSystem.Modules.Booking.Entities;
+using MeetingRoomSystem.Modules.Booking.Services;
 using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetRoomById;
 using MeetingRoomSystem.Shared.Exceptions;
 
@@ -11,11 +12,13 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
     {
         private readonly IBookingsDbContext _context;
         private readonly IMediator _mediator;
+        private readonly IBookingNotifier _notifier;
 
-        public CreateBookingHandler(IBookingsDbContext context, IMediator mediator)
+        public CreateBookingHandler(IBookingsDbContext context, IMediator mediator, IBookingNotifier notifier)
         {
             _context = context;
             _mediator = mediator;
+            _notifier = notifier;
         }
 
         public async Task<BookingResponse> Handle(CreateBookingCommand request, CancellationToken cancellationToken)
@@ -61,6 +64,11 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
             _context.Bookings.Add(booking);
             await _context.SaveChangesAsync(cancellationToken);
             await tx.CommitAsync(cancellationToken);
+
+            if (booking.Status == BookingStatus.Pending)
+                await _notifier.RequestCreatedAsync(booking);
+            else
+                await _notifier.CreatedByAdminAsync(booking);
 
             return new BookingResponse(
                 booking.Id, booking.RoomId, booking.RoomName, booking.OrganiserId, booking.OrganiserName,

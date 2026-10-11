@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using MeetingRoomSystem.Modules.Booking.Data;
 using MeetingRoomSystem.Modules.Booking.Entities;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBooking;
+using MeetingRoomSystem.Modules.Booking.Services;
 using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetRoomById;
 using MeetingRoomSystem.Shared.Exceptions;
 
@@ -14,11 +15,13 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
 
         private readonly IBookingsDbContext _context;
         private readonly IMediator _mediator;
+        private readonly IBookingNotifier _notifier;
 
-        public UpdateBookingHandler(IBookingsDbContext context, IMediator mediator)
+        public UpdateBookingHandler(IBookingsDbContext context, IMediator mediator, IBookingNotifier notifier)
         {
             _context = context;
             _mediator = mediator;
+            _notifier = notifier;
         }
 
         public async Task<BookingResponse> Handle(UpdateBookingCommand request, CancellationToken cancellationToken)
@@ -93,6 +96,10 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
             if (hasOverlap)
                 throw new ConflictException("Bu otaq seçilmiş vaxt aralığında artıq bron edilib.");
 
+            var titleChanged = booking.Title != request.Title;
+            var participantsChanged = request.Participants != null
+                && !request.Participants.SequenceEqual(booking.Participants);
+
             booking.Title = request.Title;
             booking.RoomId = targetRoomId;
             booking.RoomName = roomName;
@@ -110,6 +117,13 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
 
             await _context.SaveChangesAsync(cancellationToken);
             await tx.CommitAsync(cancellationToken);
+
+            if (materialChange || titleChanged || participantsChanged)
+            {
+                var awaitingApproval = booking.Status == BookingStatus.Pending;
+                var notifyAdmin = !request.IsAdmin && materialChange && awaitingApproval;
+                await _notifier.UpdatedAsync(booking, request.IsAdmin, awaitingApproval, notifyAdmin);
+            }
 
             return new BookingResponse(
                 booking.Id, booking.RoomId, booking.RoomName, booking.OrganiserId, booking.OrganiserName,

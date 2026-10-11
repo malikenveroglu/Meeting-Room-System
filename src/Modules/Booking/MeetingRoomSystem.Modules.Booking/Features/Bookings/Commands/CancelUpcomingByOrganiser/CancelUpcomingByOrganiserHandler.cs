@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using MeetingRoomSystem.Modules.Booking.Data;
 using MeetingRoomSystem.Modules.Booking.Entities;
+using MeetingRoomSystem.Modules.Booking.Services;
 
 namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CancelUpcomingByOrganiser
 {
@@ -9,10 +10,12 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CancelUpc
         : IRequestHandler<CancelUpcomingByOrganiserCommand, CancelUpcomingByOrganiserResponse>
     {
         private readonly IBookingsDbContext _context;
+        private readonly IBookingNotifier _notifier;
 
-        public CancelUpcomingByOrganiserHandler(IBookingsDbContext context)
+        public CancelUpcomingByOrganiserHandler(IBookingsDbContext context, IBookingNotifier notifier)
         {
             _context = context;
+            _notifier = notifier;
         }
 
         public async Task<CancelUpcomingByOrganiserResponse> Handle(
@@ -37,7 +40,10 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CancelUpc
             }
 
             if (bookings.Count > 0)
+            {
                 await _context.SaveChangesAsync(cancellationToken);
+                await _notifier.BulkCancelledAsync(request.OrganiserId, bookings);
+            }
 
             return new CancelUpcomingByOrganiserResponse(bookings.Count);
         }

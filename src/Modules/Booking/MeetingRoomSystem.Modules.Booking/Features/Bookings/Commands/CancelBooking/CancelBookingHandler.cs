@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using MeetingRoomSystem.Modules.Booking.Data;
 using MeetingRoomSystem.Modules.Booking.Entities;
+using MeetingRoomSystem.Modules.Booking.Services;
 using MeetingRoomSystem.Shared.Exceptions;
 
 namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CancelBooking
@@ -9,10 +10,12 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CancelBoo
     public class CancelBookingHandler : IRequestHandler<CancelBookingCommand, CancelBookingResponse>
     {
         private readonly IBookingsDbContext _context;
+        private readonly IBookingNotifier _notifier;
 
-        public CancelBookingHandler(IBookingsDbContext context)
+        public CancelBookingHandler(IBookingsDbContext context, IBookingNotifier notifier)
         {
             _context = context;
+            _notifier = notifier;
         }
 
         public async Task<CancelBookingResponse> Handle(CancelBookingCommand request, CancellationToken cancellationToken)
@@ -43,6 +46,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CancelBoo
             booking.UpdatedAt = DateTime.UtcNow;
 
             await _context.SaveChangesAsync(cancellationToken);
+
+            await _notifier.CancelledAsync(booking, request.IsAdmin);
 
             return new CancelBookingResponse(true);
         }
