@@ -101,6 +101,13 @@ namespace MeetingRoomSystem.Modules.Identity
             });
 
             services.AddScoped<IAuthenticationService, AuthenticationService>();
+            services.Configure<RegistrationOptions>(options =>
+            {
+                configuration.GetSection(RegistrationOptions.SectionName).Bind(options);
+                options.WebBaseUrl = configuration["WebClientUrl"] ?? options.WebBaseUrl;
+            });
+            services.AddScoped<IRegistrationService, RegistrationService>();
+            services.AddHostedService<PendingRegistrationCleanupService>();
             services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(ServiceCollectionExtensions).Assembly));
             services.AddValidatorsFromAssembly(typeof(ServiceCollectionExtensions).Assembly);
 

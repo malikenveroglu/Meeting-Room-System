@@ -24,34 +24,6 @@ namespace MeetingRoomSystem.Modules.Identity.Services.Implementations
             _jwtOptions = jwtOptions.Value;
         }
 
-        public async Task<AuthResponseDto> RegisterAsync(RegisterDto request)
-        {
-            var existingUser = await _userManager.FindByNameAsync(request.Username);
-            if (existingUser != null)
-            {
-                throw new ConflictException("Bu istifadəçi adı artıq mövcuddur.");
-            }
-
-            var user = new AppUser
-            {
-                Name = request.Name,
-                Surname = request.Surname,
-                UserName = request.Username,
-                Email = request.Email,
-                Company = string.IsNullOrWhiteSpace(request.Company) ? null : request.Company.Trim(),
-            };
-
-            var result = await _userManager.CreateAsync(user, request.Password);
-            if (!result.Succeeded)
-            {
-                throw new ConflictException(string.Join(", ", result.Errors.Select(e => e.Description)));
-            }
-
-            await _userManager.AddToRoleAsync(user, AppRoles.Employee);
-
-            return await BuildAuthResponseAsync(user);
-        }
-
         public async Task<AuthResponseDto> LoginAsync(LoginDto request)
         {
             var user = await _userManager.FindByNameAsync(request.UserName);
