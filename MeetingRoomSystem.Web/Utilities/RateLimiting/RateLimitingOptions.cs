@@ -14,6 +14,8 @@
 
         public RateLimitRule Register { get; set; } = new() { PermitLimit = 10, WindowMinutes = 60 };
 
+        public RateLimitRule Resend { get; set; } = new() { PermitLimit = 5, WindowMinutes = 10 };
+
         public RateLimitRule ChangePassword { get; set; } = new() { PermitLimit = 5, WindowMinutes = 15 };
     }
 }

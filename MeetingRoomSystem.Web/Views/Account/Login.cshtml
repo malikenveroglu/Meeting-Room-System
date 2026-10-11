@@ -22,6 +22,11 @@
             <div class="card-body login-card-body">
                 <p class="login-box-msg">Hesabınıza daxil olun</p>
 
+                @if (TempData["LoginInfo"] is string info)
+                {
+                    <div class="alert alert-success py-2">@info</div>
+                }
+
                 <form asp-controller="Account" asp-action="Login" method="post">
                     <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
                     <input type="hidden" asp-for="ReturnUrl" />

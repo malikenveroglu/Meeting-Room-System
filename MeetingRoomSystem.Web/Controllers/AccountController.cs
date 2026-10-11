@@ -108,14 +108,76 @@ namespace MeetingRoomSystem.Web.Controllers
                 return View(model);
             }
 
-            var auth = await TryReadAuthAsync(response);
-            if (auth == null)
+            TempData["RegisterEmail"] = model.Email.Trim();
+            return RedirectToAction(nameof(CheckEmail));
+        }
+
+        [HttpGet]
+        public IActionResult CheckEmail()
+        {
+            var email = TempData.Peek("RegisterEmail") as string;
+            if (string.IsNullOrEmpty(email)) return RedirectToAction(nameof(Register));
+
+            return View(new CheckEmailVM { Email = email });
+        }
+
+        [HttpPost]
+        [RateLimit("Resend")]
+        public async Task<IActionResult> CheckEmail(CheckEmailVM model)
+        {
+            model.Info = null;
+            if (!ModelState.IsValid) return View(model);
+
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+
+            HttpResponseMessage response;
+            try
             {
-                return RedirectToAction("Login");
+                response = await client.PostAsJsonAsync("api/accounts/resend-confirmation", new { Email = model.Email });
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+            {
+                ModelState.AddModelError(string.Empty, ServerUnavailableMessage);
+                return View(model);
             }
 
-            await SignInUserAsync(auth);
-            return RedirectToAction("Index", "Home");
+            if (!response.IsSuccessStatusCode)
+            {
+                var error = await TryReadErrorAsync(response);
+                ModelState.AddModelError(string.Empty, error ?? "Email göndərilmədi.");
+                return View(model);
+            }
+
+            model.Info = "Təsdiq linki yenidən göndərildi.";
+            return View(model);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ConfirmRegistration(string? token)
+        {
+            if (string.IsNullOrWhiteSpace(token))
+                return View(new ConfirmRegistrationVM { Error = "Təsdiq linki etibarsızdır." });
+
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+
+            HttpResponseMessage response;
+            try
+            {
+                response = await client.PostAsJsonAsync("api/accounts/confirm-registration", new { Token = token });
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+            {
+                return View(new ConfirmRegistrationVM { Error = ServerUnavailableMessage });
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var error = await TryReadErrorAsync(response);
+                return View(new ConfirmRegistrationVM { Error = error ?? "Hesab təsdiqlənmədi." });
+            }
+
+            TempData["LoginInfo"] = "Hesabınız təsdiqləndi. İndi daxil ola bilərsiniz.";
+            return RedirectToAction(nameof(Login));
         }
 
         [HttpPost]
