@@ -19,17 +19,20 @@ namespace MeetingRoomSystem.Modules.Identity.Controllers
     public class AccountsController : ControllerBase
     {
         private readonly IAuthenticationService _authenticationService;
+        private readonly IRegistrationService _registrationService;
         private readonly IValidator<RegisterDto> _registerValidator;
         private readonly IValidator<LoginDto> _loginValidator;
         private readonly IMediator _mediator;
 
         public AccountsController(
             IAuthenticationService authenticationService,
+            IRegistrationService registrationService,
             IValidator<RegisterDto> registerValidator,
             IValidator<LoginDto> loginValidator,
             IMediator mediator)
         {
             _authenticationService = authenticationService;
+            _registrationService = registrationService;
             _registerValidator = registerValidator;
             _loginValidator = loginValidator;
             _mediator = mediator;
@@ -41,8 +44,24 @@ namespace MeetingRoomSystem.Modules.Identity.Controllers
         {
             await _registerValidator.ValidateAndThrowAsync(request);
 
-            var response = await _authenticationService.RegisterAsync(request);
-            return Created(string.Empty, response);
+            var response = await _registrationService.StartAsync(request);
+            return Accepted(response);
+        }
+
+        [AllowAnonymous]
+        [HttpPost("confirm-registration")]
+        public async Task<IActionResult> ConfirmRegistration([FromBody] ConfirmRegistrationRequest request)
+        {
+            var result = await _registrationService.ConfirmAsync(request.Token);
+            return Ok(result);
+        }
+
+        [AllowAnonymous]
+        [HttpPost("resend-confirmation")]
+        public async Task<IActionResult> ResendConfirmation([FromBody] ResendConfirmationRequest request)
+        {
+            var result = await _registrationService.ResendAsync(request.Email);
+            return Ok(result);
         }
 
         [AllowAnonymous]
