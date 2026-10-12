@@ -1,0 +1,104 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Admin.Coworking.CoworkingIndexVM
+@inject IConfiguration Configuration
+@{
+    var apiBaseUrl = (Configuration["ApiBaseUrl"] ?? "https://localhost:7000/").TrimEnd('/');
+    var space = Model.Space;
+}
+
+@section Title {
+    Coworking
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Coworking</h3>
+    @if (space != null)
+    {
+        <a asp-area="Admin" asp-controller="Coworking" asp-action="Edit" class="btn btn-primary">
+            <i class="bi bi-pencil me-1"></i>Məkanı redaktə et
+        </a>
+    }
+</div>
+
+@if (space == null)
+{
+    <div class="card" style="max-width: 640px;">
+        <div class="card-body text-center py-5">
+            <i class="bi bi-cup-hot fs-1 text-muted d-block mb-2"></i>
+            <h5>Coworking məkanı hələ yaradılmayıb</h5>
+            <p class="text-muted mb-3">
+                Kafe-lounge tipli açıq zona. Saatla bron olunmur, müştərilər aylıq abunəlik alır.
+                Yaradıldıqdan sonra saytın Coworking səhifəsində şəkilləri görünəcək.
+            </p>
+            <a asp-area="Admin" asp-controller="Coworking" asp-action="Create" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>Coworking məkanı yarat
+            </a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-md-3">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted small">Yer sayı</div>
+                <div class="fs-3 fw-bold">@space.Capacity</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted small">Mərtəbə</div>
+                <div class="fs-5 fw-bold">@space.FloorName</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted small">Aktiv abunəliklər</div>
+                <div class="fs-3 fw-bold text-muted">—</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted small">Planlar</div>
+                <div class="fw-semibold">1 ay · 6 ay · 12 ay</div>
+            </div></div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header"><strong>@space.Name</strong></div>
+        <div class="card-body">
+            <div class="d-flex flex-wrap gap-3 mb-3">
+                @foreach (var photo in space.Photos.OrderByDescending(p => p.IsMain))
+                {
+                    <div class="text-center">
+                        <img src="@(apiBaseUrl + photo.PhotoUrl)" alt="Coworking şəkli"
+                             style="width:160px;height:120px;object-fit:cover;" class="rounded border d-block mb-1" />
+                        @if (photo.IsMain)
+                        {
+                            <span class="badge text-bg-success">Əsas</span>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="text-muted small mb-1">Avadanlıqlar</div>
+            @if (space.Equipment.Count > 0)
+            {
+                <div class="d-flex flex-wrap gap-2">
+                    @foreach (var eq in space.Equipment)
+                    {
+                        <span class="badge text-bg-light border">@eq.Name</span>
+                    }
+                </div>
+            }
+            else
+            {
+                <span class="text-muted">Avadanlıq qeyd olunmayıb.</span>
+            }
+        </div>
+    </div>
+
+    <div class="alert alert-secondary mb-0">
+        Abunəliklər, QR ilə giriş yoxlaması və məkanın müvəqqəti bağlanması bu bölməyə növbəti mərhələdə əlavə olunacaq.
+    </div>
+}
