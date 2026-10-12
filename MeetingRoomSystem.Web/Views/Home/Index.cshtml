@@ -12,8 +12,8 @@
             Bullets: new[] { "30 dəqiqədən 24 saata qədər", "Otağın tutumundan çox iştirakçı yazıla bilməz", "Sorğunu administrator təsdiqləyir" }),
         (Num: 3, Suffix: "cü", Name: "Ofislər", Chip: "Aylıq", Text: "Öz komandan üçün daimi məkan. Açarını götür, işə başla.", Unit: "/ aydan",
             Bullets: new[] { "Aylıq icarə", "Otağın tutumuna uyğun komanda", "Sorğunu administrator təsdiqləyir" }),
-        (Num: 4, Suffix: "cü", Name: "Coworking", Chip: "Gündəlik · aylıq", Text: "Açıq məkanda öz masan. Sakit işləmək istəyənlər üçün.", Unit: "/ gündən",
-            Bullets: new[] { "Gündəlik və ya aylıq seçim", "Ümumi mətbəx və görüş zonası", "Sorğunu administrator təsdiqləyir" })
+        (Num: 4, Suffix: "cü", Name: "Coworking", Chip: "Aylıq abunəlik", Text: "Kafe-lounge tipli açıq məkan: masalar, divanlar, noutbukla gəl, işlə və ya vaxt keçir.", Unit: "/ aydan",
+            Bullets: new[] { "1, 6 və ya 12 aylıq abunəlik", "QR kodla giriş, ödənişdən sonra e-poçta gəlir", "Yerlər saatla bloklanmır, istədiyin vaxt gəl" })
     };
     var samples = new[]
     {
@@ -114,6 +114,13 @@
             <div class="floor-info">
                 @foreach (var f in floors)
                 {
+                    var deckHref = f.Num switch
+                    {
+                        1 => "/Rooms?type=ConferenceHall",
+                        2 => "/Rooms?type=MeetingRoom",
+                        3 => "/Rooms?type=Office",
+                        _ => "/Rooms?type=Coworking"
+                    };
                     <article class="info-card" data-floor="@f.Num" hidden>
                         <div class="info-top">
                             <span class="chip">@f.Chip</span>
@@ -136,7 +143,7 @@
                             {
                                 <a asp-controller="Account" asp-action="Login" class="ticket-hint">Qiyməti görmək üçün daxil olun</a>
                             }
-                            <a href="/Rooms" class="btn btn-wood btn-sm">Biletlərə bax</a>
+                            <a href="@deckHref" class="btn btn-wood btn-sm">Biletlərə bax</a>
                         </div>
                     </article>
                 }

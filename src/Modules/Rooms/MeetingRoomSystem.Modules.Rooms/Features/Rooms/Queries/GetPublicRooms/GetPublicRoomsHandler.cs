@@ -1,4 +1,5 @@
 ﻿using MediatR;
+using MeetingRoomSystem.Modules.Rooms.Entities;
 using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetAllRooms;
 using MeetingRoomSystem.Shared.Models;
 
@@ -25,6 +26,8 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetPublicRooms
                 MaxCapacity: request.MaxCapacity,
                 Tier: request.Tier,
                 Type: request.Type,
+                FloorId: request.FloorId,
+                ExcludeType: request.Type is null ? RoomType.Coworking : (RoomType?)null,
                 SortBy: request.SortBy,
                 Descending: request.Descending,
                 Page: request.Page,

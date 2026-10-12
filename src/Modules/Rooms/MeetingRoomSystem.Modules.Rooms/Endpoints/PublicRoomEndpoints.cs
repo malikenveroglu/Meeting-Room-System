@@ -1,5 +1,6 @@
 ﻿using MediatR;
 using MeetingRoomSystem.Modules.Rooms.Entities;
+using MeetingRoomSystem.Modules.Rooms.Features.Floors.Queries.GetAllFloors;
 using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetAllRooms;
 using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetPublicRoomById;
 using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetPublicRooms;
@@ -21,6 +22,12 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
             group.MapGet("/", GetRooms);
             group.MapGet("/summary", GetSummary);
             group.MapGet("/{id:long}", GetRoom);
+
+            var floors = app.MapGroup("/api/public/floors")
+                .WithTags("Public Floors")
+                .AllowAnonymous();
+
+            floors.MapGet("/", GetFloors);
         }
 
         private static async Task<IResult> GetRooms(
@@ -33,11 +40,18 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
             RoomSortBy sortBy = RoomSortBy.Name,
             bool descending = false,
             int page = 1,
-            int pageSize = 12)
+            int pageSize = 12,
+            long? floorId = null)
         {
             var result = await mediator.Send(new GetPublicRoomsQuery(
-                search, minCapacity, maxCapacity, tier, type, sortBy, descending, page, pageSize));
+                search, minCapacity, maxCapacity, tier, type, sortBy, descending, page, pageSize, floorId));
             return Results.Ok(result);
+        }
+
+        private static async Task<IResult> GetFloors(IMediator mediator)
+        {
+            var result = await mediator.Send(new GetAllFloorsQuery(PageSize: 1000));
+            return Results.Ok(result.Items);
         }
 
         private static async Task<IResult> GetSummary(IMediator mediator)

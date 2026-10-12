@@ -10,6 +10,7 @@ namespace MeetingRoomSystem.Web.Utilities.Extensions
             RoomType.ConferenceHall => "Konfrans zalı",
             RoomType.MeetingRoom => "Görüş otağı",
             RoomType.Office => "Ofis",
+            RoomType.Coworking => "Coworking",
             _ => type.ToString()
         };
 
@@ -18,6 +19,7 @@ namespace MeetingRoomSystem.Web.Utilities.Extensions
             RoomType.ConferenceHall => booking == BookingType.Hourly,
             RoomType.MeetingRoom => true,
             RoomType.Office => booking == BookingType.Monthly,
+            RoomType.Coworking => false,
             _ => false
         };
 
@@ -25,6 +27,7 @@ namespace MeetingRoomSystem.Web.Utilities.Extensions
         {
             RoomType.ConferenceHall => $"{room.PricePerHour:N2} ₼/saat",
             RoomType.Office => $"{room.PricePerMonth:N2} ₼/ay",
+            RoomType.Coworking => $"{room.PricePerMonth:N2} ₼/ay (abunəlik)",
             _ => $"{room.PricePerHour:N2} ₼/saat · {room.PricePerMonth:N2} ₼/ay"
         };
 

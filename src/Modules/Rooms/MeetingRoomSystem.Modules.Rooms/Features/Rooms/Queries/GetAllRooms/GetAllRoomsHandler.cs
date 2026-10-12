@@ -48,7 +48,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetAllRooms
             {
                 foreach (var equipmentId in equipmentIds)
                 {
-                    var id = equipmentId; 
+                    var id = equipmentId;
                     query = query.Where(r => r.RoomEquipments.Any(re => re.EquipmentId == id));
                 }
             }
@@ -58,6 +58,9 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetAllRooms
 
             if (request.Type.HasValue)
                 query = query.Where(r => r.Type == request.Type.Value);
+
+            if (request.ExcludeType.HasValue)
+                query = query.Where(r => r.Type != request.ExcludeType.Value);
 
             if (request.MinPricePerHour is > 0)
                 query = query.Where(r => r.PricePerHour >= request.MinPricePerHour);

@@ -18,5 +18,6 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetAllRooms
         RoomSortBy SortBy = RoomSortBy.Name,
         bool Descending = false,
         int Page = 1,
-        int PageSize = 10) : IRequest<PagedResult<RoomResponse>>;
+        int PageSize = 10,
+        RoomType? ExcludeType = null) : IRequest<PagedResult<RoomResponse>>;
 }

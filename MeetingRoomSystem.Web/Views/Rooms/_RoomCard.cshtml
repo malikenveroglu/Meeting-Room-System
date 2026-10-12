@@ -1,0 +1,72 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Rooms.RoomCardVM
+@using MeetingRoomSystem.Web.Utilities.Enums
+@using MeetingRoomSystem.Web.Utilities.Extensions
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+
+@{
+    var apiBase = (Configuration["ApiBaseUrl"] ?? "https://localhost:7000/").TrimEnd('/');
+    var r = Model.Room;
+    var main = r.Photos.FirstOrDefault(p => p.IsMain) ?? r.Photos.FirstOrDefault();
+    var shown = r.Equipment.Take(3).ToList();
+    var more = r.Equipment.Count - shown.Count;
+    var returnUrl = Context.Request.Path.Value + Context.Request.QueryString.Value;
+}
+
+<article class="room-card">
+    <div class="room-photo">
+        @if (main != null)
+        {
+            <img src="@(apiBase + main.PhotoUrl)" alt="@r.Name" loading="lazy" />
+        }
+        else
+        {
+            <div class="ph"><partial name="_TypeIcon" model="r.Type" /></div>
+        }
+        <span class="chip room-badge">@r.Type.Label()</span>
+    </div>
+    <div class="room-body">
+        <h3>@r.Name</h3>
+        <div class="room-meta">
+            <span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" /></svg>
+                @r.Capacity nəfər
+            </span>
+            <span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l9-5 9 5-9 5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5" /></svg>
+                @r.FloorName
+            </span>
+        </div>
+        @if (shown.Count > 0)
+        {
+            <ul class="eq-chips">
+                @foreach (var e in shown)
+                {
+                    <li>@e</li>
+                }
+                @if (more > 0)
+                {
+                    <li>+@more</li>
+                }
+            </ul>
+        }
+    </div>
+    <div class="ticket-tear" aria-hidden="true"></div>
+    <div class="ticket-foot">
+        @if (Model.Price != null)
+        {
+            if (r.Type == RoomType.Office)
+            {
+                <span class="ticket-price">@Model.Price.PricePerMonth.ToString("0.##") <span class="cur">₼</span> / ay</span>
+            }
+            else
+            {
+                <span class="ticket-price">@Model.Price.PricePerHour.ToString("0.##") <span class="cur">₼</span> / saat</span>
+            }
+        }
+        else
+        {
+            <a class="ticket-hint" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@returnUrl">Qiyməti görmək üçün daxil olun</a>
+        }
+        <a class="btn btn-wood btn-sm" asp-controller="Rooms" asp-action="Details" asp-route-id="@r.Id" asp-route-date="@Model.DateText" asp-route-from="@Model.FromText" asp-route-to="@Model.ToText">Ətraflı</a>
+    </div>
+</article>
