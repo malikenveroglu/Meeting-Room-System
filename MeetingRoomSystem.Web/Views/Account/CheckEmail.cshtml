@@ -1,55 +1,27 @@
 ﻿@model MeetingRoomSystem.Web.ViewModels.Accounts.CheckEmailVM
 @{
-    Layout = null;
+    Layout = "_AuthLayout";
 }
-<!doctype html>
-<html lang="az">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Emailinizi yoxlayın - RoomSync</title>
 
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@@fontsource/source-sans-3@@5.0.12/index.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@@1.13.1/font/bootstrap-icons.min.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/admin-lte@@4.10.0/dist/css/adminlte.min.css" />
-</head>
-<body class="register-page bg-body-secondary">
-    <main class="register-box">
-        <h1 class="register-logo">
-            <a asp-controller="Home" asp-action="Index"><b>Room</b>Sync</a>
-        </h1>
-        <div class="card">
-            <div class="card-body register-card-body">
-                <p class="register-box-msg">Emailinizi yoxlayın</p>
+@section Title {
+    E-poçtunu yoxla
+}
 
-                <p class="text-center">
-                    Təsdiq linki <strong>@Model.Email</strong> ünvanına göndərildi.
-                    Hesabınız link açılandan sonra yaradılacaq. Link 24 saat etibarlıdır.
-                </p>
-                <p class="text-center text-secondary small">Email gəlmədisə, spam qovluğunu da yoxlayın.</p>
+<h1>E-poçtunu yoxla</h1>
+<p class="auth-sub">Təsdiq linki <strong>@Model.Email</strong> ünvanına göndərildi.</p>
 
-                @if (!string.IsNullOrEmpty(Model.Info))
-                {
-                    <div class="alert alert-success py-2">@Model.Info</div>
-                }
+<p class="auth-text">Hesabın link açılandan sonra yaradılacaq. Link 24 saat etibarlıdır.</p>
+<p class="auth-note">E-poçt gəlmədisə, spam qovluğunu da yoxla.</p>
 
-                <form asp-controller="Account" asp-action="CheckEmail" method="post">
-                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
-                    <input type="hidden" asp-for="Email" />
-                    <div class="d-grid gap-2">
-                        <button type="submit" class="btn btn-outline-primary">Linki yenidən göndər</button>
-                    </div>
-                </form>
+@if (!string.IsNullOrEmpty(Model.Info))
+{
+    <div class="auth-alert auth-alert-ok">@Model.Info</div>
+}
 
-                <p class="mb-0 mt-3">
-                    <a asp-controller="Account" asp-action="Login" class="text-center">Giriş səhifəsinə qayıt</a>
-                </p>
-            </div>
-        </div>
-    </main>
+<form asp-controller="Account" asp-action="CheckEmail" method="post">
+    <div asp-validation-summary="ModelOnly" class="auth-error"></div>
+    <input type="hidden" asp-for="Email" />
+    <button type="submit" class="auth-btn auth-btn-ghost">Linki yenidən göndər</button>
+</form>
 
-    <script src="https://cdn.jsdelivr.net/npm/@@popperjs/core@@2.11.8/dist/umd/popper.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@@5.3.8/dist/js/bootstrap.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/admin-lte@@4.10.0/dist/js/adminlte.min.js"></script>
-</body>
-</html>
+<p class="auth-alt"><a asp-controller="Account" asp-action="Login">Giriş səhifəsinə qayıt</a></p>

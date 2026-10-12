@@ -4,43 +4,45 @@
     Profilim
 }
 
-<div class="form-card">
-    <h1>Profilim</h1>
+<div class="container page">
+    <div class="form-card">
+        <h1 class="page-title">Profilim</h1>
 
-    @if (TempData["Success"] is string success)
-    {
-        <div class="alert alert-success">@success</div>
-    }
+        @if (TempData["Success"] is string success)
+        {
+            <div class="alert alert-success">@success</div>
+        }
 
-    <form asp-controller="Profile" asp-action="Index" method="post">
-        <div asp-validation-summary="ModelOnly" class="field-error"></div>
+        <form asp-controller="Profile" asp-action="Index" method="post">
+            <div asp-validation-summary="ModelOnly" class="field-error"></div>
 
-        <div class="form-row">
-            <label for="Email">Email</label>
-            <input asp-for="Email" readonly />
-        </div>
+            <div class="form-row">
+                <label for="Email">Email</label>
+                <input asp-for="Email" readonly />
+            </div>
 
-        <div class="form-row">
-            <label for="Name">Ad</label>
-            <input asp-for="Name" />
-            <span asp-validation-for="Name" class="field-error"></span>
-        </div>
+            <div class="form-row">
+                <label for="Name">Ad</label>
+                <input asp-for="Name" />
+                <span asp-validation-for="Name" class="field-error"></span>
+            </div>
 
-        <div class="form-row">
-            <label for="Surname">Soyad</label>
-            <input asp-for="Surname" />
-            <span asp-validation-for="Surname" class="field-error"></span>
-        </div>
+            <div class="form-row">
+                <label for="Surname">Soyad</label>
+                <input asp-for="Surname" />
+                <span asp-validation-for="Surname" class="field-error"></span>
+            </div>
 
-        <div class="form-row">
-            <label for="Company">Şirkət (məcburi deyil)</label>
-            <input asp-for="Company" autocomplete="organization" />
-            <span asp-validation-for="Company" class="field-error"></span>
-        </div>
+            <div class="form-row">
+                <label for="Company">Şirkət (məcburi deyil)</label>
+                <input asp-for="Company" autocomplete="organization" />
+                <span asp-validation-for="Company" class="field-error"></span>
+            </div>
 
-        <div class="form-actions">
-            <button type="submit">Yadda saxla</button>
-            <a asp-controller="Profile" asp-action="ChangePassword">Parolu dəyiş</a>
-        </div>
-    </form>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-wood">Yadda saxla</button>
+                <a asp-controller="Profile" asp-action="ChangePassword">Parolu dəyiş</a>
+            </div>
+        </form>
+    </div>
 </div>

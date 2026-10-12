@@ -1,7 +1,255 @@
 @section Title {
-    Admin Dashboard
+    Ark Business Center
 }
 
-<div class="text-center">
-    <h1>Meeting Room Booking System</h1>
-</div>
+@{
+    var isAuth = User.Identity?.IsAuthenticated == true;
+    var floors = new[]
+    {
+        (Num: 1, Suffix: "ci", Name: "Konfrans zalı", Chip: "Saatlıq", Text: "Böyük görüşlər, təlimlər və təqdimatlar üçün geniş zal.", Unit: "/ saatdan",
+            Bullets: new[] { "Ekran, səs sistemi, mikrofon", "30 dəqiqədən 24 saata qədər", "Sorğunu administrator təsdiqləyir" }),
+        (Num: 2, Suffix: "ci", Name: "Görüş otaqları", Chip: "Saatlıq", Text: "Qərarlar burada verilir. Proyektor, lövhə və video-zəng avadanlığı ilə.", Unit: "/ saatdan",
+            Bullets: new[] { "30 dəqiqədən 24 saata qədər", "Otağın tutumundan çox iştirakçı yazıla bilməz", "Sorğunu administrator təsdiqləyir" }),
+        (Num: 3, Suffix: "cü", Name: "Ofislər", Chip: "Aylıq", Text: "Öz komandan üçün daimi məkan. Açarını götür, işə başla.", Unit: "/ aydan",
+            Bullets: new[] { "Aylıq icarə", "Otağın tutumuna uyğun komanda", "Sorğunu administrator təsdiqləyir" }),
+        (Num: 4, Suffix: "cü", Name: "Coworking", Chip: "Gündəlik · aylıq", Text: "Açıq məkanda öz masan. Sakit işləmək istəyənlər üçün.", Unit: "/ gündən",
+            Bullets: new[] { "Gündəlik və ya aylıq seçim", "Ümumi mətbəx və görüş zonası", "Sorğunu administrator təsdiqləyir" })
+    };
+    var samples = new[]
+    {
+        (No: "01", Floor: "1-ci mərtəbə", Name: "Görüş otağı A", Info: "6 nəfər · Proyektor, lövhə"),
+        (No: "02", Floor: "2-ci mərtəbə", Name: "Görüş otağı B", Info: "10 nəfər · Ekran, video-zəng"),
+        (No: "03", Floor: "3-cü mərtəbə", Name: "Konfrans zalı", Info: "30 nəfər · Səs sistemi, mikrofon"),
+        (No: "04", Floor: "1-ci mərtəbə", Name: "Fokus otağı", Info: "2 nəfər · Səssiz, tək masa")
+    };
+}
+
+<section class="hero">
+    <div class="hero-stars" aria-hidden="true"></div>
+    <div class="hero-rain" aria-hidden="true"></div>
+    @if (isAuth)
+    {
+        <div class="hero-moon" aria-hidden="true"></div>
+    }
+    else
+    {
+        <aside class="hero-moon hero-moon-note" aria-label="Qeydiyyat çağırışı">
+            <p>Qiymətlər, təqvim və daha geniş məlumat üçün <em>qeydiyyatdan keç yaxud daxil ol</em></p>
+        </aside>
+    }
+    <div class="container hero-inner">
+        <p class="eyebrow">Ark Business Center · Bakı</p>
+        <h1>Dalğalar qalxanda,<br /><em>işin quru qalsın.</em></h1>
+        <p class="lead">Görüş otaqları, kirayə ofislər və coworking, hamısı bir gəmidə. Tufan nə qədər böyük olsa da, sənin masan hazırdır.</p>
+        <div class="hero-actions">
+            <a href="/Rooms" class="btn btn-lantern">Gəmiyə qalx</a>
+            <a href="#decks" class="btn btn-outline">Göyərtələrə bax</a>
+        </div>
+    </div>
+
+    <div class="hero-ship" aria-hidden="true">
+        <svg viewBox="0 0 320 170" class="ark">
+            <circle cx="24" cy="46" r="26" fill="#F2C14E" opacity=".12" class="lamp-glow" />
+            <line x1="24" y1="46" x2="40" y2="70" stroke="#4A2F1B" stroke-width="3" />
+            <circle cx="24" cy="46" r="6" fill="#F2C14E" class="lamp" />
+            <path d="M118 70 160 36l42 34z" fill="#8A5A32" stroke="#4A2F1B" stroke-width="3" stroke-linejoin="round" />
+            <rect x="124" y="70" width="72" height="34" fill="#6B4527" stroke="#4A2F1B" stroke-width="3" />
+            <circle cx="138" cy="86" r="6" fill="#F2C14E" class="win" />
+            <circle cx="154" cy="86" r="6" fill="#F2C14E" class="win" />
+            <circle cx="170" cy="86" r="6" fill="#F2C14E" class="win" />
+            <circle cx="186" cy="86" r="6" fill="#F2C14E" class="win" />
+            <path d="M40 98h240c-6 36-34 56-70 56H110c-36 0-64-20-70-56z" fill="#6B4527" stroke="#4A2F1B" stroke-width="3" stroke-linejoin="round" />
+            <path d="M52 114h216" stroke="#4A2F1B" stroke-width="2" opacity=".6" />
+            <circle cx="104" cy="126" r="5" fill="#F2C14E" />
+            <circle cx="122" cy="126" r="5" fill="#F2C14E" />
+            <circle cx="198" cy="126" r="5" fill="#F2C14E" />
+            <circle cx="216" cy="126" r="5" fill="#F2C14E" />
+            <path d="M280 98l24-22c2 12-2 22-8 30z" fill="#6B4527" stroke="#4A2F1B" stroke-width="3" stroke-linejoin="round" />
+        </svg>
+    </div>
+    <svg class="hero-waves" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
+        <path class="wave wave-1" d="M0 50c120-36 240-36 360 0s240 36 360 0 240-36 360 0 240 36 360 0v70H0z" />
+        <path class="wave wave-2" d="M0 80c120-30 240-30 360 0s240 30 360 0 240-30 360 0 240 30 360 0v40H0z" />
+    </svg>
+</section>
+
+<section class="section section-sea" id="decks">
+    <div class="container">
+        <p class="eyebrow center">Gəminin kəsiyi</p>
+        <h2 class="section-title center">Dörd mərtəbə, hər işə bir yer</h2>
+        <p class="section-sub center">Mərtəbəyə klik et, içində nələr olduğunu gör.</p>
+
+        <div class="ark-stage">
+            <div class="stage-row">
+                <button type="button" class="plaque plaque-prev" data-dir="-1" aria-label="Əvvəlki görünüş">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+                </button>
+                <div class="ship-view">
+                    <div class="ship" data-ship="a1"><partial name="~/Views/Home/Ark/_ArkALong.cshtml" /></div>
+                    <div class="ship" data-ship="a0"><partial name="~/Views/Home/Ark/_ArkA.cshtml" /></div>
+                    <div class="ship" data-ship="b1"><partial name="~/Views/Home/Ark/_ArkBLong.cshtml" /></div>
+                    <div class="ship" data-ship="b0"><partial name="~/Views/Home/Ark/_ArkB.cshtml" /></div>
+                </div>
+                <button type="button" class="plaque plaque-next" data-dir="1" aria-label="Növbəti görünüş">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+                </button>
+            </div>
+
+            <p class="stage-caption" aria-live="polite">Uzununa kəsik</p>
+
+            <div class="look-row">
+                <button type="button" class="look-btn" aria-pressed="false">
+                    <span class="look-track" aria-hidden="true"><span class="look-knob"></span></span>
+                    Mühəndis görünüşü
+                </button>
+            </div>
+
+            <div class="floor-tabs">
+                @foreach (var f in floors)
+                {
+                    <button type="button" class="floor-tab" data-floor="@f.Num" aria-pressed="false"><small>@f.Num</small>@f.Name</button>
+                }
+            </div>
+
+            <div class="floor-info">
+                @foreach (var f in floors)
+                {
+                    <article class="info-card" data-floor="@f.Num" hidden>
+                        <div class="info-top">
+                            <span class="chip">@f.Chip</span>
+                            <span class="info-floor">@f.Num-@f.Suffix mərtəbə</span>
+                        </div>
+                        <h3>@f.Name</h3>
+                        <p>@f.Text</p>
+                        <ul>
+                            @foreach (var b in f.Bullets)
+                            {
+                                <li>@b</li>
+                            }
+                        </ul>
+                        <div class="panel-foot">
+                            @if (isAuth)
+                            {
+                                <span class="panel-price">[QİYMƏT] <span class="cur">₼</span> @f.Unit</span>
+                            }
+                            else
+                            {
+                                <a asp-controller="Account" asp-action="Login" class="ticket-hint">Qiyməti görmək üçün daxil olun</a>
+                            }
+                            <a href="/Rooms" class="btn btn-wood btn-sm">Biletlərə bax</a>
+                        </div>
+                    </article>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section section-night" id="journey">
+    <div class="container">
+        <p class="eyebrow center">Səyahət planı</p>
+        <h2 class="section-title center">Dörd addım, quru torpağa qədər</h2>
+        <ol class="journey">
+            <li><span class="step-num">1</span><h3>Lövbəri qaldır</h3><p>Məkanı seç: otaq, ofis və ya coworking. Nəfər sayına və avadanlığa görə süz.</p></li>
+            <li><span class="step-num">2</span><h3>Kompası qur</h3><p>Tarixi və saatı seç. Məşğul vaxtlar görünür, qiymət dərhal hesablanır.</p></li>
+            <li><span class="step-num">3</span><h3>Möhürü vur</h3><p>Sorğunu göndər. Administrator təsdiqləyir və nəticəni e-poçtla bildirir.</p></li>
+            <li><span class="step-num">4</span><h3>Quru torpaq</h3><p>Gəl, masan hazırdır. Plan dəyişsə, bronu özün ləğv et.</p></li>
+        </ol>
+    </div>
+</section>
+
+<section class="section section-tickets" id="tickets">
+    <div class="container">
+        <div class="tickets-head">
+            <div>
+                <p class="eyebrow">Üst göyərtə</p>
+                <h2 class="section-title">Görüş otaqları üçün biletlər</h2>
+            </div>
+            <a href="/Rooms" class="more">Bütün biletlərə bax →</a>
+        </div>
+        <div class="tickets">
+            @foreach (var t in samples)
+            {
+                <article class="ticket">
+                    <div class="ticket-top">
+                        <span>BİLET № @t.No</span><span>@t.Floor.ToUpper()</span>
+                    </div>
+                    <h3>@t.Name</h3>
+                    <p class="ticket-info">@t.Info</p>
+                    <div class="ticket-tear" aria-hidden="true"></div>
+                    <div class="ticket-foot">
+                        @if (isAuth)
+                        {
+                            <span class="ticket-price">[QİYMƏT] <span class="cur">₼</span> / saat</span>
+                        }
+                        else
+                        {
+                            <a asp-controller="Account" asp-action="Login" class="ticket-hint">Qiyməti görmək üçün daxil olun</a>
+                        }
+                        <a href="/Rooms" class="btn btn-dark btn-sm">Bron et</a>
+                    </div>
+                </article>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="section section-rules">
+    <svg class="rules-wave" viewBox="0 0 1440 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h1440v14c-60 14-120 14-180 0s-120-14-180 0-120 14-180 0-120-14-180 0-120 14-180 0-120-14-180 0-120 14-180 0-120-14-180 0V0z" /></svg>
+    <div class="container">
+        <p class="eyebrow center eyebrow-dark">Gəminin qaydaları</p>
+        <h2 class="section-title center">Sadə və aydın</h2>
+        <div class="rules">
+            <div class="rule">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2" /><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6" /><circle cx="17" cy="9" r="2.4" /><path d="M16 14c3 0 5 2 5 5" /></svg>
+                <div><h3>Tutumdan artıq sərnişin yox</h3><p>Otağın tutumu neçədirsə, iştirakçı siyahısı ondan uzun ola bilməz.</p></div>
+            </div>
+            <div class="rule">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
+                <div><h3>Boş yerlər açıq görünür</h3><p>Hər otağın məşğul saatlarını görürsən. Kimin bron etdiyi isə görünmür.</p></div>
+            </div>
+            <div class="rule">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m8 12.5 3 3 5-6" /></svg>
+                <div><h3>Təsdiq e-poçtla gəlir</h3><p>Sorğunu göndərirsən, administrator baxır və nəticə poçtuna düşür.</p></div>
+            </div>
+            <div class="rule">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2" /><path d="M4 4v5h5" /></svg>
+                <div><h3>Ləğv etmək asandır</h3><p>“Mənim bronlarım” bölməsindən bir kliklə ləğv edə bilərsən.</p></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="finale">
+    <div class="rainbow" aria-hidden="true">
+        <svg viewBox="0 0 400 210">
+            <g fill="none" stroke-width="14">
+                <path d="M16 210a184 184 0 0 1 368 0" stroke="#E4572E" />
+                <path d="M30 210a170 170 0 0 1 340 0" stroke="#F2A541" />
+                <path d="M44 210a156 156 0 0 1 312 0" stroke="#F2D45C" />
+                <path d="M58 210a142 142 0 0 1 284 0" stroke="#7FC6A4" />
+                <path d="M72 210a128 128 0 0 1 256 0" stroke="#4E9FD8" />
+                <path d="M86 210a114 114 0 0 1 228 0" stroke="#7C6FD6" />
+            </g>
+            <g transform="translate(172 92)">
+                <g class="dove">
+                    <path d="M0 14c8-12 22-14 34-8 8-10 20-12 28-6-6 2-10 6-12 10 10 2 16 8 18 14-10-4-20-4-30 0-8 6-24 8-38-2z" fill="#fff" stroke="#d8d2c0" stroke-width="1" />
+                    <path d="M62 20c10-2 16 0 22 6" fill="none" stroke="#6E8B3D" stroke-width="2" stroke-linecap="round" />
+                    <ellipse cx="72" cy="20" rx="3" ry="1.6" fill="#6E8B3D" /><ellipse cx="78" cy="23" rx="3" ry="1.6" fill="#6E8B3D" />
+                </g>
+            </g>
+        </svg>
+    </div>
+    <div class="container finale-inner">
+        <h2>Tufan bitdi. <em>Yerin hazırdır.</em></h2>
+        <p>Aylıq ofis və ya coworking üçün bizə yazın, sizə ən yaxşı kayutanı ayıraq.</p>
+        <div class="hero-actions center-actions">
+            <a href="#contact" class="btn btn-dark">Bizimlə əlaqə</a>
+            <a href="/Rooms" class="btn btn-outline-dark">Otaqlara bax</a>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/ark-decks.js" asp-append-version="true"></script>
+}
