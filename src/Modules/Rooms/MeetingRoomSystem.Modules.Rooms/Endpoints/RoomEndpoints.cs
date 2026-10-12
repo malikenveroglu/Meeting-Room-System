@@ -87,7 +87,9 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
                 SortBy: sortBy,
                 Descending: descending,
                 Page: page,
-                PageSize: pageSize);
+                PageSize: pageSize,
+                // Coworking ayrıca admin bölməsində idarə olunur; yalnız type=Coworking göndəriləndə qayıdır.
+                ExcludeType: type is null ? RoomType.Coworking : null);
 
             var result = await mediator.Send(query);
             return Results.Ok(result);

@@ -243,6 +243,12 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
         [HttpPost]
         public async Task<IActionResult> Create(RoomFormVM model)
         {
+            if (model.Type == RoomType.Coworking)
+            {
+                TempData["Error"] = "Coworking ayrıca Coworking bölməsindən idarə olunur.";
+                return RedirectToAction("Index", "Coworking");
+            }
+
             var photoCount = model.Photos?.Count ?? 0;
             if (photoCount == 0)
             {
@@ -305,6 +311,9 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 TempData["Error"] = "Otaq tapılmadı.";
                 return RedirectToAction(nameof(Index));
             }
+
+            if (room.Type == RoomType.Coworking)
+                return RedirectToAction("Edit", "Coworking");
 
             var vm = new RoomFormVM
             {
