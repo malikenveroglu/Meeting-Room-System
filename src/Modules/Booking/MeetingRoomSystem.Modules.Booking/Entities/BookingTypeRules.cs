@@ -9,6 +9,7 @@ namespace MeetingRoomSystem.Modules.Booking.Entities
             RoomType.ConferenceHall => bookingType == BookingType.Hourly,
             RoomType.MeetingRoom => true,
             RoomType.Office => bookingType == BookingType.Monthly,
+            RoomType.Coworking => false,
             _ => false
         };
 
@@ -20,6 +21,7 @@ namespace MeetingRoomSystem.Modules.Booking.Entities
             {
                 RoomType.ConferenceHall => "Konfrans zalı yalnız saatlıq bron edilə bilər.",
                 RoomType.Office => "Ofis yalnız aylıq bron edilə bilər.",
+                RoomType.Coworking => "Coworking bron edilmir, yalnız aylıq abunəlik kimi əldə edilir.",
                 _ => "Bu otaq üçün seçilmiş bron növü mümkün deyil."
             });
         }

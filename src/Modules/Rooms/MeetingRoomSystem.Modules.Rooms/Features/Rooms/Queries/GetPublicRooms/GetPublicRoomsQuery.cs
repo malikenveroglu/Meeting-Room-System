@@ -14,5 +14,6 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetPublicRooms
         RoomSortBy SortBy = RoomSortBy.Name,
         bool Descending = false,
         int Page = 1,
-        int PageSize = 12) : IRequest<PagedResult<PublicRoomResponse>>;
+        int PageSize = 12,
+        long? FloorId = null) : IRequest<PagedResult<PublicRoomResponse>>;
 }

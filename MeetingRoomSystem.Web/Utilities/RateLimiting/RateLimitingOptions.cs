@@ -17,5 +17,7 @@
         public RateLimitRule Resend { get; set; } = new() { PermitLimit = 5, WindowMinutes = 10 };
 
         public RateLimitRule ChangePassword { get; set; } = new() { PermitLimit = 5, WindowMinutes = 15 };
+
+        public RateLimitRule RoomSearch { get; set; } = new() { PermitLimit = 60, WindowMinutes = 1 };
     }
 }

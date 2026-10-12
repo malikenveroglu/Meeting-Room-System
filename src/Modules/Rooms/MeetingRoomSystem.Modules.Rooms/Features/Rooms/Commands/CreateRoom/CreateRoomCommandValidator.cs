@@ -23,7 +23,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.CreateRoom
                 .IsInEnum().WithMessage("Tier Standard, Premium və ya VIP olmalıdır.");
 
             RuleFor(x => x.Type)
-                .IsInEnum().WithMessage("Otaq növü Konfrans zalı, Görüş otağı və ya Ofis olmalıdır.");
+                .IsInEnum().WithMessage("Otaq növü Konfrans zalı, Görüş otağı, Ofis və ya Coworking olmalıdır.");
         }
     }
 }

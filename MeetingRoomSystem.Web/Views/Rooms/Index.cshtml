@@ -1,0 +1,225 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Rooms.RoomsIndexVM
+@using MeetingRoomSystem.Web.Utilities
+@using MeetingRoomSystem.Web.Utilities.Enums
+@using MeetingRoomSystem.Web.ViewModels.Rooms
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+
+@section Title {
+    Biletlər
+}
+
+@{
+    var typeChips = new (RoomType? Value, string Label)[]
+    {
+        (null, "Hamısı"),
+        (RoomType.ConferenceHall, "Konfrans zalı"),
+        (RoomType.MeetingRoom, "Görüş otağı"),
+        (RoomType.Office, "Ofis"),
+        (RoomType.Coworking, "Coworking"),
+    };
+    var apiBase = (Configuration["ApiBaseUrl"] ?? "https://localhost:7000/").TrimEnd('/');
+    var showCowork = Model.CoworkingOnly || (Model.Type == null && !Model.SearchActive);
+    var cwPhotos = Model.Coworking?.Photos.OrderByDescending(p => p.IsMain).ToList() ?? new List<MeetingRoomSystem.Web.Models.PublicRoomPhotoDto>();
+    var today = BakuTime.Today.ToString("yyyy-MM-dd");
+    var returnUrl = Context.Request.Path.Value + Context.Request.QueryString.Value;
+}
+
+<section class="page-head">
+    <div class="hero-stars" aria-hidden="true"></div>
+    <div class="hero-rain" aria-hidden="true"></div>
+    <div class="container">
+        <p class="eyebrow">Biletlər</p>
+        <h1>Gəmidə <em>yerini seç</em></h1>
+        @if (Model.IsAuthenticated)
+        {
+            <p>Tarix və saat seç, o vaxt boş olan otaqları görək. Yaxud bütün otaqlara bax.</p>
+        }
+        else
+        {
+            <p>Otaq növünü seç, hər növün otaqlarına və imkanlarına bax.</p>
+        }
+    </div>
+</section>
+
+<section class="rooms-body">
+    <div class="container">
+        @if (Model.IsAuthenticated)
+        {
+        <form method="get" asp-controller="Rooms" asp-action="Index" class="search-panel" id="roomSearch">
+                <div class="search-row">
+                    <div class="fld">
+                        <label for="date">Tarix</label>
+                        <input id="date" name="date" type="date" min="@today" value="@(Model.Date?.ToString("yyyy-MM-dd"))" />
+                    </div>
+                    <div class="fld">
+                        <label for="from">Başlama</label>
+                        <input id="from" name="from" type="time" value="@(Model.From?.ToString(@"hh\:mm"))" />
+                    </div>
+                    <div class="fld">
+                        <label for="to">Bitmə</label>
+                        <input id="to" name="to" type="time" value="@(Model.To?.ToString(@"hh\:mm"))" />
+                    </div>
+                    <button type="submit" class="btn btn-lantern">Boş otaqları göstər</button>
+                </div>
+
+                <div class="search-filters">
+                    <div class="fld">
+                        <label>Növ</label>
+                        <div class="chip-group" role="radiogroup" aria-label="Otaq növü">
+                            @foreach (var t in typeChips)
+                            {
+                                var key = t.Value?.ToString() ?? "";
+                                var id = "type-" + (key == "" ? "all" : key);
+                                <span class="chip-radio">
+                                    <input type="radio" name="type" id="@id" value="@key" checked="@(Model.Type == t.Value)" data-autosubmit />
+                                    <label for="@id" class="chip-btn">@t.Label</label>
+                                </span>
+                            }
+                        </div>
+                    </div>
+                    <div class="fld">
+                        <label for="minCapacity">Min. tutum</label>
+                        <input id="minCapacity" name="minCapacity" type="number" min="1" placeholder="məs. 8" value="@Model.MinCapacity" />
+                    </div>
+                    <div class="fld">
+                        <label for="floorId">Mərtəbə</label>
+                        <select id="floorId" name="floorId" data-autosubmit>
+                            <option value="">Hamısı</option>
+                            @foreach (var f in Model.Floors)
+                            {
+                                <option value="@f.Id" selected="@(Model.FloorId == f.Id)">@f.Name</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <p class="search-note">Saatlıq bron: minimum 30 dəqiqə, maksimum 24 saat. Ofislər aylıq verilir, ona görə vaxt axtarışı onlara aid deyil.</p>
+            </form>
+        }
+        else
+        {
+        <nav class="search-panel type-nav" aria-label="Otaq növləri">
+            <div class="fld">
+                <label>Növ</label>
+                <div class="chip-group">
+                    @foreach (var t in typeChips)
+                    {
+                        var isOn = Model.Type == t.Value;
+                        <a class="chip-btn @(isOn ? "is-on" : "")" aria-current="@(isOn ? "page" : null)"
+                           href="@(t.Value.HasValue ? "/Rooms?type=" + t.Value.Value : "/Rooms")">@t.Label</a>
+                    }
+                </div>
+            </div>
+        </nav>
+        }
+
+        @if (!Model.CoworkingOnly)
+        {
+        <div asp-validation-summary="ModelOnly" class="rooms-alert"></div>
+            @if (!string.IsNullOrEmpty(Model.SearchError))
+            {
+                <div class="rooms-alert" role="alert">@Model.SearchError</div>
+            }
+            @if (!string.IsNullOrEmpty(Model.SearchNote))
+            {
+                <div class="rooms-note">@Model.SearchNote</div>
+            }
+
+            <div class="result-head">
+                <h2>@(Model.Rooms.Count == 0 ? "Otaq tapılmadı" : $"{Model.Rooms.Count} otaq tapıldı")</h2>
+                @if (Model.SearchActive)
+                {
+                    <span>@(Model.Date!.Value.ToString("dd.MM.yyyy")) · @(Model.From!.Value.ToString(@"hh\:mm")) – @(Model.To!.Value.ToString(@"hh\:mm"))</span>
+                }
+            </div>
+
+            @if (Model.Rooms.Count == 0)
+            {
+                <div class="empty-state">
+                    <p>@(Model.SearchActive ? "Seçdiyin vaxtda boş otaq yoxdur. Başqa saat və ya tarix yoxla." : "Bu filtrlərə uyğun otaq yoxdur.")</p>
+                </div>
+            }
+            else
+            {
+                <div class="room-grid">
+                    @foreach (var card in Model.Rooms)
+                    {
+                        <partial name="_RoomCard" model="card" />
+                    }
+                </div>
+            }
+
+        }
+
+        @if (showCowork)
+        {
+            <section class="cowork" id="coworking" aria-labelledby="cw">
+                <div class="cowork-gallery">
+                    @if (cwPhotos.Count > 0)
+                    {
+                        @foreach (var ph in cwPhotos.Take(4))
+                        {
+                            <img src="@(apiBase + ph.PhotoUrl)" alt="Coworking" loading="lazy" />
+                        }
+                    }
+                    else
+                    {
+                        <div class="cowork-ph">
+                            <div class="ph"><partial name="_TypeIcon" model="RoomType.Coworking" /></div>
+                            <p>Coworking məkanının şəkilləri tezliklə burada olacaq.</p>
+                        </div>
+                    }
+                </div>
+                <div class="cowork-info">
+                    <span class="chip">Coworking</span>
+                    <h2 id="cw">Qalx və işlə, saat hesablamadan</h2>
+                    <p>Kafe-lounge tipli açıq zona: masalar, divanlar, kompüterinlə gəl, işlə və ya vaxt keçir. Bron yoxdur, aylıq abunəlik QR kodla giriş verir.</p>
+                    <ul>
+                        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>QR kod ödənişdən sonra e-poçta gəlir, telefonda da yüklənir</li>
+                        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>QR abunəlik bitənə qədər aktiv qalır</li>
+                        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>Yerlər saatla bloklanmır, istədiyin vaxt gəl</li>
+                    </ul>
+                    @if (!Model.IsAuthenticated)
+                    {
+                        <a class="ticket-hint cowork-hint" asp-controller="Account" asp-action="Login" asp-route-returnUrl="/Rooms?type=Coworking">Qiymətləri görmək üçün daxil olun</a>
+                    }
+                </div>
+                <div class="plans">
+                    @foreach (var plan in RoomsIndexVM.CoworkingPlans)
+                    {
+                        <div class="plan @(plan.Best ? "best" : "")">
+                            @if (plan.Best)
+                            {
+                                <span class="plan-tag">Ən sərfəli</span>
+                            }
+                            <div><b>@plan.Title</b><small>@plan.Sub</small></div>
+                            @if (Model.IsAuthenticated)
+                            {
+                                <span class="plan-price">@plan.Price.ToString("0.##") <span class="cur">₼</span></span>
+                            }
+                            else
+                            {
+                                <span class="plan-price plan-hidden" aria-label="Qiymət qeydiyyatlı istifadəçilərə göstərilir">••• <span class="cur">₼</span></span>
+                            }
+                        </div>
+                    }
+                    @if (Model.IsAuthenticated)
+                    {
+                        <a class="btn btn-lantern" href="/Coworking/Subscribe">Abunə ol</a>
+                    }
+                    else
+                    {
+                        <a class="btn btn-lantern" asp-controller="Account" asp-action="Login" asp-route-returnUrl="/Rooms?type=Coworking">Abunə olmaq üçün daxil ol</a>
+                    }
+                </div>
+            </section>
+        }
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('#roomSearch [data-autosubmit]').forEach(function (el) {
+            el.addEventListener('change', function () { el.form.submit(); });
+        });
+    </script>
+}

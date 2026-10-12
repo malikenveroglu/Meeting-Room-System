@@ -24,7 +24,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
         {
             var group = app.MapGroup("/api/rooms").WithTags("Rooms");
 
-            
+
             group.MapGet("/", GetAllRooms)
             .RequireAuthorization()
             .WithOpenApi(operation =>
@@ -98,7 +98,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
             var result = await mediator.Send(new GetRoomByIdQuery(id));
             return Results.Ok(result);
         }
-        
+
         private static async Task<IResult> CreateRoom(
             HttpRequest request, IMediator mediator, RoomsDbContext context,
             IWebHostEnvironment env, CancellationToken cancellationToken)
@@ -131,7 +131,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
             var type = RoomType.MeetingRoom;
             if (!string.IsNullOrWhiteSpace(rawType) &&
                 (!Enum.TryParse(rawType, true, out type) || !Enum.IsDefined(type)))
-                return Results.BadRequest(new { error = "Otaq növü Konfrans zalı, Görüş otağı və ya Ofis olmalıdır." });
+                return Results.BadRequest(new { error = "Otaq növü Konfrans zalı, Görüş otağı, Ofis və ya Coworking olmalıdır." });
 
             var equipmentIds = new List<long>();
             foreach (var raw in form["equipmentIds"])
@@ -169,7 +169,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
                     {
                         RoomId = created.Id,
                         PhotoUrl = url,
-                        IsMain = index == 0,  
+                        IsMain = index == 0,
                         CreatedAt = now.AddMilliseconds(index)
                     })
                     .ToList();
@@ -299,7 +299,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
                 throw;
             }
 
-            PhotoStorage.DeleteIfExists(oldUrl, env); 
+            PhotoStorage.DeleteIfExists(oldUrl, env);
 
             return Results.Ok(new RoomPhotoResponse(existing.Id, existing.PhotoUrl, existing.IsMain));
         }

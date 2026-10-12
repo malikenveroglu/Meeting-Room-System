@@ -41,7 +41,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetAvailab
                 .ToListAsync(cancellationToken);
 
             return candidateRooms.Items
-                .Where(r => !busyRoomIds.Contains(r.Id))
+                .Where(r => !busyRoomIds.Contains(r.Id)
+                         && r.Type != MeetingRoomSystem.Modules.Rooms.Entities.RoomType.Coworking)
                 .ToList();
         }
     }

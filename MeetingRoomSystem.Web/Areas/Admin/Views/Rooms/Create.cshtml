@@ -42,7 +42,7 @@
                 <select asp-for="Type" asp-items="Html.GetEnumSelectList<MeetingRoomSystem.Web.Utilities.Enums.RoomType>()" class="form-select"></select>
                 <span asp-validation-for="Type" class="text-danger"></span>
                 <div class="form-text">
-                    Konfrans zalı yalnız saatlıq, görüş otağı saatlıq və aylıq, ofis yalnız aylıq bron olunur.
+                    Konfrans zalı yalnız saatlıq, görüş otağı saatlıq və aylıq, ofis yalnız aylıq bron olunur. Coworking bron olunmur, yalnız aylıq abunəlik kimi satılır.
                     <strong>Növ yaradıldıqdan sonra dəyişdirilə bilməz.</strong>
                 </div>
             </div>
@@ -52,7 +52,7 @@
                 <select asp-for="Tier" asp-items="Html.GetEnumSelectList<MeetingRoomSystem.Web.Utilities.Enums.RoomTier>()" class="form-select"></select>
                 <span asp-validation-for="Tier" class="text-danger"></span>
                 <div class="form-text">
-                    Qiymət növə görə təyin olunur, səviyyə əmsal əlavə edir: Standard ×1, Premium ×2, VIP ×3.
+                    Qiymət növə görə təyin olunur, səviyyə əmsal əlavə edir: Standard ×1, Premium ×2, VIP ×3 (Coworking üçün səviyyə qiymətə təsir etmir).
                     <strong>Yaradıldıqdan sonra dəyişdirilə bilməz.</strong>
                 </div>
             </div>

@@ -9,10 +9,12 @@
                 RoomType.ConferenceHall => (200m, 0m),
                 RoomType.MeetingRoom => (50m, 200m),
                 RoomType.Office => (0m, 700m),
+                RoomType.Coworking => (0m, 50m),
                 _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Naməlum RoomType dəyəri."),
             };
 
-            var multiplier = tier switch
+            // Coworking-də səviyyə qiymətə təsir etmir.
+            var multiplier = type == RoomType.Coworking ? 1m : tier switch
             {
                 RoomTier.Standard => 1m,
                 RoomTier.Premium => 2m,
