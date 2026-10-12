@@ -1,0 +1,60 @@
+﻿<!DOCTYPE html>
+<html lang="az">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>
+        @if (IsSectionDefined("Title"))
+        {
+            @await RenderSectionAsync("Title")
+        }
+        else
+        {
+            @:Ark Business Center
+        }
+    </title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,700;0,800;1,700;1,800&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="auth-body">
+    <div class="auth-sky" aria-hidden="true">
+        <div class="auth-stars"></div>
+        <div class="auth-rain"></div>
+        <svg class="auth-moon" viewBox="0 0 150 150">
+            <defs>
+                <linearGradient id="moonG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6d8" /><stop offset="1" stop-color="#e2c77f" /></linearGradient>
+                <mask id="moonM"><rect width="150" height="150" fill="#fff" /><circle cx="58" cy="72" r="52" fill="#000" /></mask>
+            </defs>
+            <circle cx="80" cy="75" r="60" fill="url(#moonG)" mask="url(#moonM)" />
+        </svg>
+    </div>
+
+    <a asp-controller="Home" asp-action="Index" class="auth-back">&larr; Ana səhifə</a>
+
+    <main class="auth-wrap @(ViewData["Wide"] is true ? "wide" : "")">
+        <svg class="auth-ark" viewBox="0 0 320 170" aria-hidden="true">
+            <circle cx="24" cy="46" r="26" fill="#F2C14E" opacity=".12" />
+            <line x1="24" y1="46" x2="40" y2="70" stroke="#4A2F1B" stroke-width="3" />
+            <circle cx="24" cy="46" r="6" fill="#F2C14E" />
+            <path d="M118 70 160 36l42 34z" fill="#8A5A32" stroke="#4A2F1B" stroke-width="3" stroke-linejoin="round" />
+            <rect x="124" y="70" width="72" height="34" fill="#6B4527" stroke="#4A2F1B" stroke-width="3" />
+            <circle cx="138" cy="86" r="6" fill="#F2C14E" /><circle cx="154" cy="86" r="6" fill="#F2C14E" />
+            <circle cx="170" cy="86" r="6" fill="#F2C14E" /><circle cx="186" cy="86" r="6" fill="#F2C14E" />
+            <path d="M40 98h240c-6 36-34 56-70 56H110c-36 0-64-20-70-56z" fill="#6B4527" stroke="#4A2F1B" stroke-width="3" stroke-linejoin="round" />
+            <circle cx="104" cy="126" r="5" fill="#F2C14E" /><circle cx="122" cy="126" r="5" fill="#F2C14E" />
+            <circle cx="198" cy="126" r="5" fill="#F2C14E" /><circle cx="216" cy="126" r="5" fill="#F2C14E" />
+            <path d="M280 98l24-22c2 12-2 22-8 30z" fill="#6B4527" stroke="#4A2F1B" stroke-width="3" stroke-linejoin="round" />
+        </svg>
+        <div class="auth-card">
+            @RenderBody()
+        </div>
+    </main>
+
+    <svg class="auth-waves" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 40c120-36 240-36 360 0s240 36 360 0 240-36 360 0 240 36 360 0v50H0z" fill="#14405A" />
+        <path d="M0 62c120-26 240-26 360 0s240 26 360 0 240-26 360 0 240 26 360 0v28H0z" fill="#0F2F46" />
+    </svg>
+</body>
+</html>

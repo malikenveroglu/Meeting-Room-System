@@ -1,64 +1,37 @@
 ﻿@model MeetingRoomSystem.Web.ViewModels.Accounts.LoginVM
 @{
-    Layout = null;
+    Layout = "_AuthLayout";
 }
-<!doctype html>
-<html lang="az">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Giriş - RoomSync</title>
 
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@@fontsource/source-sans-3@@5.0.12/index.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@@1.13.1/font/bootstrap-icons.min.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/admin-lte@@4.10.0/dist/css/adminlte.min.css" />
-</head>
-<body class="login-page bg-body-secondary">
-    <main class="login-box">
-        <h1 class="login-logo">
-            <a asp-controller="Home" asp-action="Index"><b>Room</b>Sync</a>
-        </h1>
-        <div class="card">
-            <div class="card-body login-card-body">
-                <p class="login-box-msg">Hesabınıza daxil olun</p>
+@section Title {
+    Daxil ol
+}
 
-                @if (TempData["LoginInfo"] is string info)
-                {
-                    <div class="alert alert-success py-2">@info</div>
-                }
+<h1>Gəmiyə qalx</h1>
+<p class="auth-sub">Hesabına daxil ol və bron etməyə başla.</p>
 
-                <form asp-controller="Account" asp-action="Login" method="post">
-                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
-                    <input type="hidden" asp-for="ReturnUrl" />
+@if (TempData["LoginInfo"] is string info)
+{
+    <div class="auth-alert auth-alert-ok">@info</div>
+}
 
-                    <label class="visually-hidden" asp-for="UserName"></label>
-                    <div class="input-group mb-1">
-                        <input asp-for="UserName" class="form-control" placeholder="İstifadəçi adı" autocomplete="username" autofocus />
-                        <div class="input-group-text"><span class="bi bi-person"></span></div>
-                    </div>
-                    <span asp-validation-for="UserName" class="text-danger d-block mb-2"></span>
+<form asp-controller="Account" asp-action="Login" method="post">
+    <div asp-validation-summary="ModelOnly" class="auth-error"></div>
+    <input type="hidden" asp-for="ReturnUrl" />
 
-                    <label class="visually-hidden" asp-for="Password"></label>
-                    <div class="input-group mb-1">
-                        <input asp-for="Password" class="form-control" placeholder="Parol" autocomplete="current-password" />
-                        <div class="input-group-text"><span class="bi bi-lock-fill"></span></div>
-                    </div>
-                    <span asp-validation-for="Password" class="text-danger d-block mb-3"></span>
+    <div class="auth-row">
+        <label asp-for="UserName" class="auth-label">İstifadəçi adı</label>
+        <input asp-for="UserName" class="auth-input" autocomplete="username" autofocus />
+        <span asp-validation-for="UserName" class="auth-error"></span>
+    </div>
 
-                    <div class="d-grid gap-2">
-                        <button type="submit" class="btn btn-primary">Daxil ol</button>
-                    </div>
-                </form>
+    <div class="auth-row">
+        <label asp-for="Password" class="auth-label">Parol</label>
+        <input asp-for="Password" class="auth-input" autocomplete="current-password" />
+        <span asp-validation-for="Password" class="auth-error"></span>
+    </div>
 
-                <p class="mb-0 mt-3">
-                    <a asp-controller="Account" asp-action="Register" class="text-center">Hesabınız yoxdur? Qeydiyyatdan keçin</a>
-                </p>
-            </div>
-        </div>
-    </main>
+    <button type="submit" class="auth-btn">Daxil ol</button>
+</form>
 
-    <script src="https://cdn.jsdelivr.net/npm/@@popperjs/core@@2.11.8/dist/umd/popper.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@@5.3.8/dist/js/bootstrap.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/admin-lte@@4.10.0/dist/js/adminlte.min.js"></script>
-</body>
-</html>
+<p class="auth-alt">Hesabın yoxdur? <a asp-controller="Account" asp-action="Register">Qeydiyyatdan keç</a></p>
