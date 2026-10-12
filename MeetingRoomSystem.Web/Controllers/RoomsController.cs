@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MeetingRoomSystem.Web.Models;
 using MeetingRoomSystem.Web.Utilities;
@@ -140,11 +141,14 @@ namespace MeetingRoomSystem.Web.Controllers
             var fromText = model.SearchActive ? model.From!.Value.ToString(@"hh\:mm", CultureInfo.InvariantCulture) : null;
             var toText = model.SearchActive ? model.To!.Value.ToString(@"hh\:mm", CultureInfo.InvariantCulture) : null;
 
+            var ratings = await GetRatingsAsync(client, rooms.Select(r => r.Id).ToList());
+
             model.Rooms = rooms
                 .Select(r =>
                 {
                     prices.TryGetValue(r.Id, out var price);
-                    return new RoomCardVM(r, price, dateText, fromText, toText);
+                    ratings.TryGetValue(r.Id, out var rating);
+                    return new RoomCardVM(r, price, dateText, fromText, toText, rating);
                 })
                 .ToList();
 
@@ -170,7 +174,8 @@ namespace MeetingRoomSystem.Web.Controllers
             long id,
             DateTime? date,
             [FromQuery(Name = "from")] TimeSpan? fromTime,
-            [FromQuery(Name = "to")] TimeSpan? toTime)
+            [FromQuery(Name = "to")] TimeSpan? toTime,
+            int reviewPage = 1)
         {
             var client = _httpClientFactory.CreateClient("MeetingRoomApi");
 
@@ -231,7 +236,66 @@ namespace MeetingRoomSystem.Web.Controllers
                 }
             }
 
+            var ratings = await GetRatingsAsync(client, new List<long> { id });
+            ratings.TryGetValue(id, out var roomRating);
+            vm.Rating = roomRating;
+
+            var reviewsResponse = await client.GetAsync(
+                $"api/public/reviews/rooms/{id}?page={Math.Max(1, reviewPage)}&pageSize=10");
+            if (reviewsResponse.IsSuccessStatusCode)
+            {
+                vm.Reviews = await reviewsResponse.Content.ReadFromJsonAsync<PagedResultDto<PublicReviewDto>>(JsonOptions)
+                             ?? vm.Reviews;
+            }
+
+            if (isAuth)
+            {
+                var eligibilityResponse = await client.GetAsync($"api/reviews/eligibility?roomId={id}");
+                if (eligibilityResponse.IsSuccessStatusCode)
+                    vm.Eligibility = await eligibilityResponse.Content.ReadFromJsonAsync<ReviewEligibilityDto>(JsonOptions);
+            }
+
             return View(vm);
+        }
+
+        [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Review(long roomId, long bookingId, int rating, string? comment)
+        {
+            var back = (Url.Action("Details", "Rooms", new { id = roomId }) ?? "/Rooms") + "#reviews";
+
+            if (rating < 1 || rating > 5)
+            {
+                TempData["ReviewError"] = "Qiymətləndirmə üçün 1-dən 5-ə qədər ulduz seç.";
+                return Redirect(back);
+            }
+
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+            var response = await client.PostAsJsonAsync("api/reviews",
+                new { bookingId, rating, comment = string.IsNullOrWhiteSpace(comment) ? null : comment.Trim() }, JsonOptions);
+
+            if (response.IsSuccessStatusCode)
+                TempData["ReviewOk"] = "Rəyin üçün təşəkkür edirik!";
+            else
+                TempData["ReviewError"] = await ReadErrorAsync(response) ?? "Rəy göndərilərkən xəta baş verdi.";
+
+            return Redirect(back);
+        }
+
+        private static async Task<Dictionary<long, RoomRatingDto>> GetRatingsAsync(HttpClient client, List<long> roomIds)
+        {
+            if (roomIds.Count == 0)
+                return new Dictionary<long, RoomRatingDto>();
+
+            var query = string.Join("&", roomIds.Distinct().Select(i => $"roomIds={i}"));
+            var response = await client.GetAsync($"api/public/reviews/ratings?{query}");
+            if (!response.IsSuccessStatusCode)
+                return new Dictionary<long, RoomRatingDto>();
+
+            var list = await response.Content.ReadFromJsonAsync<List<RoomRatingDto>>(JsonOptions)
+                       ?? new List<RoomRatingDto>();
+            return list.ToDictionary(x => x.RoomId);
         }
 
         private static List<TimelineBlock> BuildBlocks(IEnumerable<BusySlotDto> slots, DateTime day)

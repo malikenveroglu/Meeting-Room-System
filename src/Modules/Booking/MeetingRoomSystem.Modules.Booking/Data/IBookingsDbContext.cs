@@ -7,6 +7,7 @@ namespace MeetingRoomSystem.Modules.Booking.Data
     public interface IBookingsDbContext
     {
         DbSet<Entities.Booking> Bookings { get; }
+        DbSet<RoomReview> RoomReviews { get; }
         DatabaseFacade Database { get; }
 
         Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

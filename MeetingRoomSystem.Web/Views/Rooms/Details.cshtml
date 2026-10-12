@@ -66,6 +66,14 @@
                     <h1>@r.Name</h1>
                     <span class="chip">@r.Type.Label()</span>
                 </div>
+                @if (Model.Rating != null && Model.Rating.Count > 0)
+                {
+                    <a class="rating-line" href="#reviews">
+                        <partial name="_Stars" model="Model.Rating.Average" />
+                        <b>@Model.Rating.Average.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)</b>
+                        <span>(@Model.Rating.Count rəy)</span>
+                    </a>
+                }
 
                 <div class="facts">
                     <div class="fact"><small>Tutum</small><b>@r.Capacity nəfər</b></div>
@@ -136,54 +144,56 @@
                         </div>
                     </div>
                 }
+
+                <partial name="_Reviews" model="Model" />
             </div>
 
             @if (Model.IsAuthenticated)
             {
-            <aside class="book-card" id="bookBox" data-room="@r.Id" data-price="@priceAttr">
-                @if (Model.IsHourly)
-                {
-                    <h3>Bu otağı tut</h3>
-                    <p class="bk-sub">Sorğu admin təsdiqindən sonra qüvvəyə minir.</p>
-
-                    @if (Model.IsAuthenticated)
+                <aside class="book-card" id="bookBox" data-room="@r.Id" data-price="@priceAttr">
+                    @if (Model.IsHourly)
                     {
-                        <form method="get" action="/Booking/Create">
-                            <input type="hidden" name="roomId" value="@r.Id" />
-                            <div class="fld">
-                                <label for="bd">Tarix</label>
-                                <input id="bd" name="date" type="date" min="@today" value="@dateStr" required />
-                            </div>
-                            <div class="bk-two">
-                                <div class="fld"><label for="bf">Başlama</label><input id="bf" name="from" type="time" value="@fromStr" required /></div>
-                                <div class="fld"><label for="bt">Bitmə</label><input id="bt" name="to" type="time" value="@toStr" required /></div>
-                            </div>
-                            <div class="bk-price">
-                                <span>Təxmini qiymət</span>
-                                <b id="bkTotal">@(Model.EstimatedTotal.HasValue ? Model.EstimatedTotal.Value.ToString("0.##") + " ₼" : "—")</b>
-                            </div>
-                            <button type="submit" class="btn btn-lantern">Bron et</button>
-                        </form>
+                        <h3>Bu otağı tut</h3>
+                        <p class="bk-sub">Sorğu admin təsdiqindən sonra qüvvəyə minir.</p>
+
+                        @if (Model.IsAuthenticated)
+                        {
+                            <form method="get" action="/Booking/Create">
+                                <input type="hidden" name="roomId" value="@r.Id" />
+                                <div class="fld">
+                                    <label for="bd">Tarix</label>
+                                    <input id="bd" name="date" type="date" min="@today" value="@dateStr" required />
+                                </div>
+                                <div class="bk-two">
+                                    <div class="fld"><label for="bf">Başlama</label><input id="bf" name="from" type="time" value="@fromStr" required /></div>
+                                    <div class="fld"><label for="bt">Bitmə</label><input id="bt" name="to" type="time" value="@toStr" required /></div>
+                                </div>
+                                <div class="bk-price">
+                                    <span>Təxmini qiymət</span>
+                                    <b id="bkTotal">@(Model.EstimatedTotal.HasValue ? Model.EstimatedTotal.Value.ToString("0.##") + " ₼" : "—")</b>
+                                </div>
+                                <button type="submit" class="btn btn-lantern">Bron et</button>
+                            </form>
+                        }
                     }
-                }
-                else
-                {
-                    <h3>Bu ofisi icarəyə götür</h3>
-                    <p class="bk-sub">Ofislər aylıq verilir. Sorğu admin təsdiqindən sonra qüvvəyə minir.</p>
-                    <div class="bk-price">
-                        <span>Qiymət</span>
-                        @if (Model.PricePerMonth.HasValue)
-                        {
-                            <b>@Model.PricePerMonth.Value.ToString("0.##") <span class="cur">₼</span> / ay</b>
-                        }
-                        else
-                        {
-                            <b>—</b>
-                        }
-                    </div>
-                    <a class="btn btn-lantern" href="@officeUrl">Sorğu göndər</a>
-                }
-            </aside>
+                    else
+                    {
+                        <h3>Bu ofisi icarəyə götür</h3>
+                        <p class="bk-sub">Ofislər aylıq verilir. Sorğu admin təsdiqindən sonra qüvvəyə minir.</p>
+                        <div class="bk-price">
+                            <span>Qiymət</span>
+                            @if (Model.PricePerMonth.HasValue)
+                            {
+                                <b>@Model.PricePerMonth.Value.ToString("0.##") <span class="cur">₼</span> / ay</b>
+                            }
+                            else
+                            {
+                                <b>—</b>
+                            }
+                        </div>
+                        <a class="btn btn-lantern" href="@officeUrl">Sorğu göndər</a>
+                    }
+                </aside>
             }
         </div>
     </div>
