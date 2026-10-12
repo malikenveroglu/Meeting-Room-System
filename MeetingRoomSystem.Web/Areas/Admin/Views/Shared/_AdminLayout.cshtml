@@ -174,6 +174,13 @@
                             </a>
                         </li>
                         <li class="nav-item">
+                            <a asp-area="Admin" asp-controller="Reviews" asp-action="Index"
+                               class="nav-link @(currentController == "Reviews" ? "active" : "")">
+                                <i class="nav-icon bi bi-star"></i>
+                                <p>Rəylər</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
                             <a asp-area="Admin" asp-controller="Calendar" asp-action="Index"
                                class="nav-link @(currentController == "Calendar" ? "active" : "")">
                                 <i class="nav-icon bi bi-calendar3"></i>

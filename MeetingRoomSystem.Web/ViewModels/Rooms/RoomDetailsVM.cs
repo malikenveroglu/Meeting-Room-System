@@ -42,5 +42,10 @@ namespace MeetingRoomSystem.Web.ViewModels.Rooms
         public decimal? PricePerHour { get; set; }
         public decimal? PricePerMonth { get; set; }
         public decimal? EstimatedTotal { get; set; }
+
+        // Rəylər
+        public RoomRatingDto? Rating { get; set; }
+        public PagedResultDto<PublicReviewDto> Reviews { get; set; } = new(new List<PublicReviewDto>(), 1, 10, 0);
+        public ReviewEligibilityDto? Eligibility { get; set; }
     }
 }

@@ -26,6 +26,14 @@
     </div>
     <div class="room-body">
         <h3>@r.Name</h3>
+        @if (Model.Rating != null && Model.Rating.Count > 0)
+        {
+            <div class="room-rating" title="@Model.Rating.Count rəy">
+                <partial name="_Stars" model="Model.Rating.Average" />
+                <b>@Model.Rating.Average.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)</b>
+                <span>(@Model.Rating.Count)</span>
+            </div>
+        }
         <div class="room-meta">
             <span>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" /></svg>

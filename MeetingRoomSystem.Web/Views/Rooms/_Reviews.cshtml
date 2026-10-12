@@ -1,0 +1,100 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Rooms.RoomDetailsVM
+@{
+    var okMsg = TempData["ReviewOk"] as string;
+    var errMsg = TempData["ReviewError"] as string;
+    var r = Model.Room;
+    var rv = Model.Reviews;
+    var returnUrl = Context.Request.Path.Value + Context.Request.QueryString.Value;
+}
+
+<section class="reviews" id="reviews">
+    <h2>Rəylər</h2>
+
+    @if (Model.Rating != null && Model.Rating.Count > 0)
+    {
+        <div class="rv-summary">
+            <b class="rv-big">@Model.Rating.Average.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)</b>
+            <div>
+                <partial name="_Stars" model="Model.Rating.Average" />
+                <div class="rv-count">@Model.Rating.Count rəy əsasında</div>
+            </div>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(okMsg))
+    {
+        <div class="rv-flash rv-ok">@okMsg</div>
+    }
+    @if (!string.IsNullOrEmpty(errMsg))
+    {
+        <div class="rv-flash rv-err">@errMsg</div>
+    }
+
+    @if (!Model.IsAuthenticated)
+    {
+        <p class="muted-note">Rəy yazmaq üçün <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@returnUrl">daxil ol</a>.</p>
+    }
+    else if (Model.Eligibility != null && Model.Eligibility.CanReview && Model.Eligibility.BookingId.HasValue)
+    {
+        <form method="post" asp-controller="Rooms" asp-action="Review" class="rv-form">
+            <input type="hidden" name="roomId" value="@r.Id" />
+            <input type="hidden" name="bookingId" value="@Model.Eligibility.BookingId.Value" />
+            <h3>Təcrübəni qiymətləndir</h3>
+            <div class="star-input" role="radiogroup" aria-label="Qiymət">
+                @for (var i = 5; i >= 1; i--)
+                {
+                    <input type="radio" name="rating" id="rvStar@(i)" value="@i" required />
+                    <label for="rvStar@(i)" title="@i ulduz">★</label>
+                }
+            </div>
+            <div class="fld">
+                <label for="rvComment">Rəyin (ixtiyari)</label>
+                <textarea id="rvComment" name="comment" rows="3" maxlength="500" placeholder="Otaq necə idi?"></textarea>
+            </div>
+            <button type="submit" class="btn btn-lantern">Rəyi göndər</button>
+        </form>
+    }
+    else if (Model.Eligibility != null && Model.Eligibility.AlreadyReviewed)
+    {
+        <p class="muted-note">Bu otaq üçün rəy yazmısan. Təşəkkür edirik!</p>
+    }
+    else
+    {
+        <p class="muted-note">Rəy yazmaq üçün bu otaqda başa çatmış, təsdiqlənmiş bronun olmalıdır.</p>
+    }
+
+    @if (rv.Items.Count == 0)
+    {
+        <p class="muted-note">Hələ rəy yoxdur.</p>
+    }
+    else
+    {
+        <ul class="rv-list">
+            @foreach (var x in rv.Items)
+            {
+                <li>
+                    <div class="rv-head">
+                        <partial name="_Stars" model="(double)x.Rating" />
+                        <b>@x.AuthorName</b>
+                        <time>@x.CreatedAt.ToString("dd.MM.yyyy")</time>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(x.Comment))
+                    {
+                        <p>@x.Comment</p>
+                    }
+                </li>
+            }
+        </ul>
+
+        @if (rv.TotalPages > 1)
+        {
+            <nav class="rv-pager" aria-label="Rəy səhifələri">
+                @for (var p = 1; p <= rv.TotalPages; p++)
+                {
+                    <a class="@(p == rv.Page ? "is-on" : "")" asp-controller="Rooms" asp-action="Details"
+                       asp-route-id="@r.Id" asp-route-reviewPage="@p" asp-fragment="reviews">@p</a>
+                }
+            </nav>
+        }
+    }
+</section>

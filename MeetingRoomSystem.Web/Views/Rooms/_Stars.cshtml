@@ -1,0 +1,5 @@
+﻿@model double
+@{
+    var pct = (Math.Clamp(Model, 0d, 5d) / 5d * 100d).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+}
+<span class="stars" style="--p:@(pct)%" aria-hidden="true">★★★★★</span>

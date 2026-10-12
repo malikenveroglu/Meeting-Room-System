@@ -7,7 +7,7 @@ namespace MeetingRoomSystem.Web.ViewModels.Rooms
 {
     public record CoworkingPlanVM(int Months, decimal Price, string Title, string Sub, bool Best = false);
 
-    public record RoomCardVM(PublicRoomDto Room, RoomDto? Price, string? DateText, string? FromText, string? ToText);
+    public record RoomCardVM(PublicRoomDto Room, RoomDto? Price, string? DateText, string? FromText, string? ToText, RoomRatingDto? Rating = null);
 
     public class RoomsIndexVM
     {
