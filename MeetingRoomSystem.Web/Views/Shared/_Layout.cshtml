@@ -19,47 +19,7 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
-    <header class="site-header">
-        <nav class="site-nav">
-            <a asp-controller="Home" asp-action="Index" class="brand" aria-label="Ark Business Center">
-                <svg class="brand-mark" viewBox="0 0 44 28" aria-hidden="true">
-                    <path d="M3 15h38c-1 6-6 11-12 11H15C9 26 4 21 3 15z" fill="#6B4527" />
-                    <rect x="13" y="8" width="18" height="8" fill="#4A2F1B" />
-                    <path d="M10 9 22 2l12 7z" fill="#8A5A32" />
-                    <circle cx="18" cy="12" r="1.6" fill="#F2C14E" />
-                    <circle cx="26" cy="12" r="1.6" fill="#F2C14E" />
-                </svg>
-                <span class="brand-text">Ark Business Center</span>
-            </a>
-
-            <input type="checkbox" id="nav-toggle" class="nav-toggle" />
-            <label for="nav-toggle" class="nav-burger" aria-label="Menyu">
-                <span></span><span></span><span></span>
-            </label>
-
-            <div class="nav-links">
-                <a href="/#decks">Göyərtələr</a>
-                <a href="/#journey">Səyahət</a>
-                <a href="/Rooms">Biletlər</a>
-                @if (User.Identity?.IsAuthenticated == true)
-                {
-                    @if (User.IsInRole("Admin"))
-                    {
-                        <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Admin Panel</a>
-                    }
-                    <a asp-controller="Profile" asp-action="Index" class="nav-user">@User.Identity!.Name</a>
-                    <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="inline-form">
-                        <button type="submit" class="btn btn-outline btn-sm">Çıxış</button>
-                    </form>
-                }
-                else
-                {
-                    <a asp-controller="Account" asp-action="Login" class="btn btn-outline btn-sm">Daxil ol</a>
-                    <a asp-controller="Account" asp-action="Register" class="btn btn-lantern btn-sm">Qeydiyyat</a>
-                }
-            </div>
-        </nav>
-    </header>
+    <partial name="_SiteHeader" />
 
     <main role="main">
         @RenderBody()
@@ -88,6 +48,7 @@
         </div>
     </footer>
 
+    <script src="~/js/site-header.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

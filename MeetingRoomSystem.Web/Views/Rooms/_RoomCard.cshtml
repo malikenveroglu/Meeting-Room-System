@@ -75,6 +75,6 @@
         {
             <a class="ticket-hint" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@returnUrl">Qiyməti görmək üçün daxil olun</a>
         }
-        <a class="btn btn-wood btn-sm" asp-controller="Rooms" asp-action="Details" asp-route-id="@r.Id" asp-route-date="@Model.DateText" asp-route-from="@Model.FromText" asp-route-to="@Model.ToText">Ətraflı</a>
+        <a class="btn btn-wood btn-sm" asp-controller="Rooms" asp-action="Details" asp-route-id="@r.Id" asp-route-date="@Model.DateText" asp-route-endDate="@Model.EndDateText" asp-route-from="@Model.FromText" asp-route-to="@Model.ToText">Ətraflı</a>
     </div>
 </article>

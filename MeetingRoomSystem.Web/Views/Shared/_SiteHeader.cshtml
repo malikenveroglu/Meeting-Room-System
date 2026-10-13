@@ -1,0 +1,257 @@
+﻿@using MeetingRoomSystem.Web.Utilities
+@using MeetingRoomSystem.Web.Utilities.Enums
+@inject NavCategoryService NavCategories
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@{
+    var apiBase = (Configuration["ApiBaseUrl"] ?? "https://localhost:7000/").TrimEnd('/');
+    var cats = await NavCategories.GetAsync();
+
+    var isAuth = User.Identity?.IsAuthenticated == true;
+    var isAdmin = isAuth && User.IsInRole("Admin");
+    var userName = User.Identity?.Name ?? "";
+    var initial = userName.Length > 0 ? userName.Substring(0, 1).ToUpperInvariant() : "?";
+
+    var path = Context.Request.Path.Value ?? "/";
+    var typeQuery = Context.Request.Query["type"].ToString();
+    var onRooms = path.StartsWith("/Rooms", StringComparison.OrdinalIgnoreCase);
+    var isCowActive = onRooms && typeQuery.Equals("Coworking", StringComparison.OrdinalIgnoreCase);
+    var isRoomsActive = onRooms && !isCowActive;
+    var isHomeActive = path == "/" || path.Equals("/Home", StringComparison.OrdinalIgnoreCase)
+                       || path.StartsWith("/Home/Index", StringComparison.OrdinalIgnoreCase)
+                       || path.StartsWith("/Schemes", StringComparison.OrdinalIgnoreCase);
+
+    var today = BakuTime.Today.ToString("yyyy-MM-dd");
+}
+
+<header class="hd" id="siteHeader">
+    <div class="hd-in">
+
+        <a asp-controller="Home" asp-action="Index" class="brand hd-brand" aria-label="Ark Business Center">
+            <svg class="brand-mark" viewBox="0 0 44 28" aria-hidden="true">
+                <path d="M3 15h38c-1 6-6 11-12 11H15C9 26 4 21 3 15z" fill="#6B4527" />
+                <rect x="13" y="8" width="18" height="8" fill="#4A2F1B" />
+                <path d="M10 9 22 2l12 7z" fill="#8A5A32" />
+                <circle cx="18" cy="12" r="1.6" fill="#F2C14E" />
+                <circle cx="26" cy="12" r="1.6" fill="#F2C14E" />
+            </svg>
+            <span class="brand-text">Ark Business Center</span>
+        </a>
+
+        @if (!isAuth)
+        {
+            <div class="hd-info">
+                <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" /></svg>[TELEFON]</span>
+                <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>[İŞ SAATLARI]</span>
+            </div>
+        }
+        else
+        {
+            <form class="hd-search" method="get" action="/Rooms" role="search" aria-label="Otaq axtarışı" data-date-range>
+                <label class="hd-sf">
+                    <small>Növ</small>
+                    <select name="type">
+                        <option value="">Hamısı</option>
+                        <option value="MeetingRoom">Görüş otağı</option>
+                        <option value="ConferenceHall">Konfrans zalı</option>
+                    </select>
+                </label>
+                <div class="hd-sf hd-sf-dt">
+                    <small>Başlama</small>
+                    <span class="hd-dt"><input type="date" name="date" min="@today" required aria-label="Başlama tarixi" /><input type="time" name="from" required aria-label="Başlama saatı" /></span>
+                </div>
+                <div class="hd-sf hd-sf-dt">
+                    <small>Bitmə</small>
+                    <span class="hd-dt"><input type="date" name="endDate" min="@today" aria-label="Bitmə tarixi" /><input type="time" name="to" required aria-label="Bitmə saatı" /></span>
+                </div>
+                <label class="hd-sf hd-sf-n">
+                    <small>Nəfər</small>
+                    <input type="number" name="minCapacity" min="1" max="500" placeholder="—" />
+                </label>
+                <button type="submit" class="hd-go" aria-label="Axtar">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+                </button>
+            </form>
+        }
+
+        <div class="hd-auth">
+            @if (isAuth)
+            {
+                <div class="hd-i hd-av" data-dd>
+                    <button type="button" class="hd-av-btn" aria-haspopup="true" aria-expanded="false">
+                        <span class="hd-av-c">@initial</span>
+                        <span class="hd-av-n">@userName</span>
+                        <svg class="hd-chev" viewBox="0 0 10 10" aria-hidden="true"><path d="m1 3 4 4 4-4" /></svg>
+                    </button>
+                    <div class="hd-dd hd-dd-r">
+                        <div class="hd-who">Daxil olub<b>@userName</b></div>
+                        <hr />
+                        @* "Mənim bronlarım" səhifəsi hazır olanda bu sətri aç:
+                        <a href="/MyBookings"><span class="hd-ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg></span><span><b>Mənim bronlarım</b></span></a> *@
+                        <a asp-controller="Profile" asp-action="Index">
+                            <span class="hd-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></svg></span>
+                            <span><b>Profil</b></span>
+                        </a>
+                        @if (isAdmin)
+                        {
+                            <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
+                                <span class="hd-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z" /></svg></span>
+                                <span><b>Admin panel</b></span>
+                            </a>
+                        }
+                        <hr />
+                        <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="inline-form">
+                            <button type="submit" class="hd-dd-btn">
+                                <span class="hd-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M16 8l4 4-4 4M20 12H9" /></svg></span>
+                                <span><b>Çıxış</b></span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <a asp-controller="Account" asp-action="Login" class="btn btn-outline btn-sm">Daxil ol</a>
+                <a asp-controller="Account" asp-action="Register" class="btn btn-lantern btn-sm">Qeydiyyat</a>
+            }
+        </div>
+
+        <button type="button" class="hd-burger" id="hdBurger" aria-controls="hdMobile" aria-expanded="false" aria-label="Menyunu aç">
+            <span></span><span></span><span></span>
+        </button>
+
+        <nav class="hd-bar" aria-label="Əsas menyu">
+            <ul class="hd-menu">
+                <li class="hd-i @(isHomeActive ? "is-active" : "")" data-dd>
+                    <a class="hd-a" asp-controller="Home" asp-action="Index">Ana səhifə</a>
+                    <button type="button" class="hd-t" aria-label="Ana səhifə alt menyusu" aria-expanded="false"><svg class="hd-chev" viewBox="0 0 10 10" aria-hidden="true"><path d="m1 3 4 4 4-4" /></svg></button>
+                    <div class="hd-dd">
+                        @if (!isAuth)
+                        {
+                            <a asp-controller="Account" asp-action="Login">
+                                <span class="hd-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 8l-4 4 4 4M6 12h10" /></svg></span>
+                                <span><b>Daxil ol</b><em>Hesabınıza daxil olun</em></span>
+                            </a>
+                            <a asp-controller="Account" asp-action="Register">
+                                <span class="hd-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4" /><path d="M2 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6" /></svg></span>
+                                <span><b>Qeydiyyat</b><em>Qiymətləri görmək üçün</em></span>
+                            </a>
+                        }
+                        <a href="/#about">
+                            <span class="hd-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v.01M12 11v6" /></svg></span>
+                            <span><b>Haqqımızda</b><em>Ark Business Center kimdir</em></span>
+                        </a>
+                        <a href="/Schemes">
+                            <span class="hd-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 14h20c-1 4-4 6-8 6H8c-3 0-5-2-6-6z" /><path d="M6 14V9h9v5M10 9V6" /></svg></span>
+                            <span><b>Gəmi sxemləri</b><em>Kəsiklər, planlar və 3D model</em></span>
+                        </a>
+                    </div>
+                </li>
+
+                <li class="hd-i hd-i-mega @(isRoomsActive ? "is-active" : "")" data-dd>
+                    <a class="hd-a" href="/Rooms">Otaqlar</a>
+                    <button type="button" class="hd-t" aria-label="Otaq kateqoriyaları" aria-expanded="false"><svg class="hd-chev" viewBox="0 0 10 10" aria-hidden="true"><path d="m1 3 4 4 4-4" /></svg></button>
+                    <div class="hd-dd hd-mega">
+                        <div class="hd-mega-g">
+                            @foreach (var c in cats)
+                            {
+                                <a class="hd-mc" href="/Rooms?type=@c.Type">
+                                    <span class="hd-mc-ph hd-mc-@c.Type.ToString().ToLowerInvariant()">
+                                        @if (!string.IsNullOrEmpty(c.PhotoUrl))
+                                        {
+                                            <img src="@(apiBase + c.PhotoUrl)" alt="" loading="lazy" />
+                                        }
+                                        else
+                                        {
+                                            <span class="hd-mc-i"><partial name="~/Views/Rooms/_TypeIcon.cshtml" model="c.Type" /></span>
+                                        }
+                                        @if (c.Type == RoomType.Coworking)
+                                        {
+                                            <i>Aylıq</i>
+                                        }
+                                        else if (c.Count > 0)
+                                        {
+                                            <i>@c.Count otaq</i>
+                                        }
+                                    </span>
+                                    <span class="hd-mc-tx"><b>@c.Label</b><em>@c.Desc</em></span>
+                                </a>
+                            }
+                        </div>
+                        <div class="hd-mega-f">
+                            <span>Hansını seçəcəyinizi bilmirsiniz?</span>
+                            <a href="/Rooms">Bütün otaqlara bax →</a>
+                        </div>
+                    </div>
+                </li>
+
+                <li class="hd-i @(isCowActive ? "is-active" : "")"><a class="hd-a" href="/Rooms?type=Coworking">Coworking</a></li>
+                <li class="hd-i"><a class="hd-a" href="#contact">Əlaqə</a></li>
+            </ul>
+        </nav>
+    </div>
+
+    <div class="hd-m" id="hdMobile" hidden>
+        @if (isAuth)
+        {
+            <form class="hd-m-search" method="get" action="/Rooms" role="search" aria-label="Otaq axtarışı" data-date-range>
+                <select name="type" aria-label="Növ">
+                    <option value="">Bütün növlər</option>
+                    <option value="MeetingRoom">Görüş otağı</option>
+                    <option value="ConferenceHall">Konfrans zalı</option>
+                </select>
+                <span class="hd-m-lbl">Başlama</span>
+                <div class="hd-m-two">
+                    <input type="date" name="date" min="@today" required aria-label="Başlama tarixi" />
+                    <input type="time" name="from" required aria-label="Başlama saatı" />
+                </div>
+                <span class="hd-m-lbl">Bitmə</span>
+                <div class="hd-m-two">
+                    <input type="date" name="endDate" min="@today" aria-label="Bitmə tarixi" />
+                    <input type="time" name="to" required aria-label="Bitmə saatı" />
+                </div>
+                <div class="hd-m-two">
+                    <input type="number" name="minCapacity" min="1" max="500" placeholder="Nəfər" aria-label="Nəfər" />
+                    <button type="submit" class="btn btn-lantern btn-sm">Axtar</button>
+                </div>
+            </form>
+        }
+
+        <div class="hd-m-row"><a asp-controller="Home" asp-action="Index">Ana səhifə</a></div>
+        <div class="hd-m-row">
+            <a href="/Rooms">Otaqlar</a>
+            <button type="button" class="hd-m-acc" aria-expanded="false" aria-label="Kateqoriyalar"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="m1 3 4 4 4-4" /></svg></button>
+        </div>
+        <div class="hd-m-sub" hidden>
+            @foreach (var c in cats)
+            {
+                <a href="/Rooms?type=@c.Type">@c.Label@if (c.Type != RoomType.Coworking && c.Count > 0) {
+                    <i>@c.Count otaq</i>
+                }
+            </a>
+        }
+    </div>
+    <div class="hd-m-row"><a href="/Rooms?type=Coworking">Coworking</a></div>
+    <div class="hd-m-row"><a href="/#about">Haqqımızda</a></div>
+    <div class="hd-m-row"><a href="/Schemes">Gəmi sxemləri</a></div>
+    <div class="hd-m-row"><a href="#contact">Əlaqə</a></div>
+
+    <div class="hd-m-cta">
+        @if (isAuth)
+        {
+            <a asp-controller="Profile" asp-action="Index" class="btn btn-outline btn-sm">Profil</a>
+            @if (isAdmin)
+            {
+                <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="btn btn-outline btn-sm">Admin panel</a>
+            }
+            <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="inline-form">
+                <button type="submit" class="btn btn-lantern btn-sm">Çıxış</button>
+            </form>
+        }
+        else
+        {
+            <a asp-controller="Account" asp-action="Login" class="btn btn-outline btn-sm">Daxil ol</a>
+            <a asp-controller="Account" asp-action="Register" class="btn btn-lantern btn-sm">Qeydiyyat</a>
+        }
+    </div>
+</div>
+</header>
