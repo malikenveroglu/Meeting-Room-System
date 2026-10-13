@@ -15,10 +15,12 @@
     var typeQuery = Context.Request.Query["type"].ToString();
     var onRooms = path.StartsWith("/Rooms", StringComparison.OrdinalIgnoreCase);
     var isCowActive = onRooms && typeQuery.Equals("Coworking", StringComparison.OrdinalIgnoreCase);
+    var isContactActive = path.StartsWith("/Contact", StringComparison.OrdinalIgnoreCase);
     var isRoomsActive = onRooms && !isCowActive;
     var isHomeActive = path == "/" || path.Equals("/Home", StringComparison.OrdinalIgnoreCase)
                        || path.StartsWith("/Home/Index", StringComparison.OrdinalIgnoreCase)
-                       || path.StartsWith("/Schemes", StringComparison.OrdinalIgnoreCase);
+                       || path.StartsWith("/Schemes", StringComparison.OrdinalIgnoreCase)
+                       || path.StartsWith("/About", StringComparison.OrdinalIgnoreCase);
 
     var today = BakuTime.Today.ToString("yyyy-MM-dd");
 }
@@ -136,7 +138,7 @@
                                 <span><b>Qeydiyyat</b><em>Qiymətləri görmək üçün</em></span>
                             </a>
                         }
-                        <a href="/#about">
+                        <a asp-controller="About" asp-action="Index">
                             <span class="hd-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v.01M12 11v6" /></svg></span>
                             <span><b>Haqqımızda</b><em>Ark Business Center kimdir</em></span>
                         </a>
@@ -185,7 +187,7 @@
                 </li>
 
                 <li class="hd-i @(isCowActive ? "is-active" : "")"><a class="hd-a" href="/Rooms?type=Coworking">Coworking</a></li>
-                <li class="hd-i"><a class="hd-a" href="#contact">Əlaqə</a></li>
+                <li class="hd-i @(isContactActive ? "is-active" : "")"><a class="hd-a" asp-controller="Contact" asp-action="Index">Əlaqə</a></li>
             </ul>
         </nav>
     </div>
@@ -224,34 +226,31 @@
         <div class="hd-m-sub" hidden>
             @foreach (var c in cats)
             {
-                <a href="/Rooms?type=@c.Type">@c.Label@if (c.Type != RoomType.Coworking && c.Count > 0) {
-                    <i>@c.Count otaq</i>
-                }
-            </a>
-        }
-    </div>
-    <div class="hd-m-row"><a href="/Rooms?type=Coworking">Coworking</a></div>
-    <div class="hd-m-row"><a href="/#about">Haqqımızda</a></div>
-    <div class="hd-m-row"><a href="/Schemes">Gəmi sxemləri</a></div>
-    <div class="hd-m-row"><a href="#contact">Əlaqə</a></div>
-
-    <div class="hd-m-cta">
-        @if (isAuth)
-        {
-            <a asp-controller="Profile" asp-action="Index" class="btn btn-outline btn-sm">Profil</a>
-            @if (isAdmin)
-            {
-                <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="btn btn-outline btn-sm">Admin panel</a>
+                <a href="/Rooms?type=@c.Type">@c.Label@if (c.Type != RoomType.Coworking && c.Count > 0) { <i>@c.Count otaq</i> }</a>
             }
-            <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="inline-form">
-                <button type="submit" class="btn btn-lantern btn-sm">Çıxış</button>
-            </form>
-        }
-        else
-        {
-            <a asp-controller="Account" asp-action="Login" class="btn btn-outline btn-sm">Daxil ol</a>
-            <a asp-controller="Account" asp-action="Register" class="btn btn-lantern btn-sm">Qeydiyyat</a>
-        }
+        </div>
+        <div class="hd-m-row"><a href="/Rooms?type=Coworking">Coworking</a></div>
+        <div class="hd-m-row"><a asp-controller="About" asp-action="Index">Haqqımızda</a></div>
+        <div class="hd-m-row"><a href="/Schemes">Gəmi sxemləri</a></div>
+        <div class="hd-m-row"><a asp-controller="Contact" asp-action="Index">Əlaqə</a></div>
+
+        <div class="hd-m-cta">
+            @if (isAuth)
+            {
+                <a asp-controller="Profile" asp-action="Index" class="btn btn-outline btn-sm">Profil</a>
+                @if (isAdmin)
+                {
+                    <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="btn btn-outline btn-sm">Admin panel</a>
+                }
+                <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="inline-form">
+                    <button type="submit" class="btn btn-lantern btn-sm">Çıxış</button>
+                </form>
+            }
+            else
+            {
+                <a asp-controller="Account" asp-action="Login" class="btn btn-outline btn-sm">Daxil ol</a>
+                <a asp-controller="Account" asp-action="Register" class="btn btn-lantern btn-sm">Qeydiyyat</a>
+            }
+        </div>
     </div>
-</div>
 </header>

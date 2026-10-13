@@ -99,8 +99,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-app.UseStaticFiles();
 app.UseCors("AllowWebClient");
+app.UseStaticFiles();
 
 app.UseAuthentication(); 
 app.UseAuthorization();
