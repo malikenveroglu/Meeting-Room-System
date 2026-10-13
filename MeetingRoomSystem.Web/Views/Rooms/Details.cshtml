@@ -33,10 +33,9 @@
     var scale = new[] { "00", "04", "08", "12", "16", "20", "24" };
     var hourPrice = Model.PricePerHour ?? 0m;
     var priceAttr = Model.IsAuthenticated ? hourPrice.ToString(System.Globalization.CultureInfo.InvariantCulture) : "";
-    var officeUrl = $"/Booking/Create?roomId={r.Id}";
 }
 
-<section class="detail-wrap detail">
+<section class="detail-wrap detail" id="detailWrap" data-type="@((int)r.Type)" data-tint-src="@(photos.Count > 0 ? apiBase + photos[0].PhotoUrl : "")">
     <div class="container">
         <div class="crumbs"><a asp-controller="Rooms" asp-action="Index">Biletlər</a> › @r.Name</div>
 
@@ -44,10 +43,11 @@
             <div>
                 @if (Model.IsAuthenticated)
                 {
-                    <div class="gallery-main">
+                    <div class="gallery-main @(photos.Count > 0 ? "is-zoom" : "")" id="galleryMain" role="button" tabindex="0" aria-label="Şəkli böyüt">
                         @if (photos.Count > 0)
                         {
                             <img id="galleryImg" src="@(apiBase + photos[0].PhotoUrl)" alt="@r.Name" />
+                            <span class="gallery-zoom" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2M11 8.2v5.6M8.2 11h5.6" /></svg>Böyüt</span>
                         }
                         else
                         {
@@ -199,50 +199,62 @@
 
             @if (Model.IsAuthenticated)
             {
-            <aside class="book-card" id="bookBox" data-room="@r.Id" data-price="@priceAttr">
-                @if (Model.IsHourly)
-                {
-                    <h3>Bu otağı tut</h3>
-                    <p class="bk-sub">Sorğu admin təsdiqindən sonra qüvvəyə minir.</p>
-
-                    @if (Model.IsAuthenticated)
+                <aside class="book-card" id="bookBox" data-room="@r.Id" data-price="@priceAttr">
+                    @if (Model.IsHourly)
                     {
-                        <form method="get" action="/Booking/Create" data-date-range>
+                        <h3>Bu otağı tut</h3>
+                        <p class="bk-sub">Sorğu admin təsdiqindən sonra qüvvəyə minir.</p>
+
+                        @if (Model.IsAuthenticated)
+                        {
+                            <form method="get" action="/Booking/Create" data-date-range>
+                                <input type="hidden" name="roomId" value="@r.Id" />
+                                <div class="bk-two">
+                                    <div class="fld"><label for="bd">Başlama tarixi</label><input id="bd" name="date" type="date" min="@today" value="@dateStr" required /></div>
+                                    <div class="fld"><label for="bf">Başlama saatı</label><input id="bf" name="from" type="time" value="@fromStr" required /></div>
+                                </div>
+                                <div class="bk-two">
+                                    <div class="fld"><label for="be">Bitmə tarixi</label><input id="be" name="endDate" type="date" min="@dateStr" value="@endDateStr" required /></div>
+                                    <div class="fld"><label for="bt">Bitmə saatı</label><input id="bt" name="to" type="time" value="@toStr" required /></div>
+                                </div>
+                                <div class="bk-price">
+                                    <span>Təxmini qiymət</span>
+                                    <b id="bkTotal">@(Model.EstimatedTotal.HasValue ? Model.EstimatedTotal.Value.ToString("0.##") + " ₼" : "—")</b>
+                                </div>
+                                <button type="submit" class="btn btn-lantern">Bron et</button>
+                            </form>
+                        }
+                    }
+                    else
+                    {
+                        var offEnd = (Model.EndDate ?? Model.Date.AddMonths(1)).ToString("yyyy-MM-dd");
+                        <h3>Bu ofisi icarəyə götür</h3>
+                        <p class="bk-sub">Ofislər aylıq verilir. Sorğu admin təsdiqindən sonra qüvvəyə minir.</p>
+                        <form method="get" action="/Booking/Create" data-date-range id="officeForm">
                             <input type="hidden" name="roomId" value="@r.Id" />
                             <div class="bk-two">
-                                <div class="fld"><label for="bd">Başlama tarixi</label><input id="bd" name="date" type="date" min="@today" value="@dateStr" required /></div>
-                                <div class="fld"><label for="bf">Başlama saatı</label><input id="bf" name="from" type="time" value="@fromStr" required /></div>
-                            </div>
-                            <div class="bk-two">
-                                <div class="fld"><label for="be">Bitmə tarixi</label><input id="be" name="endDate" type="date" min="@dateStr" value="@endDateStr" required /></div>
-                                <div class="fld"><label for="bt">Bitmə saatı</label><input id="bt" name="to" type="time" value="@toStr" required /></div>
+                                <div class="fld"><label for="od">Başlama tarixi</label><input id="od" name="date" type="date" min="@today" value="@dateStr" required /></div>
+                                <div class="fld"><label for="oe">Bitmə tarixi</label><input id="oe" name="endDate" type="date" min="@dateStr" value="@offEnd" required /></div>
                             </div>
                             <div class="bk-price">
-                                <span>Təxmini qiymət</span>
-                                <b id="bkTotal">@(Model.EstimatedTotal.HasValue ? Model.EstimatedTotal.Value.ToString("0.##") + " ₼" : "—")</b>
+                                <span>Müddət</span>
+                                <b id="ofSpan">—</b>
                             </div>
-                            <button type="submit" class="btn btn-lantern">Bron et</button>
+                            <div class="bk-price">
+                                <span>Qiymət</span>
+                                @if (Model.PricePerMonth.HasValue)
+                                {
+                                    <b>@Model.PricePerMonth.Value.ToString("0.##") <span class="cur">₼</span> / ay</b>
+                                }
+                                else
+                                {
+                                    <b>—</b>
+                                }
+                            </div>
+                            <button type="submit" class="btn btn-lantern">Sorğu göndər</button>
                         </form>
                     }
-                }
-                else
-                {
-                    <h3>Bu ofisi icarəyə götür</h3>
-                    <p class="bk-sub">Ofislər aylıq verilir. Sorğu admin təsdiqindən sonra qüvvəyə minir.</p>
-                    <div class="bk-price">
-                        <span>Qiymət</span>
-                        @if (Model.PricePerMonth.HasValue)
-                        {
-                            <b>@Model.PricePerMonth.Value.ToString("0.##") <span class="cur">₼</span> / ay</b>
-                        }
-                        else
-                        {
-                            <b>—</b>
-                        }
-                    </div>
-                    <a class="btn btn-lantern" href="@officeUrl">Sorğu göndər</a>
-                }
-            </aside>
+                </aside>
             }
         </div>
     </div>
@@ -309,7 +321,7 @@
     </section>
 }
 
-@if (!Model.IsAuthenticated && photos.Count > 0)
+@if (photos.Count > 0)
 {
     <div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Şəkil">
         <button type="button" class="lb-close" aria-label="Bağla">×</button>
@@ -332,6 +344,7 @@
     {
         <script src="~/js/room-gallery.js" asp-append-version="true"></script>
     }
+    <script src="~/js/room-detail.js" asp-append-version="true"></script>
     <script>
         (function () {
             var thumbs = document.querySelectorAll('.gallery-thumbs button');

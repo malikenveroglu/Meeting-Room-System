@@ -1,0 +1,124 @@
+﻿@{
+    var decks = new[]
+    {
+        new { Floor = "1-ci mərtəbə", Title = "Konfrans zalları", Text = "4 zal, hər biri 24 nəfərlik. Proyektor, səs sistemi və ağ lövhə ilə təchiz olunub.", Tags = new[] { "24 nəfər", "Saatlıq bron", "Proyektor" } },
+        new { Floor = "2-ci mərtəbə", Title = "Görüş otaqları", Text = "8 görüş otağı: qısa görüşlər və komanda iclasları üçün.", Tags = new[] { "Saatlıq · aylıq", "Ekran", "Wi-Fi" } },
+        new { Floor = "3-cü mərtəbə", Title = "Ofislər", Text = "6 hazır ofis, aylıq icarə. Öz komandanız, öz qapınız.", Tags = new[] { "Aylıq icarə", "Özəl giriş", "Mebel daxildir" } },
+        new { Floor = "4-cü mərtəbə", Title = "Coworking", Text = "50 yerlik açıq məkan. 1, 6 və ya 12 aylıq abunəlik, QR ilə giriş.", Tags = new[] { "50 yer", "Aylıq abunə", "QR giriş" } },
+    };
+    var crew = new[]
+    {
+        ("Kapitan", "Mərkəzin rəhbəri"),
+        ("Mərkəz meneceri", "Gündəlik əməliyyatlar"),
+        ("Resepşn", "Qarşılama və bron dəstəyi"),
+        ("Texniki dəstək", "Avadanlıq və şəbəkə"),
+    };
+}
+
+@section Title {
+    Haqqımızda
+}
+
+<div class="ab">
+    <section class="ab-s1" aria-labelledby="abT1">
+        <div class="ab-rain" aria-hidden="true"></div>
+        <div class="container">
+            <p class="eyebrow">Hekayə</p>
+            <h1 id="abT1">İş dünyası bəzən daşqın kimidir</h1>
+            <p>Qrafiklər, görüşlər, məkan axtarışı. Hər şey bir-birinə qarışır, sakit bir yer tapmaq çətinləşir.</p>
+        </div>
+        <div class="ab-wv" aria-hidden="true"></div>
+    </section>
+
+    <section class="ab-s2" aria-labelledby="abT2">
+        <div class="container">
+            <svg class="ab-dove" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 28c8 2 12-2 16-8 2-3 6-6 12-6l6-6 1 8c2 2 3 4 3 7-6-1-9 2-12 6-5 6-14 8-26 4z" /><path d="M22 20c-2-6 0-10 6-12" /></svg>
+            <h2 id="abT2">Biz bir gəmi qurduq</h2>
+            <p>Ark Business Center Bakıda dörd göyərtəli işgüzar gəmidir: konfrans zalları, görüş otaqları, ofislər və coworking. Hər göyərtənin öz işi var.</p>
+            <p class="ab-ph">[Mərkəzin real hekayəsi, quruluş ili və ideya bura yazılacaq]</p>
+
+            <div class="ab-deck">
+                <div class="ab-hull" id="abHull" role="tablist" aria-label="Mərtəbələr">
+                    @for (var i = 0; i < decks.Length; i++)
+                    {
+                        <button type="button" role="tab" aria-selected="@(i == 0 ? "true" : "false")" data-i="@i"><b>@decks[i].Title</b><span>@decks[i].Floor</span></button>
+                    }
+                </div>
+                <div class="ab-panel" id="abPanel" role="tabpanel" aria-live="polite">
+                    @for (var i = 0; i < decks.Length; i++)
+                    {
+                        <div class="ab-pane" data-i="@i" @(i == 0 ? "" : "hidden")>
+                            <p class="eyebrow">@decks[i].Floor</p>
+                            <h3>@decks[i].Title</h3>
+                            <p>@decks[i].Text</p>
+                            <ul>@foreach (var t in decks[i].Tags) {<li>@t</li>}</ul>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="ab-wv" aria-hidden="true"></div>
+    </section>
+
+    <section class="ab-s3" aria-labelledby="abT3">
+        <div class="container">
+            <p class="eyebrow eyebrow-dark">Vədlərimiz</p>
+            <h2 id="abT3">İş yerini sığınacaq kimi qururuq: sakit, etibarlı, hər kəs üçün yer var</h2>
+            <div class="ab-nums">
+                <div><b>4</b><span>konfrans zalı</span></div>
+                <div><b>8</b><span>görüş otağı</span></div>
+                <div><b>6</b><span>ofis</span></div>
+                <div><b>50</b><span>coworking yeri</span></div>
+            </div>
+            <div class="ab-vows">
+                <div class="ab-vow" data-n="1"><h3>Şəffaflıq</h3><p>Boş saatları görürsən, bronun statusunu izləyirsən.</p></div>
+                <div class="ab-vow" data-n="2"><h3>Rahatlıq</h3><p>Onlayn sorğu, admin təsdiqi, QR ilə giriş.</p></div>
+                <div class="ab-vow" data-n="3"><h3>Etibar</h3><p>Hər otaq təmiz, hazır və vaxtında təhvil verilir.</p></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="ab-s4" aria-labelledby="abT4">
+        <div class="container">
+            <p class="eyebrow">Ekipaj</p>
+            <h2 id="abT4">Gəminin ekipajı</h2>
+            <p class="ab-sub">Arxanızda duran insanlar. <span class="ab-ph">[Ad və fotolar sonra əlavə olunacaq]</span></p>
+            <div class="ab-crew">
+                @foreach (var m in crew)
+                {
+                    <div class="ab-mate"><i></i><h3>[AD SOYAD]</h3><span>@m.Item1</span><p>@m.Item2</p></div>
+                }
+            </div>
+            <div class="ab-rope" aria-hidden="true"></div>
+            <div class="ab-values"><span>Etibar</span><span>Rahatlıq</span><span>Şəffaflıq</span><span>Əməkdaşlıq</span></div>
+        </div>
+    </section>
+
+    <section class="ab-s5" aria-labelledby="abT5">
+        <div class="ab-sun" aria-hidden="true"></div>
+        <div class="container">
+            <h2 id="abT5">İndi liman göründü</h2>
+            <p>Bakıda <b>[ÜNVAN]</b> ünvanında sizi gözləyirik. Bron edin, gəlin, işinizə baxın.</p>
+            <p class="ab-cta">
+                <a class="btn btn-lantern" href="/Rooms">Otaqlara bax</a>
+                <a class="btn btn-outline" asp-controller="Contact" asp-action="Index">Əlaqə</a>
+                <a class="btn btn-outline" asp-controller="Schemes" asp-action="Index">Gəmi sxemləri</a>
+            </p>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var hull = document.getElementById('abHull'); if (!hull) return;
+            var tabs = [].slice.call(hull.querySelectorAll('button'));
+            var panes = [].slice.call(document.querySelectorAll('.ab-pane'));
+            function show(i) {
+                tabs.forEach(function (b, k) { b.setAttribute('aria-selected', k === i ? 'true' : 'false'); });
+                panes.forEach(function (p, k) { p.hidden = k !== i; });
+            }
+            tabs.forEach(function (b, i) { b.addEventListener('click', function () { show(i); }); });
+        })();
+    </script>
+}

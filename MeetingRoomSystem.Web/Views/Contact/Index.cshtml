@@ -1,0 +1,122 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Contact.ContactVM
+
+@section Title {
+    Əlaqə
+}
+
+@{
+    var auth = Model.IsAuthenticated;
+    var ok = TempData["ContactOk"] as string;
+    var returnUrl = "/Contact";
+    var topics = new[] { "Ümumi sual", "Otaq bronu", "Coworking abunəliyi", "Ofis icarəsi", "Təklif və ya şikayət" };
+}
+
+<section class="ct-hero">
+    <div class="container">
+        <p class="eyebrow">Əlaqə</p>
+        <h1>Bizimlə <em>əlaqə saxlayın</em></h1>
+        <p class="ct-lead">Sualınız, təklifiniz və ya bron barədə köməyə ehtiyacınız var? Yazın, gəmidə sizi gözləyirik.</p>
+    </div>
+</section>
+
+<section class="ct-stage @(auth ? "" : "is-locked")">
+    <div class="ct-body" @(auth ? "" : "inert aria-hidden=true")>
+        <div class="container">
+            <div class="ct-grid">
+                <aside class="ct-info">
+                    <h2>Əlaqə məlumatları</h2>
+                    <ul>
+                        <li>
+                            <span class="ct-ic"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.6" /></svg></span>
+                            <div><b>Ünvan</b><span>[ÜNVAN], Bakı</span></div>
+                        </li>
+                        <li>
+                            <span class="ct-ic"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" /></svg></span>
+                            <div><b>Telefon</b><span>[TELEFON]</span></div>
+                        </li>
+                        <li>
+                            <span class="ct-ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3.5 7 8.5 6 8.5-6" /></svg></span>
+                            <div><b>E-poçt</b><span>[E-POÇT]</span></div>
+                        </li>
+                        <li>
+                            <span class="ct-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3.2 2" /></svg></span>
+                            <div><b>İş saatları</b><span>[İŞ SAATLARI]</span></div>
+                        </li>
+                    </ul>
+                </aside>
+
+                <div class="ct-form-card">
+                    <h2>Bizə yazın</h2>
+                    <p class="ct-sub">Mesajınıza adətən iş günü ərzində cavab veririk.</p>
+
+                    @if (!string.IsNullOrEmpty(ok))
+                    {
+                        <div class="ct-ok" role="status">@ok</div>
+                    }
+
+                    <form method="post" asp-controller="Contact" asp-action="Index" novalidate>
+                        <div class="ct-two">
+                            <div class="ct-f">
+                                <label asp-for="FullName">Ad və soyad</label>
+                                <input asp-for="FullName" autocomplete="name" />
+                                <span asp-validation-for="FullName" class="field-error"></span>
+                            </div>
+                            <div class="ct-f">
+                                <label asp-for="Email">E-poçt</label>
+                                <input asp-for="Email" type="email" autocomplete="email" />
+                                <span asp-validation-for="Email" class="field-error"></span>
+                            </div>
+                        </div>
+                        <div class="ct-f">
+                            <label asp-for="Topic">Mövzu</label>
+                            <select asp-for="Topic">
+                                @foreach (var t in topics)
+                                {
+                                    <option value="@t" selected="@(t == Model.Topic)">@t</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="ct-f">
+                            <label asp-for="Message">Mesaj</label>
+                            <textarea asp-for="Message" rows="6" maxlength="2000"></textarea>
+                            <span asp-validation-for="Message" class="field-error"></span>
+                        </div>
+                        <button type="submit" class="btn btn-lantern">Göndər</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="ct-map" role="img" aria-label="Ünvanın xəritədə yeri">
+                <svg viewBox="0 0 800 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                    <rect width="800" height="220" fill="#0F2F46" />
+                    <g fill="none" stroke="#7FA3BD" stroke-opacity=".35" stroke-width="1.2">
+                        <path d="M0 60C120 40 200 90 320 70S560 20 800 60" />
+                        <path d="M0 120C140 100 240 150 380 130S620 90 800 120" />
+                        <path d="M0 180C160 160 260 200 400 185S640 150 800 180" />
+                        <path d="M200 0v220M420 0v220M610 0v220" stroke-dasharray="3 6" />
+                    </g>
+                    <g transform="translate(400 96)">
+                        <path d="M0 40S-26 14-26-6a26 26 0 0 1 52 0C26 14 0 40 0 40z" fill="#F2C14E" />
+                        <circle cx="0" cy="-6" r="9" fill="#0A1424" />
+                    </g>
+                </svg>
+                <span class="ct-map-note">Xəritə yeri: [ÜNVAN] · Google Maps iframe-i ünvan təsdiqlənəndə bura əlavə olunacaq</span>
+            </div>
+        </div>
+    </div>
+
+    @if (!auth)
+    {
+        <div class="ct-lock" role="dialog" aria-labelledby="ctLockT">
+            <div class="ct-lock-card">
+                <span class="ct-lock-ic"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></span>
+                <h2 id="ctLockT">Əlaqə səhifəsi üzvlər üçündür</h2>
+                <p>Bizə yazmaq üçün hesabınıza daxil olun və ya yeni hesab yaradın.</p>
+                <div class="ct-lock-actions">
+                    <a class="btn btn-lantern" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@returnUrl">Daxil ol</a>
+                    <a class="btn btn-outline" asp-controller="Account" asp-action="Register">Qeydiyyat</a>
+                </div>
+            </div>
+        </div>
+    }
+</section>
