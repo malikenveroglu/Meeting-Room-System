@@ -1,0 +1,96 @@
+﻿@section Title {
+    Gəminin sxemləri
+}
+
+<section class="sx" data-sx data-svg-base="@Url.Content("~/schemes/")" data-three="@Url.Content("~/js/three.min.js")" data-ship="@Url.Content("~/js/ship3d.js")">
+    <svg class="sx-def sch" aria-hidden="true" focusable="false">
+        <defs>
+            <pattern id="sgrid" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M18 0H0V18" class="gridl" /></pattern>
+            <pattern id="chT" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="9" class="hatl" /></pattern>
+            <pattern id="chW" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="7" class="hatw" /></pattern>
+            <pattern id="chS" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".8" class="dotf" /></pattern>
+        </defs>
+    </svg>
+    <div class="container">
+        <header class="sx-head">
+            <div>
+                <span class="sx-eyebrow">Ark Business Center · Bakı</span>
+                <h1>Gəminin mühəndis sxemləri</h1>
+            </div>
+            <p>Eninə və uzununa kəsik, hər göyərtənin planı və mouse ilə fırladıla bilən 3D model.</p>
+        </header>
+
+        <ul class="sx-stats">
+            <li><b>4</b> konfrans zalı</li>
+            <li><b>8</b> görüş otağı</li>
+            <li><b>6</b> ofis</li>
+            <li><b>50</b> nəfərlik coworking</li>
+        </ul>
+
+        <div class="sx-tabs" role="tablist" aria-label="Sxem növləri">
+            <button type="button" class="sx-tab" role="tab" aria-selected="true" data-tab="cross">Eninə kəsik<small>A–A</small></button>
+            <button type="button" class="sx-tab" role="tab" aria-selected="false" data-tab="long">Uzununa kəsik<small>B–B</small></button>
+            <button type="button" class="sx-tab" role="tab" aria-selected="false" data-tab="plans">Göyərtə planları<small>4</small></button>
+            <button type="button" class="sx-tab" role="tab" aria-selected="false" data-tab="model">3D model</button>
+        </div>
+
+        <section data-panel="cross">
+            <div class="sx-vp" data-pz data-svg="cross">
+                @await Html.PartialAsync("_SchemeTools")
+                <div class="sx-pzc"><p class="sx-load">Yüklənir…</p></div>
+                <p class="sx-hint">Sürüşdür: yerini dəyiş · Ctrl + çarx: yaxınlaşdır</p>
+            </div>
+            <p class="sx-note">Orta şpangout (A–A): 4 mərtəbə, ikiqat dib, çənlər və dam. Ölçülər metrlə, miqyas 1:100.</p>
+        </section>
+
+        <section data-panel="long" hidden>
+            <div class="sx-vp" data-pz data-svg="long">
+                @await Html.PartialAsync("_SchemeTools")
+                <div class="sx-pzc"><p class="sx-load">Yüklənir…</p></div>
+                <p class="sx-hint">Sürüşdür: yerini dəyiş · Ctrl + çarx: yaxınlaşdır</p>
+            </div>
+            <p class="sx-note">DP müstəvisi (B–B): sızdırmaz arakəsmələr, pilləkən nüvələri A/B, lift, çənlər, sükan və burun. Miqyas 1:200.</p>
+        </section>
+
+        <section data-panel="plans" hidden>
+            <div class="sx-chips" role="group" aria-label="Mərtəbə">
+                <button type="button" class="sx-chip" aria-pressed="true" data-plan="1">Mərtəbə 1 · Konfrans zalları</button>
+                <button type="button" class="sx-chip" aria-pressed="false" data-plan="2">Mərtəbə 2 · Görüş otaqları</button>
+                <button type="button" class="sx-chip" aria-pressed="false" data-plan="3">Mərtəbə 3 · Ofislər</button>
+                <button type="button" class="sx-chip" aria-pressed="false" data-plan="4">Mərtəbə 4 · Coworking</button>
+            </div>
+            @foreach (var i in new[] { 1, 2, 3, 4 })
+            {
+                <div class="sx-sub" data-sub="@i" hidden="@(i != 1)">
+                    <div class="sx-vp" data-pz data-svg="plan@(i)">
+                        @await Html.PartialAsync("_SchemeTools")
+                        <div class="sx-pzc"><p class="sx-load">Yüklənir…</p></div>
+                        <p class="sx-hint">Sürüşdür: yerini dəyiş · Ctrl + çarx: yaxınlaşdır</p>
+                    </div>
+                </div>
+            }
+            <p class="sx-note">Plan görünüşü yuxarıdan, burun sağda. Hər planda otaq cədvəli, qapılar, mebel, pilləkən/lift nüvələri və A–A / B–B kəsik xətləri var.</p>
+        </section>
+
+        <section data-panel="model" hidden>
+            <div class="sx-stage" id="sxStage">
+                <div class="sx-tools3" id="sxTools3">
+                    <button type="button" data-v="perspektiv">Perspektiv</button>
+                    <button type="button" data-v="yan">Yan</button>
+                    <button type="button" data-v="ust">Üst</button>
+                    <button type="button" data-v="burun">Burun</button>
+                    <button type="button" data-v="arxa">Arxa</button>
+                    <button type="button" id="sxAuto" aria-pressed="true">Avto-fırlanma</button>
+                    <button type="button" id="sxCut" aria-pressed="false">Kəsik rejimi</button>
+                </div>
+                <p class="sx-hint">Mouse ilə tut və fırlat · çarx: yaxınlaşdır · mobildə iki barmaq</p>
+                <p class="sx-load sx-load-3d" id="sx3dLoad">3D model yüklənir…</p>
+            </div>
+            <p class="sx-note">“Kəsik rejimi” gəminin yarısını açır: mərtəbələr, arakəsmələr, mebel və konfrans zallarının oturacaqları görünür.</p>
+        </section>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/schemes.js" asp-append-version="true"></script>
+}

@@ -42,6 +42,7 @@ namespace MeetingRoomSystem.Web.Controllers
             if (!isAuth)
             {
                 model.Date = null;
+                model.EndDate = null;
                 model.From = null;
                 model.To = null;
                 model.MinCapacity = null;
@@ -61,11 +62,15 @@ namespace MeetingRoomSystem.Web.Controllers
             model.Floors = isAuth ? await GetFloorsAsync(client) : new List<PublicFloorDto>();
 
             DateTime? start = null, end = null;
-            if (model.Date.HasValue || model.From.HasValue || model.To.HasValue)
+            if (model.Date.HasValue || model.EndDate.HasValue || model.From.HasValue || model.To.HasValue)
             {
                 if (!(model.Date.HasValue && model.From.HasValue && model.To.HasValue))
                 {
-                    model.SearchError = "Boş otaqları görmək üçün tarix, başlama və bitmə vaxtını tam seç.";
+                    model.SearchError = "Boş otaqları görmək üçün başlama tarixi, başlama və bitmə saatını tam seç.";
+                }
+                else if (model.EndDate.HasValue && model.EndDate.Value.Date < model.Date.Value.Date)
+                {
+                    model.SearchError = "Bitmə tarixi başlama tarixindən əvvəl ola bilməz.";
                 }
                 else if (model.From.Value < TimeSpan.Zero || model.From.Value >= TimeSpan.FromHours(24)
                       || model.To.Value < TimeSpan.Zero || model.To.Value > TimeSpan.FromHours(24))
@@ -74,8 +79,9 @@ namespace MeetingRoomSystem.Web.Controllers
                 }
                 else
                 {
+                    // Bitmə tarixi boşdursa başlama tarixi ilə eyni gün sayılır.
                     start = model.Date.Value.Date + model.From.Value;
-                    end = model.Date.Value.Date + model.To.Value;
+                    end = (model.EndDate?.Date ?? model.Date.Value.Date) + model.To.Value;
                     var minutes = (end.Value - start.Value).TotalMinutes;
 
                     if (end <= start)
@@ -140,6 +146,9 @@ namespace MeetingRoomSystem.Web.Controllers
             var dateText = model.SearchActive ? model.Date!.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
             var fromText = model.SearchActive ? model.From!.Value.ToString(@"hh\:mm", CultureInfo.InvariantCulture) : null;
             var toText = model.SearchActive ? model.To!.Value.ToString(@"hh\:mm", CultureInfo.InvariantCulture) : null;
+            var endDateText = model.SearchActive && end!.Value.Date != start!.Value.Date
+                ? end.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                : null;
 
             var ratings = await GetRatingsAsync(client, rooms.Select(r => r.Id).ToList());
 
@@ -148,7 +157,7 @@ namespace MeetingRoomSystem.Web.Controllers
                 {
                     prices.TryGetValue(r.Id, out var price);
                     ratings.TryGetValue(r.Id, out var rating);
-                    return new RoomCardVM(r, price, dateText, fromText, toText, rating);
+                    return new RoomCardVM(r, price, dateText, fromText, toText, rating, endDateText);
                 })
                 .ToList();
 
@@ -173,6 +182,7 @@ namespace MeetingRoomSystem.Web.Controllers
         public async Task<IActionResult> Details(
             long id,
             DateTime? date,
+            DateTime? endDate,
             [FromQuery(Name = "from")] TimeSpan? fromTime,
             [FromQuery(Name = "to")] TimeSpan? toTime,
             int reviewPage = 1)
@@ -193,6 +203,8 @@ namespace MeetingRoomSystem.Web.Controllers
 
             var isAuth = User.Identity?.IsAuthenticated == true;
             var day = (date?.Date ?? BakuTime.Today);
+            var endDay = endDate?.Date ?? day;
+            if (endDay < day) endDay = day;
 
             var vm = new RoomDetailsVM
             {
@@ -200,6 +212,7 @@ namespace MeetingRoomSystem.Web.Controllers
                 IsAuthenticated = isAuth,
                 IsHourly = room.Type is RoomType.ConferenceHall or RoomType.MeetingRoom,
                 Date = day,
+                EndDate = endDay > day ? endDay : null,
                 From = fromTime,
                 To = toTime,
             };
@@ -227,12 +240,20 @@ namespace MeetingRoomSystem.Web.Controllers
                 }
 
                 if (fromTime.HasValue && toTime.HasValue
-                    && fromTime.Value >= TimeSpan.Zero && toTime.Value <= TimeSpan.FromHours(24) && toTime.Value > fromTime.Value)
+                    && fromTime.Value >= TimeSpan.Zero && toTime.Value <= TimeSpan.FromHours(24))
                 {
-                    vm.Selected = TimelineBlock.Create(day, day + fromTime.Value, day + toTime.Value);
+                    var selStart = day + fromTime.Value;
+                    var selEnd = endDay + toTime.Value;
 
-                    if (isAuth && vm.PricePerHour is > 0)
-                        vm.EstimatedTotal = Math.Round((decimal)(toTime.Value - fromTime.Value).TotalHours * vm.PricePerHour.Value, 2);
+                    if (selEnd > selStart)
+                    {
+                        // Cədvəl yalnız başlama gününü göstərir; çox günlü seçim gecə yarısında kəsilir.
+                        var clipEnd = selEnd > day.AddDays(1) ? day.AddDays(1) : selEnd;
+                        vm.Selected = TimelineBlock.Create(day, selStart, clipEnd);
+
+                        if (isAuth && vm.PricePerHour is > 0)
+                            vm.EstimatedTotal = Math.Round((decimal)(selEnd - selStart).TotalHours * vm.PricePerHour.Value, 2);
+                    }
                 }
             }
 
@@ -247,6 +268,8 @@ namespace MeetingRoomSystem.Web.Controllers
                 vm.Reviews = await reviewsResponse.Content.ReadFromJsonAsync<PagedResultDto<PublicReviewDto>>(JsonOptions)
                              ?? vm.Reviews;
             }
+
+            vm.Similar = await GetSimilarAsync(client, room);
 
             if (isAuth)
             {
@@ -281,6 +304,42 @@ namespace MeetingRoomSystem.Web.Controllers
                 TempData["ReviewError"] = await ReadErrorAsync(response) ?? "Rəy göndərilərkən xəta baş verdi.";
 
             return Redirect(back);
+        }
+
+        private static async Task<List<SimilarRoomVM>> GetSimilarAsync(HttpClient client, PublicRoomDto room)
+        {
+            try
+            {
+                var response = await client.GetAsync($"api/public/rooms?type={room.Type}&pageSize=50");
+                if (!response.IsSuccessStatusCode)
+                    return new List<SimilarRoomVM>();
+
+                var paged = await response.Content.ReadFromJsonAsync<PagedResultDto<PublicRoomDto>>(JsonOptions);
+                var others = (paged?.Items ?? new List<PublicRoomDto>())
+                    .Where(r => r.Id != room.Id && r.Type == room.Type)
+                    .ToList();
+
+                if (others.Count == 0)
+                    return new List<SimilarRoomVM>();
+
+                var ratings = await GetRatingsAsync(client, others.Select(r => r.Id).ToList());
+
+                return others
+                    .Select(r =>
+                    {
+                        ratings.TryGetValue(r.Id, out var rt);
+                        return new SimilarRoomVM(r, rt);
+                    })
+                    .OrderByDescending(x => x.Rating is { Count: > 0 } ? x.Rating.Average : -1d)
+                    .ThenByDescending(x => x.Rating?.Count ?? 0)
+                    .ThenBy(x => x.Room.Name)
+                    .Take(8)
+                    .ToList();
+            }
+            catch
+            {
+                return new List<SimilarRoomVM>();
+            }
         }
 
         private static async Task<Dictionary<long, RoomRatingDto>> GetRatingsAsync(HttpClient client, List<long> roomIds)

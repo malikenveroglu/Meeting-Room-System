@@ -30,7 +30,7 @@
     <div class="container">
         <p class="eyebrow">Biletlər</p>
         <h1>Gəmidə <em>yerini seç</em></h1>
-        @if (Model.IsAuthenticated)
+        @if (Model.IsAuthenticated && !Model.CoworkingOnly)
         {
             <p>Tarix və saat seç, o vaxt boş olan otaqları görək. Yaxud bütün otaqlara bax.</p>
         }
@@ -43,20 +43,24 @@
 
 <section class="rooms-body">
     <div class="container">
-        @if (Model.IsAuthenticated)
+        @if (Model.IsAuthenticated && !Model.CoworkingOnly)
         {
-        <form method="get" asp-controller="Rooms" asp-action="Index" class="search-panel" id="roomSearch">
+            <form method="get" asp-controller="Rooms" asp-action="Index" class="search-panel" id="roomSearch" data-date-range>
                 <div class="search-row">
                     <div class="fld">
-                        <label for="date">Tarix</label>
+                        <label for="date">Başlama tarixi</label>
                         <input id="date" name="date" type="date" min="@today" value="@(Model.Date?.ToString("yyyy-MM-dd"))" />
                     </div>
                     <div class="fld">
-                        <label for="from">Başlama</label>
+                        <label for="from">Başlama saatı</label>
                         <input id="from" name="from" type="time" value="@(Model.From?.ToString(@"hh\:mm"))" />
                     </div>
                     <div class="fld">
-                        <label for="to">Bitmə</label>
+                        <label for="endDate">Bitmə tarixi</label>
+                        <input id="endDate" name="endDate" type="date" min="@(Model.Date?.ToString("yyyy-MM-dd") ?? today)" value="@((Model.EndDate ?? Model.Date)?.ToString("yyyy-MM-dd"))" />
+                    </div>
+                    <div class="fld">
+                        <label for="to">Bitmə saatı</label>
                         <input id="to" name="to" type="time" value="@(Model.To?.ToString(@"hh\:mm"))" />
                     </div>
                     <button type="submit" class="btn btn-lantern">Boş otaqları göstər</button>
@@ -97,24 +101,24 @@
         }
         else
         {
-        <nav class="search-panel type-nav" aria-label="Otaq növləri">
-            <div class="fld">
-                <label>Növ</label>
-                <div class="chip-group">
-                    @foreach (var t in typeChips)
-                    {
-                        var isOn = Model.Type == t.Value;
-                        <a class="chip-btn @(isOn ? "is-on" : "")" aria-current="@(isOn ? "page" : null)"
-                           href="@(t.Value.HasValue ? "/Rooms?type=" + t.Value.Value : "/Rooms")">@t.Label</a>
-                    }
+            <nav class="search-panel type-nav" aria-label="Otaq növləri">
+                <div class="fld">
+                    <label>Növ</label>
+                    <div class="chip-group">
+                        @foreach (var t in typeChips)
+                        {
+                            var isOn = Model.Type == t.Value;
+                            <a class="chip-btn @(isOn ? "is-on" : "")" aria-current="@(isOn ? "page" : null)"
+                               href="@(t.Value.HasValue ? "/Rooms?type=" + t.Value.Value : "/Rooms")">@t.Label</a>
+                        }
+                    </div>
                 </div>
-            </div>
-        </nav>
+            </nav>
         }
 
         @if (!Model.CoworkingOnly)
         {
-        <div asp-validation-summary="ModelOnly" class="rooms-alert"></div>
+            <div asp-validation-summary="ModelOnly" class="rooms-alert"></div>
             @if (!string.IsNullOrEmpty(Model.SearchError))
             {
                 <div class="rooms-alert" role="alert">@Model.SearchError</div>
@@ -128,7 +132,15 @@
                 <h2>@(Model.Rooms.Count == 0 ? "Otaq tapılmadı" : $"{Model.Rooms.Count} otaq tapıldı")</h2>
                 @if (Model.SearchActive)
                 {
-                    <span>@(Model.Date!.Value.ToString("dd.MM.yyyy")) · @(Model.From!.Value.ToString(@"hh\:mm")) – @(Model.To!.Value.ToString(@"hh\:mm"))</span>
+                    var rangeFrom = Model.From!.Value.ToString(@"hh\:mm");
+                    var rangeTo = Model.To!.Value.ToString(@"hh\:mm");
+                    var startText = Model.Date!.Value.ToString("dd.MM.yyyy");
+                    var multiDay = Model.EndDate.HasValue && Model.EndDate.Value.Date != Model.Date.Value.Date;
+                    var endText = Model.EndDate.HasValue ? Model.EndDate.Value.ToString("dd.MM.yyyy") : startText;
+                    var rangeText = multiDay
+                        ? startText + " " + rangeFrom + " – " + endText + " " + rangeTo
+                        : startText + " · " + rangeFrom + " – " + rangeTo;
+                    <span>@rangeText</span>
                 }
             </div>
 
@@ -150,7 +162,156 @@
 
         }
 
-        @if (showCowork)
+        @if (showCowork && Model.CoworkingOnly)
+        {
+            <section class="cw-stage" id="coworking" aria-labelledby="cw">
+                <div class="cw-viewport" id="cwViewport">
+                    @if (cwPhotos.Count > 0)
+                    {
+                        @for (var i = 0; i < cwPhotos.Count; i++)
+                        {
+                            <figure class="cw-slide @(i == 0 ? "is-on" : "")" data-index="@i">
+                                <img src="@(apiBase + cwPhotos[i].PhotoUrl)" alt="Coworking, şəkil @(i + 1)" draggable="false" loading="@(i == 0 ? "eager" : "lazy")" />
+                            </figure>
+                        }
+                    }
+                    else
+                    {
+                        <div class="cw-empty">
+                            <div class="ph"><partial name="_TypeIcon" model="RoomType.Coworking" /></div>
+                            <p>Coworking məkanının şəkilləri tezliklə burada olacaq.</p>
+                        </div>
+                    }
+
+                    <div class="cw-shade" aria-hidden="true"></div>
+
+                    <div class="cw-caption">
+                        <span class="chip">Coworking</span>
+                        <h2 id="cw">Qalx və işlə, saat hesablamadan</h2>
+                        <p>Kafe-lounge tipli açıq zona: masalar, divanlar, kompüterinlə gəl, işlə və ya vaxt keçir.</p>
+                        <ul class="cw-pills">
+                            <li>Aylıq, 6 aylıq və illik abunəlik</li>
+                            <li>QR kodla giriş</li>
+                            <li>Saatla bloklanmır</li>
+                        </ul>
+                    </div>
+
+                    @if (cwPhotos.Count > 0)
+                    {
+                        <button type="button" class="cw-expand" aria-label="Şəkli tam ekranda aç" title="Böyüt">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+                        </button>
+                    }
+
+                    @if (cwPhotos.Count > 1)
+                    {
+                        <button type="button" class="cw-nav cw-prev" aria-label="Əvvəlki şəkil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg></button>
+                        <button type="button" class="cw-nav cw-next" aria-label="Növbəti şəkil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></button>
+                        <div class="cw-controls">
+                            <div class="cw-bars">
+                                @for (var i = 0; i < cwPhotos.Count; i++)
+                                {
+                                    <button type="button" class="cw-bar" data-index="@i" aria-label="Şəkil @(i + 1)"><i></i></button>
+                                }
+                            </div>
+                            <span class="cw-count" id="cwCount">1 / @cwPhotos.Count</span>
+                        </div>
+                    }
+                </div>
+            </section>
+
+            <section class="cw-points" aria-label="Coworking imkanları">
+                <div class="cw-point">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM20 14v6h-6" /></svg>
+                    <h3>QR kodla giriş</h3>
+                    <p>QR kod ödənişdən sonra e-poçta gəlir, telefonda da yüklənir.</p>
+                </div>
+                <div class="cw-point">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
+                    <h3>Aylıq abunəlik</h3>
+                    <p>1, 6 və ya 12 aylıq abunəlik. QR abunəlik bitənə qədər aktiv qalır.</p>
+                </div>
+                <div class="cw-point">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+                    <h3>Saat hesablamadan</h3>
+                    <p>Yerlər saatla bloklanmır, istədiyin vaxt gəl, istədiyin qədər qal.</p>
+                </div>
+            </section>
+
+            @if (Model.IsAuthenticated)
+            {
+                <section class="cw-plans" aria-labelledby="cwPlans">
+                    <div class="cw-plans-head">
+                        <h3 id="cwPlans">Abunəlik planları</h3>
+                        <p>QR kod ödənişdən sonra e-poçta gəlir və abunəlik bitənə qədər aktiv qalır.</p>
+                    </div>
+                    <div class="cw-plan-grid">
+                        @foreach (var plan in RoomsIndexVM.CoworkingPlans)
+                        {
+                            <div class="cw-plan @(plan.Best ? "best" : "")">
+                                @if (plan.Best)
+                                {
+                                    <span class="plan-tag">Ən sərfəli</span>
+                                }
+                                <b>@plan.Title</b>
+                                <small>@plan.Sub</small>
+                                <span class="cw-plan-price">@plan.Price.ToString("0.##") <span class="cur">₼</span></span>
+                            </div>
+                        }
+                    </div>
+                    <a class="btn btn-lantern" href="/Coworking/Subscribe">Abunə ol</a>
+                </section>
+            }
+            else
+            {
+                <section class="cw-cta">
+                    <div>
+                        <h3>Abunəlik şərtləri və qiymətlər</h3>
+                        <p>Qiymətlər və abunəliyə qoşulmaq üçün daxil ol və ya qeydiyyatdan keç.</p>
+                    </div>
+                    <div class="cw-cta-actions">
+                        <a class="btn btn-lantern" asp-controller="Account" asp-action="Login" asp-route-returnUrl="/Rooms?type=Coworking">Daxil ol</a>
+                        <a class="btn btn-outline" asp-controller="Account" asp-action="Register">Qeydiyyat</a>
+                    </div>
+                </section>
+            }
+
+            @if (cwPhotos.Count > 0)
+            {
+                <div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Şəkil">
+                    <button type="button" class="lb-close" aria-label="Bağla">×</button>
+                    @if (cwPhotos.Count > 1)
+                    {
+                        <button type="button" class="lb-nav lb-prev" aria-label="Əvvəlki şəkil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg></button>
+                        <button type="button" class="lb-nav lb-next" aria-label="Növbəti şəkil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></button>
+                    }
+                    <img class="lb-img" id="lbImg" alt="" />
+                    <span class="lb-count" id="lbCount"></span>
+                </div>
+            }
+        }
+        else if (showCowork && !Model.IsAuthenticated)
+        {
+            <section class="cw-teaser" id="coworking" aria-labelledby="cw">
+                <div class="cw-teaser-photo">
+                    @if (cwPhotos.Count > 0)
+                    {
+                        <img src="@(apiBase + cwPhotos[0].PhotoUrl)" alt="Coworking" loading="lazy" />
+                    }
+                    else
+                    {
+                        <div class="ph"><partial name="_TypeIcon" model="RoomType.Coworking" /></div>
+                    }
+                </div>
+                <div class="cw-teaser-body">
+                    <span class="chip">Coworking</span>
+                    <h2 id="cw">Qalx və işlə, saat hesablamadan</h2>
+                    <p>Kafe-lounge tipli açıq zona: masalar, divanlar, kompüterinlə gəl, işlə və ya vaxt keçir. Aylıq abunəlik QR kodla giriş verir.</p>
+                    <a class="btn btn-lantern" href="/Rooms?type=Coworking">Coworking-ə bax</a>
+                </div>
+            </section>
+        }
+        else if (showCowork)
         {
             <section class="cowork" id="coworking" aria-labelledby="cw">
                 <div class="cowork-gallery">
@@ -217,6 +378,10 @@
 </section>
 
 @section Scripts {
+    @if (Model.CoworkingOnly && cwPhotos.Count > 0)
+    {
+        <script src="~/js/cowork-slider.js" asp-append-version="true"></script>
+    }
     <script>
         document.querySelectorAll('#roomSearch [data-autosubmit]').forEach(function (el) {
             el.addEventListener('change', function () { el.form.submit(); });

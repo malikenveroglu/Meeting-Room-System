@@ -1,20 +1,35 @@
+@model MeetingRoomSystem.Web.ViewModels.Home.HomeIndexVM
+@using MeetingRoomSystem.Web.Utilities.Enums
+@using MeetingRoomSystem.Web.Utilities.Extensions
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+
 @section Title {
     Ark Business Center
 }
 
 @{
     var isAuth = User.Identity?.IsAuthenticated == true;
-    var floors = new[]
+    var apiBase = (Configuration["ApiBaseUrl"] ?? "https://localhost:7000/").TrimEnd('/');
+
+    var floorData = new[]
     {
-        (Num: 1, Suffix: "ci", Name: "Konfrans zalı", Chip: "Saatlıq", Text: "Böyük görüşlər, təlimlər və təqdimatlar üçün geniş zal.", Unit: "/ saatdan",
-            Bullets: new[] { "Ekran, səs sistemi, mikrofon", "30 dəqiqədən 24 saata qədər", "Sorğunu administrator təsdiqləyir" }),
-        (Num: 2, Suffix: "ci", Name: "Görüş otaqları", Chip: "Saatlıq", Text: "Qərarlar burada verilir. Proyektor, lövhə və video-zəng avadanlığı ilə.", Unit: "/ saatdan",
-            Bullets: new[] { "30 dəqiqədən 24 saata qədər", "Otağın tutumundan çox iştirakçı yazıla bilməz", "Sorğunu administrator təsdiqləyir" }),
-        (Num: 3, Suffix: "cü", Name: "Ofislər", Chip: "Aylıq", Text: "Öz komandan üçün daimi məkan. Açarını götür, işə başla.", Unit: "/ aydan",
-            Bullets: new[] { "Aylıq icarə", "Otağın tutumuna uyğun komanda", "Sorğunu administrator təsdiqləyir" }),
-        (Num: 4, Suffix: "cü", Name: "Coworking", Chip: "Aylıq abunəlik", Text: "Kafe-lounge tipli açıq məkan: masalar, divanlar, noutbukla gəl, işlə və ya vaxt keçir.", Unit: "/ aydan",
-            Bullets: new[] { "1, 6 və ya 12 aylıq abunəlik", "QR kodla giriş, ödənişdən sonra e-poçta gəlir", "Yerlər saatla bloklanmır, istədiyin vaxt gəl" })
+        new { n = 1, chip = "Saatlıq", title = "Konfrans zalı", text = "Böyük görüşlər, təlimlər və təqdimatlar üçün geniş zal.",
+              list = new[] { "Ekran, səs sistemi, mikrofon", "30 dəqiqədən 24 saata qədər", "Sorğunu administrator təsdiqləyir" },
+              href = "/Rooms?type=ConferenceHall", go = "Konfrans zallarına bax" },
+        new { n = 2, chip = "Saatlıq · aylıq", title = "Görüş otaqları", text = "Komanda görüşləri və video-zənglər üçün rahat otaqlar.",
+              list = new[] { "Ekran, video-zəng, lövhə", "30 dəqiqədən 24 saata qədər və ya aylıq", "Sorğunu administrator təsdiqləyir" },
+              href = "/Rooms?type=MeetingRoom", go = "Görüş otaqlarına bax" },
+        new { n = 3, chip = "Aylıq", title = "Ofislər", text = "Komandan üçün ayrıca, öz otağın olan iş yeri.",
+              list = new[] { "Aylıq icarə", "Ayrıca otaq", "Sorğunu administrator təsdiqləyir" },
+              href = "/Rooms?type=Office", go = "Ofislərə bax" },
+        new { n = 4, chip = "Aylıq abunəlik", title = "Coworking", text = "Kafe-lounge tipli açıq məkan: masalar, divanlar, noutbukla gəl, işlə və ya vaxt keçir.",
+              list = new[] { "1, 6 və ya 12 aylıq abunəlik", "QR kodla giriş, ödənişdən sonra e-poçta gəlir", "Yerlər saatla bloklanmır" },
+              href = "/Rooms?type=Coworking", go = "Coworking-ə bax" }
     };
+    var floorJson = System.Text.Json.JsonSerializer.Serialize(floorData, new System.Text.Json.JsonSerializerOptions
+    {
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+    });
     var samples = new[]
     {
         (No: "01", Floor: "1-ci mərtəbə", Name: "Görüş otağı A", Info: "6 nəfər · Proyektor, lövhə"),
@@ -23,6 +38,7 @@
         (No: "04", Floor: "1-ci mərtəbə", Name: "Fokus otağı", Info: "2 nəfər · Səssiz, tək masa")
     };
 }
+
 
 <section class="hero">
     <div class="hero-stars" aria-hidden="true"></div>
@@ -40,7 +56,7 @@
     <div class="container hero-inner">
         <p class="eyebrow">Ark Business Center · Bakı</p>
         <h1>Dalğalar qalxanda,<br /><em>işin quru qalsın.</em></h1>
-        <p class="lead">Görüş Otaqları, Kirayə Ofislər, Konfrans Zalları və Azad Zona, Hamısı Bir Gəmidə. Tufan Nə Qədər Böyük Olsa Da, Sənin Masan Hazırdır.</p>  
+        <p class="lead">Görüş Otaqları, Kirayə Ofislər, Konfrans Zalları və Azad Zona, Hamısı Bir Gəmidə. Tufan Nə Qədər Böyük Olsa Da, Sənin Masan Hazırdır.</p>
     </div>
 
     <div class="hero-ship" aria-hidden="true">
@@ -58,7 +74,7 @@
         <h2 class="section-title center">Dörd mərtəbə, hər işə bir yer</h2>
         <p class="section-sub center">Mərtəbəyə klik et, içində nələr olduğunu gör.</p>
 
-        <div class="ark-stage">
+        <div class="ark-stage" id="arkStage">
             <div class="stage-row">
                 <button type="button" class="plaque plaque-prev" data-dir="-1" aria-label="Əvvəlki görünüş">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
@@ -83,51 +99,19 @@
                 </button>
             </div>
 
-            <div class="floor-tabs">
-                @foreach (var f in floors)
-                {
-                    <button type="button" class="floor-tab" data-floor="@f.Num" aria-pressed="false"><small>@f.Num</small>@f.Name</button>
-                }
-            </div>
-
-            <div class="floor-info">
-                @foreach (var f in floors)
-                {
-                    var deckHref = f.Num switch
-                    {
-                        1 => "/Rooms?type=ConferenceHall",
-                        2 => "/Rooms?type=MeetingRoom",
-                        3 => "/Rooms?type=Office",
-                        _ => "/Rooms?type=Coworking"
-                    };
-                    <article class="info-card" data-floor="@f.Num" hidden>
-                        <div class="info-top">
-                            <span class="chip">@f.Chip</span>
-                            <span class="info-floor">@f.Num-@f.Suffix mərtəbə</span>
-                        </div>
-                        <h3>@f.Name</h3>
-                        <p>@f.Text</p>
-                        <ul>
-                            @foreach (var b in f.Bullets)
-                            {
-                                <li>@b</li>
-                            }
-                        </ul>
-                        <div class="panel-foot">
-                            @if (isAuth)
-                            {
-                                <span class="panel-price">[QİYMƏT] <span class="cur">₼</span> @f.Unit</span>
-                            }
-                            else
-                            {
-                                <a asp-controller="Account" asp-action="Login" class="ticket-hint">Qiyməti görmək üçün daxil olun</a>
-                            }
-                            <a href="@deckHref" class="btn btn-wood btn-sm">Biletlərə bax</a>
-                        </div>
-                    </article>
-                }
+            <div class="floor-pop" id="floorPop" role="dialog" aria-label="Mərtəbə məlumatı" hidden>
+                <button type="button" class="pop-close" aria-label="Bağla">×</button>
+                <a class="pop-link" id="popLink" href="#">
+                    <div class="pop-top"><span class="chip" id="popChip"></span></div>
+                    <h3 id="popTitle"></h3>
+                    <p id="popText"></p>
+                    <ul id="popList"></ul>
+                    <span class="pop-go" id="popGo"></span>
+                </a>
+                <span class="pop-arrow"></span>
             </div>
         </div>
+        <script type="application/json" id="floorData">@Html.Raw(floorJson)</script>
     </div>
 </section>
 
@@ -144,41 +128,97 @@
     </div>
 </section>
 
-<section class="section section-tickets" id="tickets">
-    <div class="container">
-        <div class="tickets-head">
-            <div>
-                <p class="eyebrow">Üst göyərtə</p>
-                <h2 class="section-title">Görüş otaqları üçün biletlər</h2>
+@if (isAuth)
+{
+    <section class="section section-tickets" id="tickets">
+        <div class="container">
+            <div class="tickets-head">
+                <div>
+                    <p class="eyebrow">Üst göyərtə</p>
+                    <h2 class="section-title">Görüş otaqları üçün biletlər</h2>
+                </div>
+                <a href="/Rooms" class="more">Bütün biletlərə bax →</a>
             </div>
-            <a href="/Rooms" class="more">Bütün biletlərə bax →</a>
+            <div class="tickets">
+                @foreach (var t in samples)
+                {
+                    <article class="ticket">
+                        <div class="ticket-top">
+                            <span>BİLET № @t.No</span><span>@t.Floor.ToUpper()</span>
+                        </div>
+                        <h3>@t.Name</h3>
+                        <p class="ticket-info">@t.Info</p>
+                        <div class="ticket-tear" aria-hidden="true"></div>
+                        <div class="ticket-foot">
+                            @if (isAuth)
+                            {
+                                <span class="ticket-price">[QİYMƏT] <span class="cur">₼</span> / saat</span>
+                            }
+                            else
+                            {
+                                <a asp-controller="Account" asp-action="Login" class="ticket-hint">Qiyməti görmək üçün daxil olun</a>
+                            }
+                            <a href="/Rooms" class="btn btn-dark btn-sm">Bron et</a>
+                        </div>
+                    </article>
+                }
+            </div>
         </div>
-        <div class="tickets">
-            @foreach (var t in samples)
-            {
-                <article class="ticket">
-                    <div class="ticket-top">
-                        <span>BİLET № @t.No</span><span>@t.Floor.ToUpper()</span>
-                    </div>
-                    <h3>@t.Name</h3>
-                    <p class="ticket-info">@t.Info</p>
-                    <div class="ticket-tear" aria-hidden="true"></div>
-                    <div class="ticket-foot">
-                        @if (isAuth)
-                        {
-                            <span class="ticket-price">[QİYMƏT] <span class="cur">₼</span> / saat</span>
-                        }
-                        else
-                        {
-                            <a asp-controller="Account" asp-action="Login" class="ticket-hint">Qiyməti görmək üçün daxil olun</a>
-                        }
-                        <a href="/Rooms" class="btn btn-dark btn-sm">Bron et</a>
-                    </div>
-                </article>
-            }
+    </section>
+}
+else if (Model.TopRooms.Count >= 3)
+{
+    <section class="section section-tickets" id="top-rooms">
+        <div class="container">
+            <div class="tickets-head">
+                <div>
+                    <p class="eyebrow">Sərnişinlərin seçimi</p>
+                    <h2 class="section-title">Ən yüksək qiymətləndirilən otaqlar</h2>
+                </div>
+                <a href="/Rooms" class="more">Bütün otaqlara bax →</a>
+            </div>
+
+            <div class="top-slider" id="topSlider">
+                <button type="button" class="ts-btn ts-prev" aria-label="Əvvəlki otaqlar">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+                </button>
+                <div class="ts-track" tabindex="0">
+                    @foreach (var item in Model.TopRooms)
+                    {
+                        var room = item.Room;
+                        var photo = room.Photos.FirstOrDefault(p => p.IsMain) ?? room.Photos.FirstOrDefault();
+                        <a class="ts-card" asp-controller="Rooms" asp-action="Details" asp-route-id="@room.Id">
+                            <div class="room-photo">
+                                @if (photo != null)
+                                {
+                                    <img src="@(apiBase + photo.PhotoUrl)" alt="@room.Name" loading="lazy" />
+                                }
+                                else
+                                {
+                                    <div class="ph"><partial name="~/Views/Rooms/_TypeIcon.cshtml" model="room.Type" /></div>
+                                }
+                                <span class="chip room-badge">@room.Type.Label()</span>
+                            </div>
+                            <div class="ts-body">
+                                <h3>@room.Name</h3>
+                                <div class="room-rating">
+                                    <partial name="~/Views/Rooms/_Stars.cshtml" model="item.Rating.Average" />
+                                    <b>@item.Rating.Average.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)</b>
+                                    <span>(@item.Rating.Count rəy)</span>
+                                </div>
+                                <p class="ts-meta">@room.Capacity nəfər · @room.FloorName</p>
+                                <span class="ts-go">Ətraflı →</span>
+                            </div>
+                        </a>
+                    }
+                </div>
+                <button type="button" class="ts-btn ts-next" aria-label="Növbəti otaqlar">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+                </button>
+            </div>
         </div>
-    </div>
-</section>
+    </section>
+}
 
 <section class="section section-rules">
     <svg class="rules-wave" viewBox="0 0 1440 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h1440v14c-60 14-120 14-180 0s-120-14-180 0-120 14-180 0-120-14-180 0-120 14-180 0-120-14-180 0-120 14-180 0-120-14-180 0V0z" /></svg>
@@ -238,4 +278,5 @@
 
 @section Scripts {
     <script src="~/js/ark-decks.js" asp-append-version="true"></script>
+    <script src="~/js/top-slider.js" asp-append-version="true"></script>
 }

@@ -26,6 +26,8 @@ namespace MeetingRoomSystem.Web.ViewModels.Rooms
         }
     }
 
+    public record SimilarRoomVM(PublicRoomDto Room, RoomRatingDto? Rating);
+
     public class RoomDetailsVM
     {
         public PublicRoomDto Room { get; set; } = null!;
@@ -33,6 +35,7 @@ namespace MeetingRoomSystem.Web.ViewModels.Rooms
         public bool IsHourly { get; set; }
 
         public DateTime Date { get; set; }
+        public DateTime? EndDate { get; set; }
         public TimeSpan? From { get; set; }
         public TimeSpan? To { get; set; }
 
@@ -47,5 +50,8 @@ namespace MeetingRoomSystem.Web.ViewModels.Rooms
         public RoomRatingDto? Rating { get; set; }
         public PagedResultDto<PublicReviewDto> Reviews { get; set; } = new(new List<PublicReviewDto>(), 1, 10, 0);
         public ReviewEligibilityDto? Eligibility { get; set; }
+
+        // Eyni kateqoriyadan oxşar otaqlar
+        public List<SimilarRoomVM> Similar { get; set; } = new();
     }
 }

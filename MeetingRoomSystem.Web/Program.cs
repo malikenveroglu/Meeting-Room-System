@@ -33,6 +33,9 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.SlidingExpiration = false;
     });
 
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<MeetingRoomSystem.Web.Utilities.NavCategoryService>();
+
 var app = builder.Build();
 
 app.Use(async (context, next) =>

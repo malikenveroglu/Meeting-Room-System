@@ -1,0 +1,203 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1120" class="sch" role="img">
+<rect class="bgp" x="0" y="0" width="1800" height="1120"/><rect x="0" y="0" width="1800" height="1120" fill="url(#sgrid)"/>
+<rect class="brd" x="14" y="14" width="1772" height="1092"/><rect class="brd2" x="24" y="24" width="1752" height="1072"/>
+<defs><linearGradient id="cwv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4E9FD8" stop-opacity=".30"/><stop offset="1" stop-color="#4E9FD8" stop-opacity=".04"/></linearGradient><linearGradient id="cwm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".12" stop-color="#fff"/><stop offset=".88" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="cwk"><rect x="136" y="0" width="1008" height="1200" fill="url(#cwm)"/></mask></defs>
+<rect x="136" y="789.6" width="1008" height="176.4" fill="url(#cwv)" mask="url(#cwk)"/>
+<path class="wave" d="M136 789.6q36 -7 72 0t72 0q36 -7 72 0t72 0q36 -7 72 0t72 0q36 -7 72 0t72 0q36 -7 72 0t72 0q36 -7 72 0t72 0q36 -7 72 0t72 0q36 -7 72 0t72 0q36 -7 72 0t72 0q36 -7 72 0t72 0q36 -7 72 0t72 0q36 -7 72 0t72 0q36 -7 72 0t72 0q36 -7 72 0t72 0" />
+<polygon class="hull" points="1000,534 999.8,543 999.2,552 998.5,561 997.5,570 996.4,579 995.1,588 993.6,597 991.9,606 990.1,615 988.2,624 986,633 983.7,642 981.3,651 978.7,660 975.9,669 972.9,678 969.8,687 966.5,696 963.1,705 959.5,714 955.6,723 951.6,732 947.4,741 943,750 938.3,759 933.4,768 928.3,777 922.9,786 917.2,795 911.2,804 904.9,813 898.2,822 891.1,831 883.6,840 875.5,849 866.8,858 857.5,867 847.3,876 836,885 823.4,894 808.9,903 791.4,912 768.4,921 712,930 568,930 511.6,921 488.6,912 471.1,903 456.6,894 444,885 432.7,876 422.5,867 413.2,858 404.5,849 396.4,840 388.9,831 381.8,822 375.1,813 368.8,804 362.8,795 357.1,786 351.7,777 346.6,768 341.7,759 337,750 332.6,741 328.4,732 324.4,723 320.5,714 316.9,705 313.5,696 310.2,687 307.1,678 304.1,669 301.3,660 298.7,651 296.3,642 294,633 291.8,624 289.9,615 288.1,606 286.4,597 284.9,588 283.6,579 282.5,570 281.5,561 280.8,552 280.2,543 280,534" />
+<polyline class="t" points="988.9,544.8 988.3,553.8 987.5,562.8 986.5,571.8 985.4,580.8 984,589.8 982.5,598.8 980.8,607.8 978.9,616.8 976.9,625.8 974.8,634.8 972.4,643.8 970,652.8 967.3,661.8 964.5,670.8 961.5,679.8 958.4,688.8 955.1,697.8 951.6,706.8 947.9,715.8 944,724.8 940,733.8 935.7,742.8 931.3,751.8 926.6,760.8 921.6,769.8 916.4,778.8 911,787.8 905.2,796.8 899.2,805.8 892.8,814.8 886,823.8 878.8,832.8 871.2,841.8 863,850.8 854.2,859.8 844.7,868.8 834.3,877.8 822.8,886.8" /><polyline class="t" points="291.1,544.8 291.7,553.8 292.5,562.8 293.5,571.8 294.6,580.8 296,589.8 297.5,598.8 299.2,607.8 301.1,616.8 303.1,625.8 305.2,634.8 307.6,643.8 310,652.8 312.7,661.8 315.5,670.8 318.5,679.8 321.6,688.8 324.9,697.8 328.4,706.8 332.1,715.8 336,724.8 340,733.8 344.3,742.8 348.7,751.8 353.4,760.8 358.4,769.8 363.6,778.8 369,787.8 374.8,796.8 380.8,805.8 387.2,814.8 394,823.8 401.2,832.8 408.8,841.8 417,850.8 425.8,859.8 435.3,868.8 445.7,877.8 457.2,886.8" />
+<line class="t" x1="507.7" y1="915.6" x2="772.3" y2="915.6" />
+<line class="hair" x1="999.2" y1="552" x2="988.4" y2="552" />
+<line class="hair" x1="280.8" y1="552" x2="291.6" y2="552" />
+<line class="hair" x1="997.3" y1="572.2" x2="986.5" y2="572.2" />
+<line class="hair" x1="282.7" y1="572.2" x2="293.5" y2="572.2" />
+<line class="hair" x1="994.4" y1="592.3" x2="983.6" y2="592.3" />
+<line class="hair" x1="285.6" y1="592.3" x2="296.4" y2="592.3" />
+<line class="hair" x1="990.7" y1="612.5" x2="979.9" y2="612.5" />
+<line class="hair" x1="289.3" y1="612.5" x2="300.1" y2="612.5" />
+<line class="hair" x1="986.1" y1="632.6" x2="975.3" y2="632.6" />
+<line class="hair" x1="293.9" y1="632.6" x2="304.7" y2="632.6" />
+<line class="hair" x1="980.8" y1="652.8" x2="970" y2="652.8" />
+<line class="hair" x1="299.2" y1="652.8" x2="310" y2="652.8" />
+<line class="hair" x1="974.6" y1="673" x2="963.8" y2="673" />
+<line class="hair" x1="305.4" y1="673" x2="316.2" y2="673" />
+<line class="hair" x1="967.6" y1="693.1" x2="956.8" y2="693.1" />
+<line class="hair" x1="312.4" y1="693.1" x2="323.2" y2="693.1" />
+<line class="hair" x1="959.8" y1="713.3" x2="949" y2="713.3" />
+<line class="hair" x1="320.2" y1="713.3" x2="331" y2="713.3" />
+<line class="hair" x1="951" y1="733.4" x2="940.2" y2="733.4" />
+<line class="hair" x1="329" y1="733.4" x2="339.8" y2="733.4" />
+<line class="hair" x1="941.1" y1="753.6" x2="930.3" y2="753.6" />
+<line class="hair" x1="338.9" y1="753.6" x2="349.7" y2="753.6" />
+<line class="hair" x1="930.2" y1="773.8" x2="919.4" y2="773.8" />
+<line class="hair" x1="349.8" y1="773.8" x2="360.6" y2="773.8" />
+<line class="hair" x1="917.9" y1="793.9" x2="907.1" y2="793.9" />
+<line class="hair" x1="362.1" y1="793.9" x2="372.9" y2="793.9" />
+<line class="hair" x1="904.1" y1="814.1" x2="893.3" y2="814.1" />
+<line class="hair" x1="375.9" y1="814.1" x2="386.7" y2="814.1" />
+<line class="hair" x1="888.5" y1="834.2" x2="877.7" y2="834.2" />
+<line class="hair" x1="391.5" y1="834.2" x2="402.3" y2="834.2" />
+<line class="hair" x1="870.4" y1="854.4" x2="859.6" y2="854.4" />
+<line class="hair" x1="409.6" y1="854.4" x2="420.4" y2="854.4" />
+<line class="hair" x1="849" y1="874.6" x2="838.2" y2="874.6" />
+<line class="hair" x1="431" y1="874.6" x2="441.8" y2="874.6" />
+<line class="hair" x1="822.3" y1="894.7" x2="811.5" y2="894.7" />
+<line class="hair" x1="457.7" y1="894.7" x2="468.5" y2="894.7" />
+<rect class="hatchT" x="438.4" y="894" width="403.2" height="21.6" />
+<line class="w" x1="496" y1="894" x2="496" y2="915.6" />
+<line class="w" x1="568" y1="894" x2="568" y2="915.6" />
+<line class="w" x1="712" y1="894" x2="712" y2="915.6" />
+<line class="w" x1="784" y1="894" x2="784" y2="915.6" />
+<rect class="keel" x="622" y="894" width="36" height="21.6" />
+<rect class="keel" x="596.8" y="915.6" width="86.4" height="7.2" />
+<rect class="slab" x="467.4" y="894" width="345.2" height="9" />
+<rect class="slab" x="363.6" y="778.8" width="552.9" height="9" />
+<rect class="slab" x="313.2" y="663.6" width="653.5" height="9" />
+<rect class="slab" x="280" y="534" width="720" height="10.8" />
+<line class="w" x1="283.6" y1="534" x2="283.6" y2="494.4" />
+<line class="w" x1="996.4" y1="534" x2="996.4" y2="494.4" />
+<path class="rope" d="M283.59999999999997 494.40000000000003Q330.40000000000003 505.2 373.59999999999997 494.40000000000003" /><path class="rope" d="M996.4000000000001 494.40000000000003Q949.5999999999999 505.2 906.4000000000001 494.40000000000003" />
+<rect class="lant" x="278.6" y="472.8" width="10" height="21.6" /><line class="w" x1="283.6" y1="494.4" x2="283.6" y2="490.4" />
+<rect class="lant" x="991.4" y="472.8" width="10" height="21.6" /><line class="w" x1="996.4" y1="494.4" x2="996.4" y2="490.4" />
+<rect class="wall" x="424" y="382.8" width="9" height="151.2" />
+<rect class="wall" x="847" y="382.8" width="9" height="151.2" />
+<rect class="slab" x="424" y="382.8" width="432" height="7.9" />
+<rect class="glass" x="419.5" y="426" width="9" height="57.6" />
+<rect class="glass" x="851.5" y="426" width="9" height="57.6" />
+<polygon class="roof" points="366.4,382.8 640,253.2 913.6,382.8 913.6,390.8 640,261.2 366.4,390.8" />
+<line class="w" x1="366.4" y1="382.8" x2="640" y2="253.2" /><line class="w" x1="913.6" y1="382.8" x2="640" y2="253.2" />
+<line class="t" x1="640" y1="271.2" x2="640" y2="375.6" /><line class="t" x1="424" y1="375.6" x2="640" y2="296.4" /><line class="t" x1="856" y1="375.6" x2="640" y2="296.4" /><circle class="t" cx="640" cy="296.4" r="4" />
+<rect class="wall" x="578.8" y="188.4" width="122.4" height="68.4" />
+<polygon class="roof2" points="564.4,188.4 640,141.6 715.6,188.4" />
+
+<rect class="glass" x="604" y="195.6" width="28.8" height="39.6" /><rect class="glass" x="647.2" y="195.6" width="28.8" height="39.6" />
+<line class="w" x1="640" y1="141.6" x2="640" y2="58.8" /><polygon class="flag" points="640,62.4 697.6,78.6 640,94.8" />
+<line class="w" x1="593.2" y1="530.4" x2="593.2" y2="382.8" /><line class="w" x1="587.8" y1="530.4" x2="587.8" y2="382.8" />
+<rect class="screen" x="427.6" y="415.2" width="115.2" height="50.4" /><text class="ts" x="485.2" y="444" text-anchor="middle" >EKRAN</text>
+<text class="tb" x="485.2" y="395.4" text-anchor="middle" >K-2</text>
+<circle class="f" cx="420.4" cy="497.2" r="4.5" /><path class="f" d="M414.4 511.2q0 -10 6 -10q6 0 6 10" />
+<circle class="f" cx="463.6" cy="497.2" r="4.5" /><path class="f" d="M457.6 511.2q0 -10 6 -10q6 0 6 10" />
+<circle class="f" cx="506.8" cy="497.2" r="4.5" /><path class="f" d="M500.8 511.2q0 -10 6 -10q6 0 6 10" />
+<circle class="f" cx="550" cy="497.2" r="4.5" /><path class="f" d="M544 511.2q0 -10 6 -10q6 0 6 10" />
+<rect class="f" x="391.6" y="511.2" width="187.2" height="6" />
+<line class="t" x1="398.8" y1="517.2" x2="398.8" y2="523.2" />
+<line class="t" x1="485.2" y1="517.2" x2="485.2" y2="523.2" />
+<line class="t" x1="571.6" y1="517.2" x2="571.6" y2="523.2" />
+<line class="w" x1="686.8" y1="530.4" x2="686.8" y2="382.8" /><line class="w" x1="692.2" y1="530.4" x2="692.2" y2="382.8" />
+<rect class="screen" x="737.2" y="415.2" width="115.2" height="50.4" /><text class="ts" x="794.8" y="444" text-anchor="middle" >EKRAN</text>
+<text class="tb" x="794.8" y="395.4" text-anchor="middle" >K-4</text>
+<circle class="f" cx="730" cy="497.2" r="4.5" /><path class="f" d="M724 511.2q0 -10 6 -10q6 0 6 10" />
+<circle class="f" cx="773.2" cy="497.2" r="4.5" /><path class="f" d="M767.2 511.2q0 -10 6 -10q6 0 6 10" />
+<circle class="f" cx="816.4" cy="497.2" r="4.5" /><path class="f" d="M810.4 511.2q0 -10 6 -10q6 0 6 10" />
+<circle class="f" cx="859.6" cy="497.2" r="4.5" /><path class="f" d="M853.6 511.2q0 -10 6 -10q6 0 6 10" />
+<rect class="f" x="701.2" y="511.2" width="187.2" height="6" />
+<line class="t" x1="708.4" y1="517.2" x2="708.4" y2="523.2" />
+<line class="t" x1="794.8" y1="517.2" x2="794.8" y2="523.2" />
+<line class="t" x1="881.2" y1="517.2" x2="881.2" y2="523.2" />
+<rect class="duct" x="604" y="391.8" width="72" height="12.6" />
+<polygon class="lamp" points="448.8,391.8 456.8,391.8 452.8,398.8" />
+<polygon class="lamp" points="542.4,391.8 550.4,391.8 546.4,398.8" />
+<polygon class="lamp" points="636,391.8 644,391.8 640,398.8" />
+<polygon class="lamp" points="729.6,391.8 737.6,391.8 733.6,398.8" />
+<polygon class="lamp" points="823.2,391.8 831.2,391.8 827.2,398.8" />
+<line class="w" x1="593.2" y1="658.2" x2="593.2" y2="534" /><line class="w" x1="587.8" y1="658.2" x2="587.8" y2="534" />
+
+<rect class="screen" x="384.4" y="570" width="100.8" height="46.8" /><text class="ts" x="434.8" y="591.6" text-anchor="middle" >EKRAN</text>
+<path class="w" d="M352.0 615.0h165.6" /><rect class="f" x="352" y="615" width="165.6" height="4.3" /><line class="t" x1="434.8" y1="619.3" x2="434.8" y2="658.2" />
+<circle class="f" cx="373.6" cy="595.7" r="4.3" /><path class="f" d="M367.9 609q0 -9.5 5.7 -9.5q5.7 0 5.7 9.5" />
+<circle class="f" cx="413.2" cy="595.7" r="4.3" /><path class="f" d="M407.5 609q0 -9.5 5.7 -9.5q5.7 0 5.7 9.5" />
+<circle class="f" cx="456.4" cy="595.7" r="4.3" /><path class="f" d="M450.7 609q0 -9.5 5.7 -9.5q5.7 0 5.7 9.5" />
+<circle class="f" cx="496" cy="595.7" r="4.3" /><path class="f" d="M490.3 609q0 -9.5 5.7 -9.5q5.7 0 5.7 9.5" />
+
+<line class="w" x1="686.8" y1="658.2" x2="686.8" y2="534" /><line class="w" x1="692.2" y1="658.2" x2="692.2" y2="534" />
+
+<rect class="screen" x="794.8" y="570" width="100.8" height="46.8" /><text class="ts" x="845.2" y="591.6" text-anchor="middle" >EKRAN</text>
+<path class="w" d="M762.4 615.0h165.6" /><rect class="f" x="762.4" y="615" width="165.6" height="4.3" /><line class="t" x1="845.2" y1="619.3" x2="845.2" y2="658.2" />
+<circle class="f" cx="784" cy="595.7" r="4.3" /><path class="f" d="M778.3 609q0 -9.5 5.7 -9.5q5.7 0 5.7 9.5" />
+<circle class="f" cx="823.6" cy="595.7" r="4.3" /><path class="f" d="M817.9 609q0 -9.5 5.7 -9.5q5.7 0 5.7 9.5" />
+<circle class="f" cx="866.8" cy="595.7" r="4.3" /><path class="f" d="M861.1 609q0 -9.5 5.7 -9.5q5.7 0 5.7 9.5" />
+<circle class="f" cx="906.4" cy="595.7" r="4.3" /><path class="f" d="M900.7 609q0 -9.5 5.7 -9.5q5.7 0 5.7 9.5" />
+
+<rect class="duct" x="604" y="537.6" width="72" height="12.6" />
+<line class="w" x1="593.2" y1="769.8" x2="593.2" y2="663.6" /><line class="w" x1="587.8" y1="769.8" x2="587.8" y2="663.6" />
+<rect class="f" x="395.2" y="730.2" width="108" height="3.6" /><line class="t" x1="400.6" y1="730.2" x2="400.6" y2="769.8" /><line class="t" x1="497.8" y1="730.2" x2="497.8" y2="769.8" />
+<rect class="screen" x="431.2" y="696" width="36" height="25.2" /><line class="t" x1="449.2" y1="721.2" x2="449.2" y2="730.2" />
+<circle class="f" cx="510.4" cy="736" r="4.5" /><path class="f" d="M504.4 750q0 -10 6 -10q6 0 6 10" />
+
+<rect class="f" x="518" y="678" width="28" height="5" />
+<line class="w" x1="686.8" y1="769.8" x2="686.8" y2="663.6" /><line class="w" x1="692.2" y1="769.8" x2="692.2" y2="663.6" />
+<rect class="f" x="776.8" y="730.2" width="108" height="3.6" /><line class="t" x1="782.2" y1="730.2" x2="782.2" y2="769.8" /><line class="t" x1="879.4" y1="730.2" x2="879.4" y2="769.8" />
+<rect class="screen" x="812.8" y="696" width="36" height="25.2" /><line class="t" x1="830.8" y1="721.2" x2="830.8" y2="730.2" />
+<circle class="f" cx="769.6" cy="736" r="4.5" /><path class="f" d="M763.6 750q0 -10 6 -10q6 0 6 10" />
+
+<rect class="f" x="734" y="678" width="28" height="5" />
+<rect class="duct" x="604" y="667.2" width="72" height="10.8" />
+<line class="t" x1="474.4" y1="778.8" x2="474.4" y2="809.4" /><path class="lamp" d="M460.4 809.4a14 14 0 0 1 28 0z" />
+<line class="t" x1="640" y1="778.8" x2="640" y2="809.4" /><path class="lamp" d="M626 809.4a14 14 0 0 1 28 0z" />
+<line class="t" x1="805.6" y1="778.8" x2="805.6" y2="809.4" /><path class="lamp" d="M791.6 809.4a14 14 0 0 1 28 0z" />
+<rect class="f" x="431.2" y="858" width="79.2" height="19.8" /><rect class="f" x="431.2" y="825.6" width="12.6" height="32.4" />
+<rect class="f" x="589.6" y="843.6" width="100.8" height="41.4" /><rect class="wall" x="584.2" y="843.6" width="111.6" height="3.6" />
+<text class="ts" x="640" y="868.8" text-anchor="middle" >KAFE-BAR</text>
+<rect class="f" x="514" y="852.6" width="36" height="3.6" /><line class="t" x1="532" y1="856.6" x2="532" y2="885" />
+<circle class="f" cx="520" cy="843.4" r="3.6" /><path class="f" d="M515.2 854.6q0 -8 4.8 -8q4.8 0 4.8 8" /><rect class="screen" x="535" y="842.6" width="13" height="9" />
+<rect class="f" x="730" y="852.6" width="36" height="3.6" /><line class="t" x1="748" y1="856.6" x2="748" y2="885" />
+<circle class="f" cx="736" cy="843.4" r="3.6" /><path class="f" d="M731.2 854.6q0 -8 4.8 -8q4.8 0 4.8 8" /><rect class="screen" x="751" y="842.6" width="13" height="9" />
+<rect class="f" x="406.2" y="868.8" width="14" height="16.2" /><circle class="dotf" cx="413.2" cy="834.2" r="10" /><circle class="dotf" cx="405.2" cy="843.6" r="7" /><circle class="dotf" cx="421.2" cy="843.6" r="7" />
+<rect class="f" x="849" y="868.8" width="14" height="16.2" /><circle class="dotf" cx="856" cy="834.2" r="10" /><circle class="dotf" cx="848" cy="843.6" r="7" /><circle class="dotf" cx="864" cy="843.6" r="7" />
+<rect class="f" x="791.2" y="858" width="72" height="19.8" /><rect class="f" x="850.6" y="825.6" width="12.6" height="32.4" />
+<circle class="glass" cx="290.9" cy="591.6" r="9" />
+<circle class="glass" cx="989.1" cy="591.6" r="9" />
+<circle class="glass" cx="327.5" cy="717.6" r="9" />
+<circle class="glass" cx="952.5" cy="717.6" r="9" />
+<circle class="glass" cx="398.8" cy="836.4" r="9" />
+<circle class="glass" cx="881.2" cy="836.4" r="9" />
+<line class="wl" x1="136" y1="789.6" x2="1144" y2="789.6" />
+<text class="tw" x="143.2" y="781.6" text-anchor="start" >SU XƏTTİ  +3.90</text>
+<line class="cl" x1="640" y1="22.8" x2="640" y2="987.6" />
+<line class="ext" x1="718" y1="930" x2="1085.2" y2="930" />
+<line class="ext" x1="829.4" y1="894" x2="1085.2" y2="894" />
+<line class="ext" x1="933.2" y1="778.8" x2="1085.2" y2="778.8" />
+<line class="ext" x1="983.6" y1="663.6" x2="1085.2" y2="663.6" />
+<line class="ext" x1="1006" y1="534" x2="1085.2" y2="534" />
+<line class="ext" x1="919.6" y1="382.8" x2="1085.2" y2="382.8" />
+<line class="ext" x1="919.6" y1="253.2" x2="1085.2" y2="253.2" />
+<line class="dm" x1="1079.2" y1="930" x2="1079.2" y2="894" /><line class="dm" x1="1074.2" y1="935" x2="1084.2" y2="925" /><line class="dm" x1="1074.2" y1="899" x2="1084.2" y2="889" /><text class="td" x="1088.2" y="917" text-anchor="start" >1.00</text>
+<line class="dm" x1="1079.2" y1="894" x2="1079.2" y2="778.8" /><line class="dm" x1="1074.2" y1="899" x2="1084.2" y2="889" /><line class="dm" x1="1074.2" y1="783.8" x2="1084.2" y2="773.8" /><text class="td" x="1088.2" y="841.4" text-anchor="start" >3.20</text>
+<line class="dm" x1="1079.2" y1="778.8" x2="1079.2" y2="663.6" /><line class="dm" x1="1074.2" y1="783.8" x2="1084.2" y2="773.8" /><line class="dm" x1="1074.2" y1="668.6" x2="1084.2" y2="658.6" /><text class="td" x="1088.2" y="726.2" text-anchor="start" >3.20</text>
+<line class="dm" x1="1079.2" y1="663.6" x2="1079.2" y2="534" /><line class="dm" x1="1074.2" y1="668.6" x2="1084.2" y2="658.6" /><line class="dm" x1="1074.2" y1="539" x2="1084.2" y2="529" /><text class="td" x="1088.2" y="603.8" text-anchor="start" >3.60</text>
+<line class="dm" x1="1079.2" y1="534" x2="1079.2" y2="382.8" /><line class="dm" x1="1074.2" y1="539" x2="1084.2" y2="529" /><line class="dm" x1="1074.2" y1="387.8" x2="1084.2" y2="377.8" /><text class="td" x="1088.2" y="463.4" text-anchor="start" >4.20</text>
+<line class="dm" x1="1079.2" y1="382.8" x2="1079.2" y2="253.2" /><line class="dm" x1="1074.2" y1="387.8" x2="1084.2" y2="377.8" /><line class="dm" x1="1074.2" y1="258.2" x2="1084.2" y2="248.2" /><text class="td" x="1088.2" y="323" text-anchor="start" >3.60</text>
+<line class="dm" x1="280" y1="987.8" x2="1000" y2="987.8" /><line class="dm" x1="275" y1="992.8" x2="285" y2="982.8" /><line class="dm" x1="995" y1="992.8" x2="1005" y2="982.8" /><line class="ext" x1="280" y1="981.8" x2="280" y2="990" /><line class="ext" x1="1000" y1="981.8" x2="1000" y2="990" /><text class="td" x="640" y="980.8" text-anchor="middle" >B = 20.00 m (maks. en)</text>
+
+<line class="ext" x1="1169.2" y1="836.4" x2="1241.2" y2="836.4" />
+<text class="tfl" x="1249.2" y="828.4" text-anchor="start" >COWORKING</text><text class="ts" x="1249.2" y="850.4" text-anchor="start" >MƏRTƏBƏ 4 · aylıq abunəlik, QR giriş</text>
+<line class="ext" x1="1169.2" y1="721.2" x2="1241.2" y2="721.2" />
+<text class="tfl" x="1249.2" y="713.2" text-anchor="start" >OFİSLƏR</text><text class="ts" x="1249.2" y="735.2" text-anchor="start" >MƏRTƏBƏ 3 · aylıq icarə</text>
+<line class="ext" x1="1169.2" y1="598.8" x2="1241.2" y2="598.8" />
+<text class="tfl" x="1249.2" y="590.8" text-anchor="start" >GÖRÜŞ OTAQLARI</text><text class="ts" x="1249.2" y="612.8" text-anchor="start" >MƏRTƏBƏ 2 · saatlıq · aylıq</text>
+<line class="ext" x1="1169.2" y1="458.4" x2="1241.2" y2="458.4" />
+<text class="tfl" x="1249.2" y="450.4" text-anchor="start" >KONFRANS ZALI</text><text class="ts" x="1249.2" y="472.4" text-anchor="start" >MƏRTƏBƏ 1 · saatlıq</text>
+<text class="ts" x="1249.2" y="921.6" text-anchor="start" >İkiqat dib · balast və şirin su çənləri</text>
+<line class="ext" x1="1169.2" y1="912" x2="1241.2" y2="912" />
+<text class="ts" x="1249.2" y="321.6" text-anchor="start" >Dam və çardaq (fənər)</text><line class="ext" x1="1169.2" y1="318" x2="1241.2" y2="318" />
+<text class="td" x="1036" y="925" text-anchor="start" >±0.00</text>
+<text class="td" x="1036" y="889" text-anchor="start" >+1.00</text>
+<text class="td" x="1036" y="773.8" text-anchor="start" >+4.20</text>
+<text class="td" x="1036" y="658.6" text-anchor="start" >+7.40</text>
+<text class="td" x="1036" y="529" text-anchor="start" >+11.00</text>
+<text class="td" x="1036" y="377.8" text-anchor="start" >+15.20</text>
+<text class="td" x="1036" y="248.2" text-anchor="start" >+18.80</text>
+<line class="lead" x1="762.4" y1="942.6" x2="640" y2="904.8" /><circle class="dot" cx="640" cy="904.8" r="2.5" /><circle class="bub" cx="762.4" cy="942.6" r="13" /><text class="tb" x="762.4" y="947.6" text-anchor="middle" >1</text>
+<line class="lead" x1="380.8" y1="942.6" x2="532" y2="904.8" /><circle class="dot" cx="532" cy="904.8" r="2.5" /><circle class="bub" cx="380.8" cy="942.6" r="13" /><text class="tb" x="380.8" y="947.6" text-anchor="middle" >2</text>
+<line class="lead" x1="748" y1="678" x2="740.8" y2="699.6" /><circle class="dot" cx="740.8" cy="699.6" r="2.5" /><circle class="bub" cx="748" cy="678" r="13" /><text class="tb" x="748" y="683" text-anchor="middle" >3</text>
+<line class="lead" x1="719.2" y1="570" x2="692.2" y2="573.6" /><circle class="dot" cx="692.2" cy="573.6" r="2.5" /><circle class="bub" cx="719.2" cy="570" r="13" /><text class="tb" x="719.2" y="575" text-anchor="middle" >4</text>
+<line class="lead" x1="751.6" y1="535.8" x2="676" y2="541.2" /><circle class="dot" cx="676" cy="541.2" r="2.5" /><circle class="bub" cx="751.6" cy="535.8" r="13" /><text class="tb" x="751.6" y="540.8" text-anchor="middle" >5</text>
+<line class="lead" x1="762.4" y1="296.4" x2="686.8" y2="318" /><circle class="dot" cx="686.8" cy="318" r="2.5" /><circle class="bub" cx="762.4" cy="296.4" r="13" /><text class="tb" x="762.4" y="301.4" text-anchor="middle" >6</text>
+<line class="lead" x1="737.2" y1="112.8" x2="679.6" y2="166.8" /><circle class="dot" cx="679.6" cy="166.8" r="2.5" /><circle class="bub" cx="737.2" cy="112.8" r="13" /><text class="tb" x="737.2" y="117.8" text-anchor="middle" >7</text>
+<line class="lead" x1="229.6" y1="454.8" x2="283.6" y2="494.4" /><circle class="dot" cx="283.6" cy="494.4" r="2.5" /><circle class="bub" cx="229.6" cy="454.8" r="13" /><text class="tb" x="229.6" y="459.8" text-anchor="middle" >8</text>
+<line class="lead" x1="222.4" y1="717.6" x2="322.1" y2="717.6" /><circle class="dot" cx="322.1" cy="717.6" r="2.5" /><circle class="bub" cx="222.4" cy="717.6" r="13" /><text class="tb" x="222.4" y="722.6" text-anchor="middle" >9</text>
+<line class="lead" x1="499.6" y1="368.4" x2="532" y2="393.6" /><circle class="dot" cx="532" cy="393.6" r="2.5" /><circle class="bub" cx="499.6" cy="368.4" r="13" /><text class="tb" x="499.6" y="373.4" text-anchor="middle" >10</text><rect class="tbk" x="44" y="70" width="330" height="334" /><text class="tl2" x="60" y="98" text-anchor="start" >ŞƏRTİ İŞARƏLƏR</text><circle class="bub" cx="76" cy="130" r="13" /><text class="tb" x="76" y="135" text-anchor="middle" >1</text><text class="tx" x="100" y="135" text-anchor="start" >Kil kirişi (keel)</text><circle class="bub" cx="76" cy="158" r="13" /><text class="tb" x="76" y="163" text-anchor="middle" >2</text><text class="tx" x="100" y="163" text-anchor="start" >Balast və şirin su çənləri</text><circle class="bub" cx="76" cy="186" r="13" /><text class="tb" x="76" y="191" text-anchor="middle" >3</text><text class="tx" x="100" y="191" text-anchor="start" >Mərkəzi koridor (lift və pilləkən nüvəsi)</text><circle class="bub" cx="76" cy="214" r="13" /><text class="tb" x="76" y="219" text-anchor="middle" >4</text><text class="tx" x="100" y="219" text-anchor="start" >Mərtəbə arası qapı dəliyi</text><circle class="bub" cx="76" cy="242" r="13" /><text class="tb" x="76" y="247" text-anchor="middle" >5</text><text class="tx" x="100" y="247" text-anchor="start" >Havalandırma kanalı (HVAC)</text><circle class="bub" cx="76" cy="270" r="13" /><text class="tb" x="76" y="275" text-anchor="middle" >6</text><text class="tx" x="100" y="275" text-anchor="start" >Çardaq şpili və flaşta</text><circle class="bub" cx="76" cy="298" r="13" /><text class="tb" x="76" y="303" text-anchor="middle" >7</text><text class="tx" x="100" y="303" text-anchor="start" >Gəmi borta (şpangout)</text><circle class="bub" cx="76" cy="326" r="13" /><text class="tb" x="76" y="331" text-anchor="middle" >8</text><text class="tx" x="100" y="331" text-anchor="start" >Bort fənəri</text><circle class="bub" cx="76" cy="354" r="13" /><text class="tb" x="76" y="359" text-anchor="middle" >9</text><text class="tx" x="100" y="359" text-anchor="start" >Bort pəncərəsi (illyuminator)</text><circle class="bub" cx="76" cy="382" r="13" /><text class="tb" x="76" y="387" text-anchor="middle" >10</text><text class="tx" x="100" y="387" text-anchor="start" >Konfrans ekranı və proyektor</text><text class="ts" x="44" y="1010" text-anchor="start" >Kəsik A–A (gəminin ortası, 36.0 m stansiya)</text><g><rect class="tbk" x="1090" y="968" width="670" height="128" /><line class="w2" x1="1090" y1="1014" x2="1760" y2="1014" /><line class="w2" x1="1560" y1="1014" x2="1560" y2="1096" />
+<text class="tl2" x="1106" y="998" text-anchor="start" >ARK BUSINESS CENTER</text><text class="tb" x="1744" y="998" text-anchor="end" >VƏRƏQ 1</text>
+<text class="tt" x="1106" y="1046" text-anchor="start" >Eninə kəsik A–A</text><text class="ts" x="1106" y="1072" text-anchor="start" >Ark Business Center · gəminin orta hissəsi · ölçülər metrlə</text>
+<text class="ts" x="1574" y="1040" text-anchor="start" >Miqyas</text><text class="tb" x="1574" y="1066" text-anchor="start" >1:100</text><text class="ts" x="1660" y="1040" text-anchor="start" >Vərəq</text><text class="tb" x="1660" y="1066" text-anchor="start" >1</text>
+</g></svg>
