@@ -18,6 +18,8 @@
 
         public RateLimitRule ChangePassword { get; set; } = new() { PermitLimit = 5, WindowMinutes = 15 };
 
+        public RateLimitRule Contact { get; set; } = new() { PermitLimit = 3, WindowMinutes = 10 };
+
         public RateLimitRule RoomSearch { get; set; } = new() { PermitLimit = 60, WindowMinutes = 1 };
     }
 }

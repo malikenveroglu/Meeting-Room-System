@@ -55,6 +55,7 @@
                     }
 
                     <form method="post" asp-controller="Contact" asp-action="Index" novalidate>
+                        <div asp-validation-summary="ModelOnly" class="ct-err" role="alert"></div>
                         <div class="ct-two">
                             <div class="ct-f">
                                 <label asp-for="FullName">Ad və soyad</label>

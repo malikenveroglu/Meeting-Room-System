@@ -18,6 +18,7 @@ namespace MeetingRoomSystem.Web.Utilities.RateLimiting
                 ["Resend"] = CreateLimiter(o.Resend),
                 ["ChangePassword"] = CreateLimiter(o.ChangePassword),
                 ["RoomSearch"] = CreateLimiter(o.RoomSearch),
+                ["Contact"] = CreateLimiter(o.Contact),
             };
         }
 

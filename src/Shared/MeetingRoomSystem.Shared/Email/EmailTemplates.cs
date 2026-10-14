@@ -191,6 +191,16 @@ namespace MeetingRoomSystem.Shared.Email
                     BookingTicket(b, "SORĞU MƏLUMATI"),
                     adminUrl is null ? null : "Sorğulara bax", adminUrl));
 
+        // Adminə: əlaqə formasından gələn mesaj
+        public static EmailMessage ContactMessageForAdmin(string to, string senderName, string senderEmail, string topic, string message) =>
+            new(to, $"{Brand} — yeni mesaj: {topic}",
+                Layout("Yeni mesaj",
+                    $"<b>{E(senderName)}</b> əlaqə formasından yazdı.",
+                    $@"<p style=""margin:0 0 6px;""><b>Göndərən:</b> {E(senderName)} &lt;{E(senderEmail)}&gt;</p>
+<p style=""margin:0 0 6px;""><b>Mövzu:</b> {E(topic)}</p>
+<div style=""margin:12px 0 0;padding:14px 16px;background:#FBF6EA;border-left:4px solid {Lantern};border-radius:4px;white-space:pre-wrap;"">{E(message)}</div>
+<p style=""margin:14px 0 0;font-size:13px;color:#5B3A22;text-align:center;"">Cavab vermək üçün göndərənin e-poçtuna yazın: {E(senderEmail)}</p>"));
+
         // 7a. Adminə: istifadəçi bronunu ləğv etdi
         public static EmailMessage BookingCancelledForAdmin(string to, string organiserName, BookingEmailInfo b) =>
             new(to, $"{Brand} — bron ləğv edildi",
