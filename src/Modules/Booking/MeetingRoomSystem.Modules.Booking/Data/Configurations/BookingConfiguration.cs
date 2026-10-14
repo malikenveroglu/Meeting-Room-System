@@ -31,11 +31,13 @@ namespace MeetingRoomSystem.Modules.Booking.Data.Configurations
 
             builder.Property(b => b.StartTime).IsRequired();
 
-            builder.Property(b => b.EndTime).IsRequired();                  
-            
+            builder.Property(b => b.EndTime).IsRequired();
+
             builder.Property(b => b.Status).IsRequired();
 
             builder.Property(b => b.RejectionReason).HasMaxLength(500);
+
+            builder.Property(b => b.Note).HasMaxLength(500);
 
             builder.Property(b => b.Type).IsRequired();
 

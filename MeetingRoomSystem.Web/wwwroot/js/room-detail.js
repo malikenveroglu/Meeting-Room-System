@@ -107,5 +107,22 @@
         }
         ['input', 'change'].forEach(function (ev) { od.addEventListener(ev, upd); oe.addEventListener(ev, upd); });
         upd();
+
+        /* ---------- 4. Ofis: aylıq cədvəldə seçilmiş müddət ---------- */
+        var strip = document.getElementById('monthStrip'), sel = document.getElementById('monthSel');
+        if (strip && sel) {
+            var ms = dn(strip.getAttribute('data-month-start')), md = parseInt(strip.getAttribute('data-days'), 10);
+            function drawSel() {
+                if (!od.value || !oe.value) { sel.hidden = true; return; }
+                var a = dn(od.value) - ms, b = dn(oe.value) - ms + 1;   // bitmə günü daxil
+                if (b <= a || b <= 0 || a >= md) { sel.hidden = true; return; }
+                a = Math.max(a, 0); b = Math.min(b, md);
+                sel.style.left = (a / md * 100) + '%';
+                sel.style.width = ((b - a) / md * 100) + '%';
+                sel.hidden = false;
+            }
+            ['input', 'change'].forEach(function (ev) { od.addEventListener(ev, drawSel); oe.addEventListener(ev, drawSel); });
+            drawSel();
+        }
     }
 })();

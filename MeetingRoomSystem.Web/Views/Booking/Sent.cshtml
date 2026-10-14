@@ -1,0 +1,61 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Bookings.BookingSentVM
+@using MeetingRoomSystem.Web.Utilities.Enums
+
+@section Title {
+    Sorğu göndərildi
+}
+
+@{
+    var b = Model.Booking;
+    var monthly = b.Type == BookingType.Monthly;
+    var sameDay = b.StartTime.Date == b.EndTime.Date;
+    string when = monthly
+        ? $"{b.StartTime:dd.MM.yyyy} – {b.EndTime.AddDays(-1):dd.MM.yyyy}"
+        : sameDay
+            ? $"{b.StartTime:dd.MM.yyyy}, {b.StartTime:HH:mm} – {b.EndTime:HH:mm}"
+            : $"{b.StartTime:dd.MM.yyyy HH:mm} – {b.EndTime:dd.MM.yyyy HH:mm}";
+    var pending = b.Status == BookingStatus.Pending;
+    var names = b.Participants ?? new List<string>();
+}
+
+<section class="detail-wrap detail">
+    <div class="container">
+        <div class="bkp-done">
+            <span class="bkp-done-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
+            <h1>@(pending ? "Sorğunuz göndərildi" : "Bron təsdiqləndi")</h1>
+            <p class="bkp-done-lead">
+                @(pending
+                    ? "Admin sorğunu təsdiqləyəndən sonra e-poçtla xəbər alacaqsınız. Təsdiq olunana qədər otaq sizin üçün ayrılmır."
+                    : "Bronunuz təsdiqlənib.")
+            </p>
+
+            <ul class="bkp-facts bkp-done-facts">
+                <li><span>Otaq</span><b>@b.RoomName</b></li>
+                <li><span>Vaxt</span><b>@when</b></li>
+                <li><span>Görüşün başlığı</span><b>@b.Title</b></li>
+                <li><span>Qeyd</span><b>@(string.IsNullOrWhiteSpace(b.Note) ? "" : b.Note)</b></li>
+                @if (!monthly)
+                {
+                    <li class="bkp-people">
+                        <span>İştirakçılar@(names.Count > 0 ? $" ({names.Count})" : "")</span>
+                        @if (names.Count > 0)
+                        {
+                            <b class="bkp-chips">@foreach (var n in names) {<i>@n</i>}</b>
+                        }
+                        else
+                        {
+                            <b>@(Model.Capacity.HasValue ? $"Maks: {Model.Capacity} nəfər" : "—")</b>
+                        }
+                    </li>
+                }
+                <li><span>Təxmini qiymət</span><b>@b.TotalPrice.ToString("0.##") <span class="cur">₼</span></b></li>
+                <li><span>Status</span><b>@(pending ? "Təsdiq gözləyir" : "Təsdiqlənib")</b></li>
+            </ul>
+
+            <div class="bkp-done-actions">
+                <a class="btn btn-lantern" asp-controller="Rooms" asp-action="Index">Otaqlara bax</a>
+                <a class="btn btn-outline" asp-controller="Home" asp-action="Index">Ana səhifə</a>
+            </div>
+        </div>
+    </div>
+</section>

@@ -39,6 +39,10 @@ namespace MeetingRoomSystem.Modules.Booking.Migrations
                     b.Property<DateTime>("EndTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<string>("OrganiserId")
                         .IsRequired()
                         .HasMaxLength(450)

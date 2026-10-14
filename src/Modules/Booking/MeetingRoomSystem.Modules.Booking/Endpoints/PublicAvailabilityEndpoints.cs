@@ -60,10 +60,10 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
             return Results.Ok(result);
         }
 
-        private static async Task<IResult> GetBusySlots(long roomId, DateTime date, IMediator mediator)
+        private static async Task<IResult> GetBusySlots(long roomId, DateTime date, IMediator mediator, int? days)
         {
             var from = date.Date;
-            var to = from.AddDays(1);
+            var to = from.AddDays(Math.Clamp(days ?? 1, 1, 62));
 
             var result = await mediator.Send(new GetRoomAvailabilityQuery(roomId, from, to));
             return Results.Ok(result);
