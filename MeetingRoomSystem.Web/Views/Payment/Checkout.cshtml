@@ -1,0 +1,74 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Payments.PaymentCheckoutVM
+@using MeetingRoomSystem.Web.Utilities.Enums
+
+@section Title {
+    Ödəniş
+}
+
+@{
+    var b = Model.Booking;
+    var p = Model.Payment;
+    var monthly = b.Type == BookingType.Monthly;
+    var sameDay = b.StartTime.Date == b.EndTime.Date;
+    string when = monthly
+        ? $"{b.StartTime:dd.MM.yyyy} – {b.EndTime.AddDays(-1):dd.MM.yyyy}"
+        : sameDay
+            ? $"{b.StartTime:dd.MM.yyyy}, {b.StartTime:HH:mm} – {b.EndTime:HH:mm}"
+            : $"{b.StartTime:dd.MM.yyyy HH:mm} – {b.EndTime:dd.MM.yyyy HH:mm}";
+    var error = TempData["PayError"] as string;
+}
+
+<section class="detail-wrap detail">
+    <div class="container">
+        <div class="bkp-done pay-card" id="payCard" data-seconds="@Model.SecondsLeft">
+            <span class="pay-demo">DEMO ÖDƏNİŞ · real pul çəkilmir</span>
+            <h1>Ödənişi tamamlayın</h1>
+            <p class="bkp-done-lead">Admin sorğunuzu təsdiqlədi. Ödənişi vaxtında tamamlasanız, otaq sizin üçün ayrılacaq.</p>
+
+            @if (!string.IsNullOrEmpty(error))
+            {
+                <div class="ct-err" role="alert">@error</div>
+            }
+
+            <div class="pay-amount">@p.Amount.ToString("0.00") <span class="cur">₼</span></div>
+
+            <ul class="bkp-facts bkp-done-facts">
+                <li><span>Otaq</span><b>@b.RoomName</b></li>
+                <li><span>Vaxt</span><b>@when</b></li>
+                <li><span>Görüşün başlığı</span><b>@b.Title</b></li>
+                <li><span>Qalan vaxt</span><b id="payTimer" class="pay-timer">—</b></li>
+            </ul>
+
+            <form method="post" asp-controller="Payment" asp-action="Complete" class="pay-actions">
+                <input type="hidden" name="paymentId" value="@p.PaymentId" />
+                <input type="hidden" name="bookingId" value="@b.Id" />
+                <button type="submit" name="success" value="true" class="btn btn-lantern">Ödənişi tamamla</button>
+                <button type="submit" name="success" value="false" class="btn btn-outline">Uğursuz ödənişi simulyasiya et</button>
+            </form>
+
+            <p class="pay-policy">
+                Vaxt bitərsə, ödəniş linki deaktiv olur, otaq azad edilir və bron avtomatik ləğv olunur.
+                Ödənişli bronu başlamasına 24 saatdan çox qalıb ləğv etsəniz, məbləğ tam qaytarılır; daha az qalıbsa qaytarılmır.
+            </p>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        (function () {
+            var card = document.getElementById('payCard');
+            var out = document.getElementById('payTimer');
+            if (!card || !out) return;
+            var left = parseInt(card.getAttribute('data-seconds'), 10) || 0;
+            function pad(n) { return (n < 10 ? '0' : '') + n; }
+            function tick() {
+                if (left <= 0) { out.textContent = '00:00'; window.location.href = '/Booking/Sent/@b.Id'; return; }
+                out.textContent = pad(Math.floor(left / 60)) + ':' + pad(left % 60);
+                left--;
+                setTimeout(tick, 1000);
+            }
+            tick();
+        })();
+    </script>
+}

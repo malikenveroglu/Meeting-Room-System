@@ -135,6 +135,61 @@ namespace MeetingRoomSystem.Shared.Email
                     $"Salam, {E(name)}! Sorğunuz kapitana (adminə) çatdı, qərar gözlənilir. Qərar verildikdə sizə email göndəriləcək.",
                     BookingTicket(b)));
 
+        // 2a. Admin təsdiqlədi: ödəniş linki (müddətli)
+        public static EmailMessage PaymentRequest(string to, string name, BookingEmailInfo b, int minutes, string payUrl) =>
+            new(to, $"{Brand} — sorğunuz təsdiqləndi, ödəniş gözlənilir",
+                Layout("Sorğunuz təsdiqləndi, ödəniş gözlənilir",
+                    $"Salam, {E(name)}! Otaq <b>{minutes} dəqiqəlik</b> sizin üçün ayrılıb. Bron yalnız ödənişdən sonra qüvvəyə minir. Bu müddətdə ödəniş edilməsə, link ləğv olunur, otaq azad edilir və bron avtomatik ləğv edilir.",
+                    BookingTicket(b),
+                    "Ödənişə keç", payUrl));
+
+        // 2b. Ödəniş qəbul edildi, bron təsdiqləndi (istifadəçiyə)
+        public static EmailMessage PaymentConfirmed(string to, string name, BookingEmailInfo b, decimal amount) =>
+            new(to, $"{Brand} — ödəniş qəbul edildi, bron təsdiqləndi",
+                Layout("Ödəniş qəbul edildi, bron təsdiqləndi",
+                    $"Salam, {E(name)}! <b>{amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)} ₼</b> ödənişiniz alındı. Tufan başladı, gəmidə yeriniz hazırdır.",
+                    BookingTicket(b)));
+
+        // 2c. Adminə: ödəniş alındı
+        public static EmailMessage PaymentReceivedForAdmin(string to, string organiserName, BookingEmailInfo b, decimal amount, string? adminUrl = null) =>
+            new(to, $"{Brand} — ödəniş alındı, bron təsdiqləndi",
+                Layout("Ödəniş alındı",
+                    $"<b>{E(organiserName)}</b> <b>{amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)} ₼</b> ödədi, bron təsdiqləndi.",
+                    BookingTicket(b, "BRON MƏLUMATI"),
+                    adminUrl is null ? null : "Bronlara bax", adminUrl));
+
+        // 2d. Ödəniş müddəti bitdi (istifadəçiyə)
+        public static EmailMessage PaymentExpired(string to, string name, BookingEmailInfo b) =>
+            new(to, $"{Brand} — ödəniş müddəti bitdi, bron ləğv edildi",
+                Layout("Ödəniş müddəti bitdi",
+                    $"Salam, {E(name)}! Ödəniş vaxtında edilmədiyi üçün bron ləğv edildi və otaq azad olundu. İstəsəniz, yenidən sorğu göndərə bilərsiniz.",
+                    BookingTicket(b, "BRON MƏLUMATI")));
+
+        // 2e. Adminə: ödəniş müddəti bitdi
+        public static EmailMessage PaymentExpiredForAdmin(string to, string organiserName, BookingEmailInfo b) =>
+            new(to, $"{Brand} — ödəniş edilmədi, bron ləğv olundu",
+                Layout("Ödəniş edilmədi",
+                    $"<b>{E(organiserName)}</b> təsdiqlənmiş bron üçün vaxtında ödəniş etmədi. Bron ləğv edildi, otaq azaddır.",
+                    BookingTicket(b, "BRON MƏLUMATI")));
+
+        // 5a. Ödənişin aqibəti: geri qaytarıldı / qaytarılmır / emal olunur
+        public static EmailMessage PaymentRefund(string to, string name, BookingEmailInfo b, decimal amount, string state)
+        {
+            var sum = amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+            var (heading, intro) = state switch
+            {
+                "refunded" => ("Ödənişiniz geri qaytarılır",
+                    $"Salam, {E(name)}! <b>{sum} ₼</b> məbləğ ödəniş etdiyiniz üsulla geri qaytarılır."),
+                "forfeited" => ("Ödəniş geri qaytarılmır",
+                    $"Salam, {E(name)}! Bron başlamasına az qaldığı üçün <b>{sum} ₼</b> ödəniş geri qaytarılmır."),
+                _ => ("Geri ödəniş emal olunur",
+                    $"Salam, {E(name)}! <b>{sum} ₼</b> məbləğin geri qaytarılması gecikir. Administrator bunu əl ilə həll edəcək, narahat olmayın."),
+            };
+
+            return new(to, $"{Brand} — {heading.ToLowerInvariant()}",
+                Layout(heading, intro, BookingTicket(b, "BRON MƏLUMATI")));
+        }
+
         // 3. Bron təsdiqləndi
         public static EmailMessage BookingApproved(string to, string name, BookingEmailInfo b) =>
             new(to, $"{Brand} — bronunuz təsdiqləndi",

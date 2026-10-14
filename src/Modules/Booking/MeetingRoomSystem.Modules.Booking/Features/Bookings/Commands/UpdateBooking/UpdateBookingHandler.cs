@@ -34,7 +34,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
             if (booking.OrganiserId != request.CurrentUserId && !request.IsAdmin)
                 throw new ForbiddenException("Yalnız təşkilatçı bronu dəyişə bilər.");
 
-            if (booking.Status is BookingStatus.Cancelled or BookingStatus.Rejected)
+            if (booking.Status is BookingStatus.Cancelled or BookingStatus.Rejected or BookingStatus.PaymentExpired)
                 throw new ConflictException("Ləğv edilmiş və ya rədd edilmiş bron dəyişdirilə bilməz.");
 
             var bakuNow = BakuClock.Now;
@@ -80,6 +80,17 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
                 {
                     totalPrice = BookingPriceCalculator.Calculate(
                         request.Type, request.StartTime, request.EndTime, room.PricePerHour, room.PricePerMonth);
+
+                    if (booking.Status == BookingStatus.AwaitingPayment || booking.PaymentStatus == BookingPaymentStatus.Paid)
+                    {
+                        if (!request.IsAdmin)
+                            throw new ConflictException(
+                                "Təsdiqlənmiş və ya ödənilmiş bronun vaxtını və ya otağını dəyişmək olmur. Bronu ləğv edib yenidən yaradın.");
+
+                        if (totalPrice != booking.TotalPrice)
+                            throw new ConflictException(
+                                "Dəyişiklik qiyməti dəyişdirir, amma bron təsdiqlənib. Bronu ləğv edib yenidən yaradın.");
+                    }
                 }
             }
 
@@ -88,7 +99,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
             var hasOverlap = await _context.Bookings.AnyAsync(b =>
                 b.Id != request.Id &&
                 b.RoomId == targetRoomId &&
-                b.Status == BookingStatus.Confirmed &&
+                (b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.AwaitingPayment) &&
                 b.StartTime < request.EndTime &&
                 b.EndTime > request.StartTime,
                 cancellationToken);
@@ -129,7 +140,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
             return new BookingResponse(
                 booking.Id, booking.RoomId, booking.RoomName, booking.OrganiserId, booking.OrganiserName,
                 booking.Title, booking.StartTime, booking.EndTime, booking.Participants, booking.Status,
-                booking.Type, booking.TotalPrice, Note: booking.Note);
+                booking.Type, booking.TotalPrice, Note: booking.Note, PaymentStatus: booking.PaymentStatus, PaymentDueAt: booking.PaymentDueAt);
         }
     }
 }

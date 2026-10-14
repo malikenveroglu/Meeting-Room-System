@@ -39,7 +39,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.RejectBoo
             return new BookingResponse(
                 booking.Id, booking.RoomId, booking.RoomName, booking.OrganiserId, booking.OrganiserName,
                 booking.Title, booking.StartTime, booking.EndTime, booking.Participants, booking.Status,
-                booking.Type, booking.TotalPrice, booking.RejectionReason, Note: booking.Note);
+                booking.Type, booking.TotalPrice, booking.RejectionReason, Note: booking.Note, PaymentStatus: booking.PaymentStatus, PaymentDueAt: booking.PaymentDueAt);
         }
     }
 }

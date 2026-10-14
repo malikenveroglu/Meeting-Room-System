@@ -6351,3 +6351,54 @@ button.cw-plan[aria-checked="true"] .cw-check {
 .tl-sel[hidden] {
     display: none;
 }
+
+/* 28: ödəniş */
+.pay-demo {
+    display: inline-block;
+    background: var(--wood-dark);
+    color: var(--lantern);
+    font-weight: 700;
+    letter-spacing: .08em;
+    font-size: .74rem;
+    padding: 5px 12px;
+    border-radius: 999px;
+    margin-bottom: 12px;
+}
+
+.pay-amount {
+    font-family: var(--font-display);
+    font-size: 2.6rem;
+    line-height: 1.1;
+    color: var(--wood-dark);
+    margin: 4px 0 14px;
+}
+
+.pay-timer {
+    font-variant-numeric: tabular-nums;
+}
+
+.pay-actions {
+    display: grid;
+    gap: 10px;
+    margin-top: 4px;
+}
+
+    .pay-actions .btn {
+        width: 100%;
+    }
+
+    .pay-actions .btn-outline {
+        color: var(--wood-dark);
+        border-color: var(--wood-dark);
+    }
+
+.pay-policy {
+    margin: 16px 0 0;
+    text-align: left;
+    font-size: .88rem;
+    color: var(--muted-parchment);
+}
+
+.bkp-done--off .bkp-done-ic {
+    background: var(--wood);
+}

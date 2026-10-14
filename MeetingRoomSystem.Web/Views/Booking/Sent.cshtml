@@ -1,8 +1,9 @@
 ﻿@model MeetingRoomSystem.Web.ViewModels.Bookings.BookingSentVM
 @using MeetingRoomSystem.Web.Utilities.Enums
+@using MeetingRoomSystem.Web.Utilities.Extensions
 
 @section Title {
-    Sorğu göndərildi
+    Sorğunuz
 }
 
 @{
@@ -15,19 +16,40 @@
             ? $"{b.StartTime:dd.MM.yyyy}, {b.StartTime:HH:mm} – {b.EndTime:HH:mm}"
             : $"{b.StartTime:dd.MM.yyyy HH:mm} – {b.EndTime:dd.MM.yyyy HH:mm}";
     var pending = b.Status == BookingStatus.Pending;
+    var awaiting = b.Status == BookingStatus.AwaitingPayment;
+    var confirmed = b.Status == BookingStatus.Confirmed;
+    var pay = b.PaymentStatus ?? BookingPaymentStatus.NotRequired;
+    var paid = pay == BookingPaymentStatus.Paid;
     var names = b.Participants ?? new List<string>();
+    var payError = TempData["PayError"] as string;
+
+    string heading = pending ? "Sorğunuz göndərildi"
+        : awaiting ? "Sorğunuz təsdiqləndi, ödəniş gözlənilir"
+        : confirmed ? "Bron təsdiqləndi"
+        : b.Status == BookingStatus.Rejected ? "Sorğu rədd edildi"
+        : b.Status == BookingStatus.PaymentExpired ? "Ödəniş vaxtı bitdi"
+        : "Bron ləğv edildi";
+
+    string lead = pending ? "Admin sorğunu təsdiqləyəndən sonra otaq sizin üçün 15 dəqiqəlik saxlanılacaq və ödəniş linki e-poçtunuza göndəriləcək. Ödəniş etməsəniz, bron avtomatik ləğv olunur."
+        : awaiting ? "Otaq sizin üçün saxlanılır. Aşağıdakı sayğac bitməmiş ödənişi tamamlayın, əks halda bron avtomatik ləğv olunacaq."
+        : confirmed ? "Bronunuz təsdiqlənib."
+        : b.Status == BookingStatus.Rejected ? "Bu sorğu təsdiqlənmədi."
+        : b.Status == BookingStatus.PaymentExpired ? "Ödəniş 15 dəqiqə ərzində edilmədiyi üçün bron avtomatik ləğv edildi. İstəsəniz yeni sorğu göndərə bilərsiniz."
+        : "Bu bron ləğv edilib.";
+    var failed = b.Status is BookingStatus.Rejected or BookingStatus.PaymentExpired or BookingStatus.Cancelled;
 }
 
 <section class="detail-wrap detail">
     <div class="container">
-        <div class="bkp-done">
+        <div class="bkp-done @(failed ? "bkp-done--off" : "")" id="sentCard" data-seconds="@Model.PaymentSecondsLeft">
             <span class="bkp-done-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
-            <h1>@(pending ? "Sorğunuz göndərildi" : "Bron təsdiqləndi")</h1>
-            <p class="bkp-done-lead">
-                @(pending
-                    ? "Admin sorğunu təsdiqləyəndən sonra e-poçtla xəbər alacaqsınız. Təsdiq olunana qədər otaq sizin üçün ayrılmır."
-                    : "Bronunuz təsdiqlənib.")
-            </p>
+            <h1>@heading</h1>
+            <p class="bkp-done-lead">@lead</p>
+
+            @if (!string.IsNullOrEmpty(payError))
+            {
+                <div class="ct-err" role="alert">@payError</div>
+            }
 
             <ul class="bkp-facts bkp-done-facts">
                 <li><span>Otaq</span><b>@b.RoomName</b></li>
@@ -48,14 +70,53 @@
                         }
                     </li>
                 }
-                <li><span>Təxmini qiymət</span><b>@b.TotalPrice.ToString("0.##") <span class="cur">₼</span></b></li>
-                <li><span>Status</span><b>@(pending ? "Təsdiq gözləyir" : "Təsdiqlənib")</b></li>
+                <li><span>@(paid ? "Ödənilən məbləğ" : awaiting ? "Ödəniləcək məbləğ" : "Təxmini qiymət")</span><b>@b.TotalPrice.ToString("0.##") <span class="cur">₼</span></b></li>
+                @if (pay != BookingPaymentStatus.NotRequired)
+                {
+                    <li><span>Ödəniş</span><b>@pay.Label()</b></li>
+                }
+                @if (awaiting)
+                {
+                    <li><span>Qalan vaxt</span><b id="sentTimer" class="pay-timer">—</b></li>
+                }
+                <li><span>Status</span><b>@b.Status.Label()</b></li>
             </ul>
 
+            @if (b.Status == BookingStatus.Rejected && !string.IsNullOrWhiteSpace(b.RejectionReason))
+            {
+                <div class="ct-err" role="alert">Səbəb: @b.RejectionReason</div>
+            }
+
             <div class="bkp-done-actions">
-                <a class="btn btn-lantern" asp-controller="Rooms" asp-action="Index">Otaqlara bax</a>
-                <a class="btn btn-outline" asp-controller="Home" asp-action="Index">Ana səhifə</a>
+                @if (awaiting)
+                {
+                    <a class="btn btn-lantern" asp-controller="Payment" asp-action="Checkout" asp-route-id="@b.Id">Ödənişə keç</a>
+                }
+                <a class="btn @(awaiting ? "btn-outline" : "btn-lantern")" asp-controller="Rooms" asp-action="Index">Otaqlara bax</a>
+                @if (!awaiting)
+                {
+                    <a class="btn btn-outline" asp-controller="Home" asp-action="Index">Ana səhifə</a>
+                }
             </div>
         </div>
     </div>
 </section>
+
+@section Scripts {
+        <script>
+            (function () {
+                var card = document.getElementById('sentCard');
+                var out = document.getElementById('sentTimer');
+                if (!card || !out) return;
+                var left = parseInt(card.getAttribute('data-seconds'), 10) || 0;
+                function pad(n) { return (n < 10 ? '0' : '') + n; }
+                function tick() {
+                    if (left <= 0) { out.textContent = '00:00'; setTimeout(function () { window.location.reload(); }, 4000); return; }
+                    out.textContent = pad(Math.floor(left / 60)) + ':' + pad(left % 60);
+                    left--;
+                    setTimeout(tick, 1000);
+                }
+                tick();
+            })();
+        </script>
+    }

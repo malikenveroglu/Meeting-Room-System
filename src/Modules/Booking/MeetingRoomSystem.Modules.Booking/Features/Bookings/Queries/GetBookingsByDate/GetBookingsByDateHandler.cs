@@ -28,7 +28,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
             return bookings.Select(b => new BookingResponse(
                 b.Id, b.RoomId, b.RoomName, b.OrganiserId, b.OrganiserName,
                 b.Title, b.StartTime, b.EndTime, b.Participants, b.Status,
-                b.Type, b.TotalPrice, Note: b.Note)).ToList();
+                b.Type, b.TotalPrice, Note: b.Note, PaymentStatus: b.PaymentStatus, PaymentDueAt: b.PaymentDueAt)).ToList();
         }
     }
 }

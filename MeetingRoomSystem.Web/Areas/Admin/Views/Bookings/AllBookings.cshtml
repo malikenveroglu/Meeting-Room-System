@@ -18,6 +18,8 @@
         BookingStatus.Cancelled => "Ləğv edilmiş bronlar",
         BookingStatus.Pending => "Gözləyən sorğular",
         BookingStatus.Rejected => "Rədd edilmiş bronlar",
+        BookingStatus.AwaitingPayment => "Ödəniş gözləyən bronlar",
+        BookingStatus.PaymentExpired => "Ödəniş vaxtı bitmiş bronlar",
         _ => "Bütün bronlar"
     };
     var pageSubtitle = status switch
@@ -26,6 +28,8 @@
         BookingStatus.Cancelled => "Status filtri: Ləğv edilib. Tarix və digər filtrlərlə dəqiqləşdirə bilərsiniz.",
         BookingStatus.Pending => "Status filtri: Gözləyir. Təsdiq və ya rədd üçün sətirdəki düymələrdən istifadə edin.",
         BookingStatus.Rejected => "Status filtri: Rədd edilib. Rədd səbəbi status sütununda görünür.",
+        BookingStatus.AwaitingPayment => "Status filtri: Ödəniş gözlənilir. Otaq müvəqqəti saxlanılıb, link 15 dəqiqə etibarlıdır.",
+        BookingStatus.PaymentExpired => "Status filtri: Ödəniş vaxtı bitib. Ödəniş edilmədiyi üçün avtomatik ləğv olunanlar.",
         _ => "Status, tarix və digər filtrlərlə bütün bronların siyahısı."
     };
 }
@@ -60,6 +64,8 @@
                     <option value="Cancelled" selected="@(status == BookingStatus.Cancelled)">Ləğv edilib</option>
                     <option value="Pending" selected="@(status == BookingStatus.Pending)">Gözləyir</option>
                     <option value="Rejected" selected="@(status == BookingStatus.Rejected)">Rədd edilib</option>
+                    <option value="AwaitingPayment" selected="@(status == BookingStatus.AwaitingPayment)">Ödəniş gözlənilir</option>
+                    <option value="PaymentExpired" selected="@(status == BookingStatus.PaymentExpired)">Ödəniş vaxtı bitib</option>
                 </select>
             </div>
             <div class="col-md-2">
@@ -145,6 +151,7 @@
                             <td>@b.TotalPrice.ToString("N2") ₼</td>
                             <td>
                                 <span class="badge @b.Status.BadgeClass()">@b.Status.Label()</span>
+                                @await Html.PartialAsync("~/Areas/Admin/Views/Bookings/_PaymentBadge.cshtml", b)
                                 @if (b.Status is BookingStatus.Rejected or BookingStatus.Cancelled && !string.IsNullOrWhiteSpace(b.RejectionReason))
                                 {
                                     <div class="small text-muted mt-1">@b.RejectionReason</div>
@@ -152,17 +159,20 @@
                             </td>
                             <td class="text-end">
                                 @await Html.PartialAsync("_DetailsButton", b.Id)
-                                @if (b.Status == BookingStatus.Confirmed)
+                                @if (b.Status is BookingStatus.Confirmed or BookingStatus.AwaitingPayment)
                                 {
                                     if (b.EndTime >= bakuNow)
                                     {
                                         var cancelConfirm = b.StartTime <= bakuNow
                                             ? $"«{b.Title}» bronu artıq başlayıb. Ləğv etsəniz, gəlirdən tam çıxarılacaq. Davam edək?"
                                             : $"«{b.Title}» bronunu ləğv etmək istədiyinizə əminsiniz?";
-                                        <a asp-area="Admin" asp-controller="Bookings" asp-action="Edit" asp-route-id="@b.Id"
-                                           class="btn btn-sm btn-outline-primary me-1" title="Redaktə et">
-                                            <i class="bi bi-pencil"></i>
-                                        </a>
+                                        if (b.Status == BookingStatus.Confirmed)
+                                        {
+                                            <a asp-area="Admin" asp-controller="Bookings" asp-action="Edit" asp-route-id="@b.Id"
+                                               class="btn btn-sm btn-outline-primary me-1" title="Redaktə et">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                        }
                                         <button type="button" class="btn btn-sm btn-outline-danger" title="Ləğv et"
                                                 data-bs-toggle="modal" data-bs-target="#cancelModal"
                                                 data-booking-id="@b.Id" data-booking-warning="@cancelConfirm">
@@ -177,7 +187,7 @@
                                     }
                                 }
 
-                                                                @if (b.Status == BookingStatus.Pending)
+                                @if (b.Status == BookingStatus.Pending)
                                 {
                                     <form asp-area="Admin" asp-controller="Bookings" asp-action="Approve" asp-route-id="@b.Id"
                                           method="post" class="d-inline"
@@ -192,14 +202,14 @@
                                         <i class="bi bi-x-circle"></i>
                                     </button>
                                 }
-                           
+
                             </td>
                         </tr>
                     }
                 }
             </tbody>
         </table>
-    </div>      
+    </div>
     <div class="card-footer d-flex justify-content-between align-items-center">
         <small class="text-muted">Cəmi: @Model.TotalCount bron</small>
         @if (Model.TotalPages > 1)

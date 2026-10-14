@@ -95,15 +95,15 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 all = all.Where(b => typeRoomIds.Contains(b.RoomId)).ToList();
 
             if (!includeCancelled)
-                all = all.Where(b => b.Status is BookingStatus.Confirmed or BookingStatus.Pending).ToList();
+                all = all.Where(b => b.Status is BookingStatus.Confirmed or BookingStatus.Pending or BookingStatus.AwaitingPayment).ToList();
 
             var bakuNow = TimeZoneInfo.ConvertTimeFromUtc(
                 DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Asia/Baku"));
 
             var events = all.Select(b =>
             {
-                var inactive = b.Status is BookingStatus.Cancelled or BookingStatus.Rejected;
-                var pending = b.Status == BookingStatus.Pending;
+                var inactive = b.Status is BookingStatus.Cancelled or BookingStatus.Rejected or BookingStatus.PaymentExpired;
+                var pending = b.Status is BookingStatus.Pending or BookingStatus.AwaitingPayment;
                 var color = inactive ? "#adb5bd" : pending ? "#ffc107" : ColorForRoom(b.RoomId);
 
                 return new

@@ -22,7 +22,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.CheckRoomH
 
             return await _context.Bookings.AnyAsync(b =>
                 b.RoomId == request.RoomId &&
-                b.Status == BookingStatus.Confirmed &&
+                (b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.AwaitingPayment) &&
                 b.EndTime >= nowBaku,
                 cancellationToken);
         }

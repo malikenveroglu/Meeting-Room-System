@@ -39,6 +39,8 @@ namespace MeetingRoomSystem.Modules.Booking.Data.Configurations
 
             builder.Property(b => b.Note).HasMaxLength(500);
 
+            builder.Property(b => b.PaymentStatus).IsRequired();
+
             builder.Property(b => b.Type).IsRequired();
 
             builder.Property(b => b.TotalPrice)

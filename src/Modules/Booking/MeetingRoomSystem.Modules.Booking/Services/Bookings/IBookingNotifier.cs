@@ -1,4 +1,5 @@
-﻿using BookingEntity = MeetingRoomSystem.Modules.Booking.Entities.Booking;
+﻿using MeetingRoomSystem.Modules.Booking.Services.Payments;
+using BookingEntity = MeetingRoomSystem.Modules.Booking.Entities.Booking;
 
 namespace MeetingRoomSystem.Modules.Booking.Services
 {
@@ -11,5 +12,9 @@ namespace MeetingRoomSystem.Modules.Booking.Services
         Task CancelledAsync(BookingEntity booking, bool cancelledByAdmin);
         Task UpdatedAsync(BookingEntity booking, BookingSnapshot previous, bool editedByAdmin, bool awaitingApproval, bool notifyAdmin);
         Task BulkCancelledAsync(string organiserId, IReadOnlyList<BookingEntity> bookings, string reason);
+        Task PaymentRequestedAsync(BookingEntity booking);
+        Task PaymentReceivedAsync(BookingEntity booking, decimal amount);
+        Task PaymentExpiredAsync(BookingEntity booking);
+        Task PaymentRefundAsync(BookingEntity booking, PaymentRefundInfo refund);
     }
 }

@@ -4,6 +4,7 @@ using MeetingRoomSystem.Modules.Booking.Data;
 using MeetingRoomSystem.Modules.Booking.Entities;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBooking;
 using MeetingRoomSystem.Modules.Booking.Services;
+using MeetingRoomSystem.Modules.Booking.Services.Payments;
 using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetRoomById;
 using MeetingRoomSystem.Shared.Exceptions;
 
@@ -14,12 +15,15 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.ApproveBo
         private readonly IBookingsDbContext _context;
         private readonly IMediator _mediator;
         private readonly IBookingNotifier _notifier;
+        private readonly IPaymentService _payments;
 
-        public ApproveBookingHandler(IBookingsDbContext context, IMediator mediator, IBookingNotifier notifier)
+        public ApproveBookingHandler(
+            IBookingsDbContext context, IMediator mediator, IBookingNotifier notifier, IPaymentService payments)
         {
             _context = context;
             _mediator = mediator;
             _notifier = notifier;
+            _payments = payments;
         }
 
         public async Task<BookingResponse> Handle(ApproveBookingCommand request, CancellationToken cancellationToken)
@@ -41,7 +45,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.ApproveBo
             var hasOverlap = await _context.Bookings.AnyAsync(b =>
                 b.Id != booking.Id &&
                 b.RoomId == booking.RoomId &&
-                b.Status == BookingStatus.Confirmed &&
+                (b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.AwaitingPayment) &&
                 b.StartTime < booking.EndTime &&
                 b.EndTime > booking.StartTime,
                 cancellationToken);
@@ -50,19 +54,28 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.ApproveBo
                 throw new ConflictException(
                     "Bu vaxt aralığında otaq artıq başqa təsdiqlənmiş bronla doludur. Sorğunu rədd edin.");
 
-            booking.Status = BookingStatus.Confirmed;
+            var needsPayment = booking.TotalPrice > 0;
+            if (needsPayment)
+                _payments.BeginHold(booking);
+            else
+                booking.Status = BookingStatus.Confirmed;
+
             booking.RejectionReason = null;
             booking.UpdatedAt = DateTime.UtcNow;
 
             await _context.SaveChangesAsync(cancellationToken);
             await tx.CommitAsync(cancellationToken);
 
-            await _notifier.ApprovedAsync(booking);
+            if (needsPayment)
+                await _notifier.PaymentRequestedAsync(booking);
+            else
+                await _notifier.ApprovedAsync(booking);
 
             return new BookingResponse(
                 booking.Id, booking.RoomId, booking.RoomName, booking.OrganiserId, booking.OrganiserName,
                 booking.Title, booking.StartTime, booking.EndTime, booking.Participants, booking.Status,
-                booking.Type, booking.TotalPrice, booking.RejectionReason, Note: booking.Note);
+                booking.Type, booking.TotalPrice, booking.RejectionReason, Note: booking.Note,
+                PaymentStatus: booking.PaymentStatus, PaymentDueAt: booking.PaymentDueAt);
         }
     }
 }

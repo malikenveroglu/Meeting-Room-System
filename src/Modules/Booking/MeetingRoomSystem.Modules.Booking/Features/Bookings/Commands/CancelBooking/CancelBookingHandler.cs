@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using MeetingRoomSystem.Modules.Booking.Data;
 using MeetingRoomSystem.Modules.Booking.Entities;
 using MeetingRoomSystem.Modules.Booking.Services;
+using MeetingRoomSystem.Modules.Booking.Services.Payments;
 using MeetingRoomSystem.Shared.Exceptions;
 
 namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CancelBooking
@@ -11,11 +12,13 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CancelBoo
     {
         private readonly IBookingsDbContext _context;
         private readonly IBookingNotifier _notifier;
+        private readonly IPaymentService _payments;
 
-        public CancelBookingHandler(IBookingsDbContext context, IBookingNotifier notifier)
+        public CancelBookingHandler(IBookingsDbContext context, IBookingNotifier notifier, IPaymentService payments)
         {
             _context = context;
             _notifier = notifier;
+            _payments = payments;
         }
 
         public async Task<CancelBookingResponse> Handle(CancelBookingCommand request, CancellationToken cancellationToken)
@@ -27,7 +30,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CancelBoo
             if (booking.OrganiserId != request.CurrentUserId && !request.IsAdmin)
                 throw new ForbiddenException("Yalnız təşkilatçı bronu ləğv edə bilər.");
 
-            if (booking.Status == BookingStatus.Cancelled)
+            if (booking.Status is BookingStatus.Cancelled or BookingStatus.PaymentExpired)
                 throw new ConflictException("Bron artıq ləğv edilib.");
 
             if (booking.Status == BookingStatus.Rejected)
@@ -46,13 +49,19 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CancelBoo
             if (cancelledByAdmin && string.IsNullOrWhiteSpace(request.Reason))
                 throw new ArgumentException("Ləğv səbəbi tələb olunur.");
 
+            var fullRefund = _payments.IsFullRefund(booking, request.IsAdmin);
+
             booking.Status = BookingStatus.Cancelled;
             booking.RejectionReason = cancelledByAdmin ? request.Reason!.Trim() : null;
+            booking.PaymentDueAt = null;
             booking.UpdatedAt = DateTime.UtcNow;
+
+            var refund = await _payments.ProcessRefundAsync(booking, fullRefund, cancellationToken);
 
             await _context.SaveChangesAsync(cancellationToken);
 
             await _notifier.CancelledAsync(booking, cancelledByAdmin);
+            await _notifier.PaymentRefundAsync(booking, refund);
 
             return new CancelBookingResponse(true);
         }

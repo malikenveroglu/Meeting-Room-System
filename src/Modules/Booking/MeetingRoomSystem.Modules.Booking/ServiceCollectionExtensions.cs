@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using MeetingRoomSystem.Modules.Booking.Data;
 using MeetingRoomSystem.Modules.Booking.Services;
+using MeetingRoomSystem.Modules.Booking.Services.Payments;
 using MeetingRoomSystem.Shared.Behaviors;
 
 namespace MeetingRoomSystem.Modules.Booking
@@ -21,6 +22,10 @@ namespace MeetingRoomSystem.Modules.Booking
             services.AddScoped<IBookingsDbContext>(sp => sp.GetRequiredService<BookingsDbContext>());
 
             services.AddScoped<IBookingNotifier, BookingNotifier>();
+
+            services.AddSingleton<IPaymentProvider, DemoPaymentProvider>();
+            services.AddScoped<IPaymentService, PaymentService>();
+            services.AddHostedService<UnpaidBookingExpiryService>();
 
             services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(ServiceCollectionExtensions).Assembly));
             services.AddValidatorsFromAssembly(typeof(ServiceCollectionExtensions).Assembly);

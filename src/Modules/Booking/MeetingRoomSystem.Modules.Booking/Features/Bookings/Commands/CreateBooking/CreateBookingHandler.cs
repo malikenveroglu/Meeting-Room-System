@@ -35,7 +35,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
 
             var hasOverlap = await _context.Bookings.AnyAsync(b =>
                 b.RoomId == request.RoomId &&
-                b.Status == BookingStatus.Confirmed &&
+                (b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.AwaitingPayment) &&
                 b.StartTime < request.EndTime &&
                 b.EndTime > request.StartTime,
                 cancellationToken);
@@ -74,7 +74,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
             return new BookingResponse(
                 booking.Id, booking.RoomId, booking.RoomName, booking.OrganiserId, booking.OrganiserName,
                 booking.Title, booking.StartTime, booking.EndTime, booking.Participants, booking.Status,
-                booking.Type, booking.TotalPrice, Note: booking.Note);
+                booking.Type, booking.TotalPrice, CreatedAt: booking.CreatedAt, Note: booking.Note,
+                PaymentStatus: booking.PaymentStatus, PaymentDueAt: booking.PaymentDueAt);
         }
     }
 }

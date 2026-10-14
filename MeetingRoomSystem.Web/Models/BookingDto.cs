@@ -17,5 +17,7 @@ namespace MeetingRoomSystem.Web.Models
         decimal TotalPrice,
         string? RejectionReason = null,
         DateTime? CreatedAt = null,
-        string? Note = null);
+        string? Note = null,
+        BookingPaymentStatus? PaymentStatus = null,
+        DateTime? PaymentDueAt = null);
 }
