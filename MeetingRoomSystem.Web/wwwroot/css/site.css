@@ -6078,3 +6078,21 @@ button.cw-plan[aria-checked="true"] .cw-check {
         .room-card .btn-wood:hover {
             background: #ffd472;
         }
+
+.ct-err {
+    background: #fbe4df;
+    color: #8a2f1d;
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    font-weight: 600;
+}
+
+    .ct-err:empty, .ct-err.validation-summary-valid {
+        display: none;
+    }
+
+    .ct-err ul {
+        margin: 0;
+        padding-left: 18px;
+    }
