@@ -185,6 +185,7 @@ namespace MeetingRoomSystem.Web.Controllers
             DateTime? endDate,
             [FromQuery(Name = "from")] TimeSpan? fromTime,
             [FromQuery(Name = "to")] TimeSpan? toTime,
+            string? month = null,
             int reviewPage = 1)
         {
             var client = _httpClientFactory.CreateClient("MeetingRoomApi");
@@ -255,6 +256,40 @@ namespace MeetingRoomSystem.Web.Controllers
                             vm.EstimatedTotal = Math.Round((decimal)(selEnd - selStart).TotalHours * vm.PricePerHour.Value, 2);
                     }
                 }
+            }
+
+            // Ofis: aylıq məşğulluq cədvəli (yalnız daxil olmuş istifadəçilər üçün).
+            if (!vm.IsHourly && isAuth)
+            {
+                var monthStart = new DateTime(day.Year, day.Month, 1);
+                if (!string.IsNullOrWhiteSpace(month)
+                    && DateTime.TryParseExact(month, "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
+                {
+                    monthStart = new DateTime(parsed.Year, parsed.Month, 1);
+                }
+
+                var thisMonth = new DateTime(BakuTime.Today.Year, BakuTime.Today.Month, 1);
+                if (monthStart < thisMonth) monthStart = thisMonth;
+
+                var daysInMonth = DateTime.DaysInMonth(monthStart.Year, monthStart.Month);
+                var monthVm = new MonthTimelineVM { MonthStart = monthStart, Days = daysInMonth };
+
+                var monthEnd = monthStart.AddDays(daysInMonth);
+                var busyResponse = await client.GetAsync(
+                    $"api/public/rooms/{id}/busy?date={monthStart.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}&days={daysInMonth}");
+                if (busyResponse.IsSuccessStatusCode)
+                {
+                    var availability = await busyResponse.Content.ReadFromJsonAsync<RoomAvailabilityDto>(JsonOptions);
+                    foreach (var slot in (availability?.BusySlots ?? new List<BusySlotDto>()).OrderBy(x => x.Start))
+                    {
+                        var st = slot.Start < monthStart ? monthStart : slot.Start;
+                        var en = slot.End > monthEnd ? monthEnd : slot.End;
+                        if (en <= st) continue;
+                        monthVm.Busy.Add(MonthTimelineVM.Block(monthStart, daysInMonth, st, en));
+                    }
+                }
+
+                vm.Month = monthVm;
             }
 
             var ratings = await GetRatingsAsync(client, new List<long> { id });

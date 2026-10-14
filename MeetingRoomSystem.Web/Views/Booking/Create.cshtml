@@ -1,0 +1,184 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Bookings.BookingFormVM
+@using MeetingRoomSystem.Web.Utilities
+@using MeetingRoomSystem.Web.Utilities.Enums
+@using MeetingRoomSystem.Web.Utilities.Extensions
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+
+@section Title {
+    Bron sorğusu
+}
+
+@{
+    var apiBase = (Configuration["ApiBaseUrl"] ?? "https://localhost:7000/").TrimEnd('/');
+    var r = Model.Room!;
+    var photo = r.Photos.FirstOrDefault(p => p.IsMain) ?? r.Photos.FirstOrDefault();
+    var monthly = Model.Kind == BookingType.Monthly;
+    var today = BakuTime.Today;
+    var minDate = (monthly ? today.AddDays(1) : today).ToString("yyyy-MM-dd");
+    var dateStr = (Model.Date ?? today).ToString("yyyy-MM-dd");
+    var endStr = (Model.EndDate ?? Model.Date ?? today).ToString("yyyy-MM-dd");
+    var fromStr = Model.From?.ToString(@"hh\:mm") ?? "";
+    var toStr = Model.To?.ToString(@"hh\:mm") ?? "";
+    var priceAttr = !Model.PriceKnown ? "" : (monthly ? Model.PricePerMonth : Model.PricePerHour).ToString(System.Globalization.CultureInfo.InvariantCulture);
+}
+
+<section class="detail-wrap detail">
+    <div class="container">
+        <div class="crumbs">
+            <a asp-controller="Rooms" asp-action="Index">Otaqlar</a> ›
+            <a asp-controller="Rooms" asp-action="Details" asp-route-id="@r.Id">@r.Name</a> › Bron sorğusu
+        </div>
+
+        <div class="bkp-grid">
+            <div class="bkp-sum">
+                <div class="bkp-photo">
+                    @if (photo != null)
+                    {
+                        <img src="@(apiBase + photo.PhotoUrl)" alt="@r.Name" />
+                    }
+                    else
+                    {
+                        <div class="ph"><partial name="~/Views/Rooms/_TypeIcon.cshtml" model="r.Type" /></div>
+                    }
+                    <span class="chip room-badge">@r.Type.Label()</span>
+                </div>
+                <div class="bkp-sum-body">
+                    <h1>@r.Name</h1>
+                    <ul class="bkp-facts">
+                        <li><span>Tutum</span><b>@r.Capacity nəfər</b></li>
+                        <li><span>Mərtəbə</span><b>@r.FloorName</b></li>
+                        <li><span>Bron növü</span><b>@(monthly ? "Aylıq icarə" : "Saatlıq")</b></li>
+                        @if (Model.PriceKnown)
+                        {
+                            <li>
+                                <span>Qiymət</span>
+                                <b>
+                                    @if (monthly) { <text>@Model.PricePerMonth.ToString("0.##") <span class="cur">₼</span> / ay</text> }
+                                    else { <text>@Model.PricePerHour.ToString("0.##") <span class="cur">₼</span> / saat</text> }
+                                </b>
+                            </li>
+                        }
+                    </ul>
+                    <p class="bkp-note">
+                        Sorğu göndərildikdən sonra admin təsdiqləyir. Təsdiq olunana qədər otaq sizin üçün ayrılmır,
+                        nəticəni e-poçtla alacaqsınız.
+                    </p>
+                </div>
+            </div>
+
+            <aside class="book-card bkp-form" id="bkpBox" data-price="@priceAttr" data-monthly="@(monthly ? "1" : "0")">
+                <h2>@(monthly ? "Ofisi icarəyə götür" : "Bron sorğusu")</h2>
+                <p class="bk-sub">@(monthly ? "Başlama və bitmə tarixini seçin. Minimum müddət 28 gündür." : "Tarix və saatı seçin, qalanını biz həll edirik.")</p>
+
+                <form method="post" asp-controller="Booking" asp-action="Create" data-date-range>
+                    <div asp-validation-summary="All" class="ct-err" role="alert"></div>
+                    <input type="hidden" name="roomId" value="@r.Id" />
+
+                    @if (monthly)
+                    {
+                        <div class="bk-two">
+                            <div class="fld"><label for="bkd">Başlama tarixi</label><input id="bkd" name="date" type="date" min="@minDate" value="@dateStr" required /></div>
+                            <div class="fld"><label for="bke">Bitmə tarixi</label><input id="bke" name="endDate" type="date" min="@dateStr" value="@endStr" required /></div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="bk-two">
+                            <div class="fld"><label for="bkd">Başlama tarixi</label><input id="bkd" name="date" type="date" min="@minDate" value="@dateStr" required /></div>
+                            <div class="fld"><label for="bkf">Başlama saatı</label><input id="bkf" name="from" type="time" value="@fromStr" required /></div>
+                        </div>
+                        <div class="bk-two">
+                            <div class="fld"><label for="bke">Bitmə tarixi</label><input id="bke" name="endDate" type="date" min="@dateStr" value="@endStr" required /></div>
+                            <div class="fld"><label for="bkt">Bitmə saatı</label><input id="bkt" name="to" type="time" value="@toStr" required /></div>
+                        </div>
+                    }
+
+                    <div class="fld">
+                        <label for="bkh">Görüşün başlığı (məcburi deyil)</label>
+                        <input id="bkh" name="title" type="text" maxlength="150" value="@Model.Title" placeholder="Məs.: Həftəlik planlaşdırma" />
+                    </div>
+
+                    @if (!monthly)
+                    {
+                        <div class="fld">
+                            <label for="bkp">İştirakçılar <span id="bkpCount" class="bkp-count">(0)</span> <small>(məcburi deyil)</small></label>
+                            <textarea id="bkp" name="participantsRaw" rows="3" placeholder="Hər adı yeni sətirdə və ya vergüllə ayırın. Maksimum @r.Capacity nəfər" data-max="@r.Capacity">@Model.ParticipantsRaw</textarea>
+                        </div>
+                    }
+
+                    <div class="fld">
+                        <label for="bkn">Qeyd (məcburi deyil)</label>
+                        <textarea id="bkn" name="note" rows="2" maxlength="500" placeholder="Əlavə məlumat">@Model.Note</textarea>
+                    </div>
+
+                    <div class="bk-price">
+                        <span>Müddət</span>
+                        <b id="bkpSpan">@(Model.DurationText ?? "—")</b>
+                    </div>
+                    @if (Model.PriceKnown)
+                    {
+                        <div class="bk-price">
+                            <span>Təxmini qiymət</span>
+                            <b id="bkpTotal">@(Model.Estimate.HasValue ? Model.Estimate.Value.ToString("0.##") + " ₼" : "—")</b>
+                        </div>
+                    }
+
+                    <button type="submit" class="btn btn-lantern">Sorğu göndər</button>
+                </form>
+            </aside>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        (function () {
+            var box = document.getElementById('bkpBox'); if (!box) return;
+            var monthly = box.getAttribute('data-monthly') === '1';
+            var price = parseFloat(box.getAttribute('data-price'));
+            var d = document.getElementById('bkd'), e = document.getElementById('bke');
+            var f = document.getElementById('bkf'), t = document.getElementById('bkt');
+            var span = document.getElementById('bkpSpan'), total = document.getElementById('bkpTotal');
+
+            function day(v) { var p = v.split('-'); return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 86400000); }
+            function mins(v) { var p = v.split(':'); return +p[0] * 60 + +p[1]; }
+            function money(x) { return (Math.round(x * 100) / 100) + ' ₼'; }
+
+            function update() {
+                var ok = false, text = '—', sum = null;
+                if (monthly && d.value && e.value) {
+                    var days = day(e.value) - day(d.value) + 1;
+                    if (days > 0) { ok = true; text = days + ' gün'; sum = price * days / 30; }
+                } else if (!monthly && d.value && e.value && f.value && t.value) {
+                    var m = (day(e.value) - day(d.value)) * 1440 + mins(t.value) - mins(f.value);
+                    if (m > 0) {
+                        ok = true;
+                        text = Math.floor(m / 60) + ' saat' + (m % 60 ? ' ' + (m % 60) + ' dəq' : '');
+                        sum = price * m / 60;
+                    }
+                }
+                if (span) span.textContent = ok ? text : '—';
+                if (total) total.textContent = (ok && !isNaN(price) && sum !== null) ? money(sum) : '—';
+            }
+
+            [d, e, f, t].forEach(function (x) { if (x) { x.addEventListener('input', update); x.addEventListener('change', update); } });
+            update();
+
+            var pt = document.getElementById('bkp'), pc = document.getElementById('bkpCount');
+            if (pt && pc) {
+                var max = parseInt(pt.getAttribute('data-max'), 10);
+                function count() {
+                    var seen = {}, n = 0;
+                    pt.value.split(/[\n\r,;]+/).forEach(function (s) {
+                        s = s.trim().toLowerCase();
+                        if (s && !seen[s]) { seen[s] = 1; n++; }
+                    });
+                    pc.textContent = '(' + n + (isNaN(max) ? '' : ' / ' + max) + ')';
+                    pc.classList.toggle('is-over', !isNaN(max) && n > max);
+                }
+                pt.addEventListener('input', count);
+                count();
+            }
+        })();
+    </script>
+}

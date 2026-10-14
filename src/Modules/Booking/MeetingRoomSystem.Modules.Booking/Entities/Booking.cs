@@ -17,5 +17,7 @@
 
         public BookingStatus Status { get; set; } = BookingStatus.Confirmed;
         public string? RejectionReason { get; set; }
+
+        public string? Note { get; set; }
     }
 }

@@ -1,4 +1,4 @@
-﻿    using MediatR;
+﻿using MediatR;
 using MeetingRoomSystem.Modules.Booking.Entities;
 
 namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBooking
@@ -10,7 +10,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
         DateTime EndTime,
         BookingType Type,
         List<string>? Participants = null,
-        string? OrganiserId = null);
+        string? OrganiserId = null,
+        string? Note = null);
 
     public record CreateBookingCommand(
         long RoomId,
@@ -21,7 +22,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
         string OrganiserId,
         string OrganiserName,
         List<string>? Participants = null,
-        bool AsAdmin = false) : IRequest<BookingResponse>;
+        bool AsAdmin = false,
+        string? Note = null) : IRequest<BookingResponse>;
 
     public record BookingResponse(
         long Id,
@@ -37,5 +39,6 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
         BookingType Type,
         decimal TotalPrice,
         string? RejectionReason = null,
-        DateTime? CreatedAt = null);
+        DateTime? CreatedAt = null,
+        string? Note = null);
 }

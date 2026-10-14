@@ -136,7 +136,7 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
 
             var command = new CreateBookingCommand(
                 request.RoomId, request.Title, request.StartTime, request.EndTime, request.Type,
-                organiserId, organiserName, request.Participants, user.IsInRole("Admin"));
+                organiserId, organiserName, request.Participants, user.IsInRole("Admin"), request.Note);
 
             var result = await mediator.Send(command);
             return Results.Created($"/api/bookings/{result.Id}", result);

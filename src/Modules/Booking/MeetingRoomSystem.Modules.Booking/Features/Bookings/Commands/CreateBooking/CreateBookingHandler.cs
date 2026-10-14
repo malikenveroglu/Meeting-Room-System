@@ -59,6 +59,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
                 Status = request.AsAdmin ? BookingStatus.Confirmed : BookingStatus.Pending,
                 Type = request.Type,
                 TotalPrice = totalPrice,
+                Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim(),
             };
 
             _context.Bookings.Add(booking);
@@ -73,7 +74,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
             return new BookingResponse(
                 booking.Id, booking.RoomId, booking.RoomName, booking.OrganiserId, booking.OrganiserName,
                 booking.Title, booking.StartTime, booking.EndTime, booking.Participants, booking.Status,
-                booking.Type, booking.TotalPrice);
+                booking.Type, booking.TotalPrice, Note: booking.Note);
         }
     }
 }
