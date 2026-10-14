@@ -24,7 +24,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetRoomAva
 
             var rows = await _context.Bookings
                 .Where(b => b.RoomId == request.RoomId
-                         && b.Status == BookingStatus.Confirmed
+                         && (b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.AwaitingPayment)
                          && b.StartTime < request.To
                          && b.EndTime > request.From)
                 .OrderBy(b => b.StartTime)

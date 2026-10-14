@@ -40,5 +40,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
         decimal TotalPrice,
         string? RejectionReason = null,
         DateTime? CreatedAt = null,
-        string? Note = null);
+        string? Note = null,
+        BookingPaymentStatus? PaymentStatus = null,
+        DateTime? PaymentDueAt = null);
 }

@@ -9,6 +9,8 @@ namespace MeetingRoomSystem.Web.Utilities.Extensions
             BookingStatus.Confirmed => "Təsdiqlənib",
             BookingStatus.Pending => "Gözləyir",
             BookingStatus.Rejected => "Rədd edilib",
+            BookingStatus.AwaitingPayment => "Ödəniş gözlənilir",
+            BookingStatus.PaymentExpired => "Ödəniş vaxtı bitib",
             _ => "Ləğv edilib",
         };
 
@@ -17,6 +19,8 @@ namespace MeetingRoomSystem.Web.Utilities.Extensions
             BookingStatus.Confirmed => "text-bg-success",
             BookingStatus.Pending => "text-bg-warning",
             BookingStatus.Rejected => "text-bg-danger",
+            BookingStatus.AwaitingPayment => "text-bg-info",
+            BookingStatus.PaymentExpired => "text-bg-dark",
             _ => "text-bg-secondary",
         };
     }

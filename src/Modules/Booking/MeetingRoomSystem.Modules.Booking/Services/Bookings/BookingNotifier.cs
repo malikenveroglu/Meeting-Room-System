@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using MeetingRoomSystem.Modules.Identity.DTOs;
 using MeetingRoomSystem.Modules.Identity.Features.Users.Queries.GetUserById;
+using MeetingRoomSystem.Modules.Booking.Services.Payments;
 using MeetingRoomSystem.Shared.Email;
 using BookingEntity = MeetingRoomSystem.Modules.Booking.Entities.Booking;
 
@@ -99,6 +100,60 @@ namespace MeetingRoomSystem.Modules.Booking.Services
 
             var infos = bookings.OrderBy(b => b.StartTime).Select(x => ToInfo(x)).ToList();
             await _emailSender.EnqueueAsync(EmailTemplates.BookingsCancelledSummary(user.Email, user.Name, infos, reason));
+        });
+
+        public Task PaymentRequestedAsync(BookingEntity booking) => RunAsync(async () =>
+        {
+            var user = await FindUserAsync(booking.OrganiserId);
+            if (user == null) return;
+
+            var left = (booking.PaymentDueAt ?? DateTime.UtcNow) - DateTime.UtcNow;
+            var minutes = Math.Max(1, (int)Math.Ceiling(left.TotalMinutes));
+            var payUrl = $"{(_configuration["WebClientUrl"] ?? "https://localhost:7100").TrimEnd('/')}/Payment/Checkout/{booking.Id}";
+
+            await _emailSender.EnqueueAsync(EmailTemplates.PaymentRequest(
+                user.Email, user.Name, ToInfo(booking, withPrice: true), minutes, payUrl));
+        });
+
+        public Task PaymentReceivedAsync(BookingEntity booking, decimal amount) => RunAsync(async () =>
+        {
+            var info = ToInfo(booking, withPrice: true);
+
+            var user = await FindUserAsync(booking.OrganiserId);
+            if (user != null)
+                await _emailSender.EnqueueAsync(EmailTemplates.PaymentConfirmed(user.Email, user.Name, info, amount));
+
+            await SendToAdminAsync(to =>
+                EmailTemplates.PaymentReceivedForAdmin(to, booking.OrganiserName, info, amount, AdminUrl));
+        });
+
+        public Task PaymentExpiredAsync(BookingEntity booking) => RunAsync(async () =>
+        {
+            var info = ToInfo(booking);
+
+            var user = await FindUserAsync(booking.OrganiserId);
+            if (user != null)
+                await _emailSender.EnqueueAsync(EmailTemplates.PaymentExpired(user.Email, user.Name, info));
+
+            await SendToAdminAsync(to => EmailTemplates.PaymentExpiredForAdmin(to, booking.OrganiserName, info));
+        });
+
+        public Task PaymentRefundAsync(BookingEntity booking, PaymentRefundInfo refund) => RunAsync(async () =>
+        {
+            if (refund.Outcome == PaymentRefundOutcome.None) return;
+
+            var user = await FindUserAsync(booking.OrganiserId);
+            if (user == null) return;
+
+            var state = refund.Outcome switch
+            {
+                PaymentRefundOutcome.Refunded => "refunded",
+                PaymentRefundOutcome.Forfeited => "forfeited",
+                _ => "pending",
+            };
+
+            await _emailSender.EnqueueAsync(
+                EmailTemplates.PaymentRefund(user.Email, user.Name, ToInfo(booking), refund.Amount, state));
         });
 
         private string AdminUrl =>

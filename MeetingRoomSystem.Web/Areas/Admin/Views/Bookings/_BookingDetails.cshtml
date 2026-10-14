@@ -28,12 +28,27 @@
 <div class="d-flex justify-content-between align-items-start mb-3">
     <h5 class="mb-0">@b.Title</h5>
     <span class="badge @b.Status.BadgeClass()">@b.Status.Label()</span>
+    @await Html.PartialAsync("~/Areas/Admin/Views/Bookings/_PaymentBadge.cshtml", b)
 </div>
 
 @if (b.Status == BookingStatus.Rejected && !string.IsNullOrWhiteSpace(b.RejectionReason))
 {
     <div class="alert alert-danger py-2">
         <strong>Rədd səbəbi:</strong> @b.RejectionReason
+    </div>
+}
+else if (b.Status == BookingStatus.AwaitingPayment)
+{
+    <div class="alert alert-info py-2">
+        Otaq müvəqqəti saxlanılıb, müştərinin ödənişi gözlənilir. Ödəniş
+        @(b.PaymentDueAt.HasValue ? TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(b.PaymentDueAt.Value, DateTimeKind.Utc), TimeZoneInfo.FindSystemTimeZoneById("Asia/Baku")).ToString("HH:mm") : "")
+        vaxtına qədər edilməzsə, bron avtomatik ləğv olunacaq.
+    </div>
+}
+else if (b.Status == BookingStatus.PaymentExpired)
+{
+    <div class="alert alert-dark py-2">
+        Ödəniş vaxtında edilmədiyi üçün bron avtomatik ləğv olunub.
     </div>
 }
 else if (b.Status == BookingStatus.Cancelled && !string.IsNullOrWhiteSpace(b.RejectionReason))

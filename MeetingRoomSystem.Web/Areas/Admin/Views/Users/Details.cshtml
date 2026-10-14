@@ -186,6 +186,8 @@
                 <option value="Cancelled" selected="@(Model.StatusFilter == BookingStatus.Cancelled)">Ləğv edilib</option>
                 <option value="Pending" selected="@(Model.StatusFilter == BookingStatus.Pending)">Gözləyir</option>
                 <option value="Rejected" selected="@(Model.StatusFilter == BookingStatus.Rejected)">Rədd edilib</option>
+                <option value="AwaitingPayment" selected="@(Model.StatusFilter == BookingStatus.AwaitingPayment)">Ödəniş gözlənilir</option>
+                <option value="PaymentExpired" selected="@(Model.StatusFilter == BookingStatus.PaymentExpired)">Ödəniş vaxtı bitib</option>
             </select>
             <button type="submit" class="btn btn-sm btn-outline-secondary">Filtrlə</button>
         </form>

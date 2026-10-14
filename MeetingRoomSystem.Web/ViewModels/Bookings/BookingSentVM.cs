@@ -6,5 +6,6 @@ namespace MeetingRoomSystem.Web.ViewModels.Bookings
     {
         public BookingDto Booking { get; set; } = null!;
         public int? Capacity { get; set; }
+        public int PaymentSecondsLeft { get; set; }
     }
 }

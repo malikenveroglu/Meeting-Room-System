@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using MeetingRoomSystem.Modules.Booking.Data;
 using MeetingRoomSystem.Modules.Booking.Entities;
 using MeetingRoomSystem.Modules.Booking.Services;
+using MeetingRoomSystem.Modules.Booking.Services.Payments;
 
 namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CancelUpcomingByOrganiser
 {
@@ -11,11 +12,13 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CancelUpc
     {
         private readonly IBookingsDbContext _context;
         private readonly IBookingNotifier _notifier;
+        private readonly IPaymentService _payments;
 
-        public CancelUpcomingByOrganiserHandler(IBookingsDbContext context, IBookingNotifier notifier)
+        public CancelUpcomingByOrganiserHandler(IBookingsDbContext context, IBookingNotifier notifier, IPaymentService payments)
         {
             _context = context;
             _notifier = notifier;
+            _payments = payments;
         }
 
         public async Task<CancelUpcomingByOrganiserResponse> Handle(
@@ -36,21 +39,31 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CancelUpc
 
             var bookings = await _context.Bookings
                 .Where(b => b.OrganiserId == request.OrganiserId
-                            && (b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.Pending)
+                            && (b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.Pending || b.Status == BookingStatus.AwaitingPayment)
                             && b.StartTime > nowBaku)
                 .ToListAsync(cancellationToken);
+
+            var refunds = new List<(Entities.Booking Booking, PaymentRefundInfo Refund)>();
 
             foreach (var booking in bookings)
             {
                 booking.Status = BookingStatus.Cancelled;
                 booking.RejectionReason = reason;
+                booking.PaymentDueAt = null;
                 booking.UpdatedAt = DateTime.UtcNow;
+
+                var refund = await _payments.ProcessRefundAsync(booking, fullRefund: true, cancellationToken);
+                if (refund.Outcome != PaymentRefundOutcome.None)
+                    refunds.Add((booking, refund));
             }
 
             if (bookings.Count > 0)
             {
                 await _context.SaveChangesAsync(cancellationToken);
                 await _notifier.BulkCancelledAsync(request.OrganiserId, bookings, reason);
+
+                foreach (var (booking, refund) in refunds)
+                    await _notifier.PaymentRefundAsync(booking, refund);
             }
 
             return new CancelUpcomingByOrganiserResponse(bookings.Count);

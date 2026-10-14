@@ -33,7 +33,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetAvailab
                 PageSize: 1000), cancellationToken);
 
             var busyRoomIds = await _context.Bookings
-                .Where(b => b.Status == BookingStatus.Confirmed
+                .Where(b => (b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.AwaitingPayment)
                          && b.StartTime < request.EndTime
                          && b.EndTime > request.StartTime)
                 .Select(b => b.RoomId)

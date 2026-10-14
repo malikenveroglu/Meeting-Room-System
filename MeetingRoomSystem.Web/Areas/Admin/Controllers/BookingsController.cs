@@ -88,7 +88,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             List<BookingDto> todayBookings = todayResponse.IsSuccessStatusCode
                 ? await todayResponse.Content.ReadFromJsonAsync<List<BookingDto>>(JsonOptions) ?? new()
                 : new();
-            todayBookings = todayBookings.Where(b => b.Status != BookingStatus.Rejected).ToList();
+            todayBookings = todayBookings.Where(b => b.Status is not (BookingStatus.Rejected or BookingStatus.PaymentExpired)).ToList();
             if (roomId is > 0)
                 todayBookings = todayBookings.Where(b => b.RoomId == roomId).ToList();
             if (!string.IsNullOrWhiteSpace(organiserId))
@@ -369,7 +369,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             if (!response.IsSuccessStatusCode)
                 TempData["Error"] = await TryReadErrorAsync(response) ?? "Sorğu təsdiqlənərkən xəta baş verdi.";
             else
-                TempData["Success"] = "Sorğu təsdiqləndi.";
+                TempData["Success"] = "Sorğu təsdiqləndi. Otaq 15 dəqiqəlik saxlanıldı, ödəniş linki müştəriyə göndərildi (pulsuz bronlar dərhal təsdiqlənir).";
 
             return RedirectToAction(nameof(Index));
         }
@@ -413,7 +413,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            if (booking.Status is BookingStatus.Cancelled or BookingStatus.Rejected)
+            if (booking.Status is BookingStatus.Cancelled or BookingStatus.Rejected or BookingStatus.PaymentExpired)
             {
                 TempData["Error"] = "Ləğv edilmiş və ya rədd edilmiş bron redaktə edilə bilməz.";
                 return RedirectToAction(nameof(Index));

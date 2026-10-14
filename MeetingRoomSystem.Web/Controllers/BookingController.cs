@@ -166,7 +166,14 @@ namespace MeetingRoomSystem.Web.Controllers
             if (roomResponse.IsSuccessStatusCode)
                 capacity = (await roomResponse.Content.ReadFromJsonAsync<PublicRoomDto>(JsonOptions))?.Capacity;
 
-            return View(new BookingSentVM { Booking = booking, Capacity = capacity });
+            var secondsLeft = 0;
+            if (booking.Status == BookingStatus.AwaitingPayment && booking.PaymentDueAt.HasValue)
+            {
+                var due = DateTime.SpecifyKind(booking.PaymentDueAt.Value, DateTimeKind.Utc);
+                secondsLeft = (int)Math.Max(0, (due - DateTime.UtcNow).TotalSeconds);
+            }
+
+            return View(new BookingSentVM { Booking = booking, Capacity = capacity, PaymentSecondsLeft = secondsLeft });
         }
 
         // ---------- köməkçilər ----------

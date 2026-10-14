@@ -30,7 +30,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
             if (booking.OrganiserId != request.CurrentUserId && !request.IsAdmin)
                 throw new ForbiddenException("Bu bronu görməyə icazəniz yoxdur.");
 
-            if (booking.Status is BookingStatus.Cancelled or BookingStatus.Rejected)
+            if (booking.Status is BookingStatus.Cancelled or BookingStatus.Rejected or BookingStatus.PaymentExpired)
                 throw new ConflictException("Ləğv edilmiş və ya rədd edilmiş bron dəyişdirilə bilməz.");
 
             var rooms = await _mediator.Send(new GetAllRoomsQuery(
@@ -42,7 +42,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
 
             var busyRoomIds = await _context.Bookings
                 .Where(b => b.Id != booking.Id
-                         && b.Status == BookingStatus.Confirmed
+                         && (b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.AwaitingPayment)
                          && b.StartTime < request.EndTime
                          && b.EndTime > request.StartTime)
                 .Select(b => b.RoomId)

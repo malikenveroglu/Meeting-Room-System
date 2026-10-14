@@ -21,8 +21,8 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             Converters = { new JsonStringEnumConverter() }
         };
 
-        private const int ApiPageSize = 100;  
-        private const int MaxRows = 10_000;      
+        private const int ApiPageSize = 100;
+        private const int MaxRows = 10_000;
 
         private static readonly string[] AzMonths =
         {
@@ -166,6 +166,8 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             table.Summary.Add(("Ləğv edilmiş", cancelledCount.ToString()));
             table.Summary.Add(("Gözləyən", items.Count(b => b.Status == BookingStatus.Pending).ToString()));
             table.Summary.Add(("Rədd edilmiş", items.Count(b => b.Status == BookingStatus.Rejected).ToString()));
+            table.Summary.Add(("Ödəniş gözləyən", items.Count(b => b.Status == BookingStatus.AwaitingPayment).ToString()));
+            table.Summary.Add(("Ödəniş vaxtı bitmiş", items.Count(b => b.Status == BookingStatus.PaymentExpired).ToString()));
             table.Summary.Add(("Gəlir (təsdiqlənmiş)", revenue.ToString("#,##0.00", System.Globalization.CultureInfo.InvariantCulture) + " AZN"));
 
             var totals = new object?[table.Columns.Count];
@@ -263,6 +265,8 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             "Cancelled" => "Ləğv edilib",
             "Pending" => "Gözləyir",
             "Rejected" => "Rədd edilib",
+            "AwaitingPayment" => "Ödəniş gözlənilir",
+            "PaymentExpired" => "Ödəniş vaxtı bitib",
             _ => status
         };
 
