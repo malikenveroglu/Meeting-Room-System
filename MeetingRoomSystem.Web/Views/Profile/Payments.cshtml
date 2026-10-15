@@ -1,0 +1,103 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Profiles.ProfilePaymentsVM
+@using MeetingRoomSystem.Web.Utilities
+@using MeetingRoomSystem.Web.Utilities.Enums
+@using MeetingRoomSystem.Web.Utilities.Extensions
+
+@section Title {
+    Ödənişlərim
+}
+
+@{
+    var r = Model.Result;
+    var from = Model.DateFrom?.ToString("yyyy-MM-dd");
+    var to = Model.DateTo?.ToString("yyyy-MM-dd");
+}
+
+<partial name="_ProfileHero" model="Model" />
+
+<div class="pf-body container">
+    <partial name="_ProfileFlash" />
+
+    <div class="pf-stats pf-stats-3">
+        <div class="pf-stat"><span>Ödənilib</span><b>@r.TotalPaid.ToString("0.##") ₼</b><small>filtrə uyğun</small></div>
+        <div class="pf-stat"><span>Geri qaytarılıb</span><b>@r.TotalRefunded.ToString("0.##") ₼</b><small>filtrə uyğun</small></div>
+        <div class="pf-stat"><span>Əməliyyat sayı</span><b>@r.TotalCount</b><small>cəmi</small></div>
+    </div>
+
+    <form method="get" asp-controller="Profile" asp-action="Payments" class="pf-filters">
+        <label>Status
+            <select name="status">
+                <option value="">Hamısı</option>
+                <option value="Paid" selected="@(Model.Status == PaymentState.Paid)">Ödənilib</option>
+                <option value="Refunded" selected="@(Model.Status == PaymentState.Refunded)">Geri qaytarılıb</option>
+                <option value="Failed" selected="@(Model.Status == PaymentState.Failed)">Uğursuz</option>
+                <option value="RefundFailed" selected="@(Model.Status == PaymentState.RefundFailed)">Geri ödəniş gözləyir</option>
+            </select>
+        </label>
+        <label>Tarixdən<input type="date" name="dateFrom" value="@from" /></label>
+        <label>Tarixədək<input type="date" name="dateTo" value="@to" /></label>
+        <div class="pf-filter-btns">
+            <button type="submit" class="btn btn-wood btn-sm">Filtrlə</button>
+            @if (Model.HasFilter)
+            {
+                <a class="pf-clear" asp-action="Payments">Təmizlə</a>
+            }
+        </div>
+    </form>
+
+    @if (r.Items.Count == 0)
+    {
+        <div class="pf-card">
+            <p class="pf-empty">@(Model.HasFilter ? "Bu filtrə uyğun ödəniş tapılmadı." : "Hələ ödənişiniz yoxdur.")</p>
+        </div>
+    }
+    else
+    {
+        <div class="pf-table-wrap">
+            <table class="pf-table">
+                <thead>
+                    <tr>
+                        <th>Ödəniş tarixi</th>
+                        <th>Bron</th>
+                        <th>Bronun vaxtı</th>
+                        <th class="num">Məbləğ</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in r.Items)
+                    {
+                        <tr>
+                            <td>@BookingDisplay.UtcToBaku(p.CreatedAt).ToString("dd.MM.yyyy HH:mm")</td>
+                            <td>@p.BookingTitle<small class="pf-sub">@p.RoomName</small></td>
+                            <td>@p.BookingStartTime.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td class="num">@p.Amount.ToString("0.##") ₼</td>
+                            <td>
+                                <span class="pf-st @p.Status.CssClass()">@p.Status.Label()</span>
+                                @if (p.Status == PaymentState.Refunded && p.RefundedAt.HasValue)
+                                {
+                                    <small class="pf-sub">@((p.RefundedAmount ?? p.Amount).ToString("0.##")) ₼ · @BookingDisplay.UtcToBaku(p.RefundedAt.Value).ToString("dd.MM.yyyy")</small>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (r.TotalPages > 1)
+        {
+            <div class="pf-pager">
+                @if (r.Page > 1)
+                {
+                    <a asp-action="Payments" asp-route-page="@(r.Page - 1)" asp-route-status="@Model.Status" asp-route-dateFrom="@from" asp-route-dateTo="@to">‹ Əvvəlki</a>
+                }
+                <span>Səhifə @r.Page / @r.TotalPages · @r.TotalCount əməliyyat</span>
+                @if (r.Page < r.TotalPages)
+                {
+                    <a asp-action="Payments" asp-route-page="@(r.Page + 1)" asp-route-status="@Model.Status" asp-route-dateFrom="@from" asp-route-dateTo="@to">Növbəti ›</a>
+                }
+            </div>
+        }
+    }
+</div>

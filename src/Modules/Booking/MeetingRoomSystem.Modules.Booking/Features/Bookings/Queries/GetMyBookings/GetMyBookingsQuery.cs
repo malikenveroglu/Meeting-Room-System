@@ -10,5 +10,9 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetMyBooki
         bool UpcomingOnly = false,
         int Page = 1,
         int PageSize = 10,
-        BookingStatus? Status = null) : IRequest<PagedResult<BookingResponse>>;
+        BookingStatus? Status = null,
+        DateTime? DateFrom = null,
+        DateTime? DateTo = null,
+        string? Search = null,
+        bool SortAscending = false) : IRequest<PagedResult<BookingResponse>>;
 }

@@ -53,8 +53,15 @@
                             <li>
                                 <span>Qiymət</span>
                                 <b>
-                                    @if (monthly) { <text>@Model.PricePerMonth.ToString("0.##") <span class="cur">₼</span> / ay</text> }
-                                    else { <text>@Model.PricePerHour.ToString("0.##") <span class="cur">₼</span> / saat</text> }
+                                    @if (monthly)
+                                    {
+                                        <text>@Model.PricePerMonth.ToString("0.##") <span class="cur">₼</span> / ay</text>
+                                    }
+                                    else
+                                    {
+
+                                        <text>@Model.PricePerHour.ToString("0.##") <span class="cur">₼</span> / saat</text>
+                                    }
                                 </b>
                             </li>
                         }
@@ -104,7 +111,7 @@
                     {
                         <div class="fld">
                             <label for="bkp">İştirakçılar <span id="bkpCount" class="bkp-count">(0)</span> <small>(məcburi deyil)</small></label>
-                            <textarea id="bkp" name="participantsRaw" rows="3" placeholder="Hər adı yeni sətirdə və ya vergüllə ayırın. Maksimum @r.Capacity nəfər" data-max="@r.Capacity">@Model.ParticipantsRaw</textarea>
+                            <textarea id="bkp" name="participantsRaw" rows="3" placeholder="Hər iştirakçını vergüllə ayırın: Əli Əliyev, Aysel Həsənova. Maksimum @r.Capacity nəfər" data-max="@r.Capacity">@Model.ParticipantsRaw</textarea>
                         </div>
                     }
 
@@ -170,10 +177,9 @@
             if (pt && pc) {
                 var max = parseInt(pt.getAttribute('data-max'), 10);
                 function count() {
-                    var seen = {}, n = 0;
-                    pt.value.split(/[\n\r,;]+/).forEach(function (s) {
-                        s = s.trim().toLowerCase();
-                        if (s && !seen[s]) { seen[s] = 1; n++; }
+                    var n = 0;
+                    pt.value.split(',').forEach(function (s) {
+                        if (s.trim()) n++;
                     });
                     pc.textContent = '(' + n + (isNaN(max) ? '' : ' / ' + max) + ')';
                     pc.classList.toggle('is-over', !isNaN(max) && n > max);

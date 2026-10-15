@@ -1,0 +1,55 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Profiles.ProfileEditVM
+
+@section Title {
+    Hesab
+}
+
+<partial name="_ProfileHero" model="Model" />
+
+<div class="pf-body container">
+    <partial name="_ProfileFlash" />
+
+    <div class="pf-cols pf-cols-even">
+        <div class="pf-card">
+            <div class="pf-card-h"><h2>Şəxsi məlumatlar</h2></div>
+            <form asp-controller="Profile" asp-action="Account" method="post" class="pf-form">
+                <div asp-validation-summary="ModelOnly" class="field-error"></div>
+
+                <div class="form-row">
+                    <label for="Email">E-poçt</label>
+                    <input asp-for="Email" readonly />
+                </div>
+
+                <div class="form-row">
+                    <label for="Name">Ad</label>
+                    <input asp-for="Name" />
+                    <span asp-validation-for="Name" class="field-error"></span>
+                </div>
+
+                <div class="form-row">
+                    <label for="Surname">Soyad</label>
+                    <input asp-for="Surname" />
+                    <span asp-validation-for="Surname" class="field-error"></span>
+                </div>
+
+                <div class="form-row">
+                    <label for="Company">Şirkət (məcburi deyil)</label>
+                    <input asp-for="Company" autocomplete="organization" />
+                    <span asp-validation-for="Company" class="field-error"></span>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-wood">Yadda saxla</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="pf-card">
+            <div class="pf-card-h"><h2>Təhlükəsizlik</h2></div>
+            <p class="pf-note-in">Parolunuzu müntəzəm dəyişmək hesabınızı qoruyur.</p>
+            <div>
+                <a class="btn btn-outline-dark" asp-controller="Profile" asp-action="ChangePassword">Parolu dəyiş</a>
+            </div>
+        </div>
+    </div>
+</div>
