@@ -1,48 +1,86 @@
-﻿@model MeetingRoomSystem.Web.ViewModels.Profiles.ProfileEditVM
+﻿@model MeetingRoomSystem.Web.ViewModels.Profiles.ProfileOverviewVM
+@using MeetingRoomSystem.Web.Utilities
+@using MeetingRoomSystem.Web.Utilities.Enums
+@using MeetingRoomSystem.Web.Utilities.Extensions
 
 @section Title {
     Profilim
 }
 
-<div class="container page">
-    <div class="form-card">
-        <h1 class="page-title">Profilim</h1>
+<partial name="_ProfileHero" model="Model" />
 
-        @if (TempData["Success"] is string success)
+<div class="pf-body container">
+    <partial name="_ProfileFlash" />
+
+    @if (Model.AwaitingPayment is { } ap)
+    {
+        <div class="pf-alert">
+            <div class="pf-alert-t">
+                <h3>Ödənişi tamamlayın: otaq sizin üçün saxlanılır</h3>
+                <span>@ap.RoomName · @BookingDisplay.When(ap) · @ap.TotalPrice.ToString("0.##") ₼</span>
+            </div>
+            <div class="pf-timer" data-pf-timer data-seconds="@Model.AwaitingSeconds">—</div>
+            <a class="btn btn-lantern" asp-controller="Payment" asp-action="Checkout" asp-route-id="@ap.Id">Ödənişə keç</a>
+        </div>
+    }
+
+    <div class="pf-stats">
+        <div class="pf-stat"><span>Gələcək bronlar</span><b>@Model.UpcomingCount</b><small>@(Model.AwaitingCount > 0 ? $"{Model.AwaitingCount} ödəniş gözləyir" : "Ödəniş gözləyən yoxdur")</small></div>
+        <div class="pf-stat"><span>Bu ay ödənilib</span><b>@Model.PaidThisMonth.ToString("0.##") ₼</b><small>@Model.PaidThisMonthCount əməliyyat</small></div>
+        @if (Model.Upcoming.FirstOrDefault() is { } next)
         {
-            <div class="alert alert-success">@success</div>
+            <div class="pf-stat pf-stat-wide"><span>Növbəti bron</span><b>@next.StartTime.ToString("dd.MM.yyyy")</b><small>@next.StartTime.ToString("HH:mm") · @next.RoomName</small></div>
         }
+        else
+        {
+            <div class="pf-stat pf-stat-wide"><span>Növbəti bron</span><b>Yoxdur</b><small>Yeni bron üçün otaqlara baxın</small></div>
+        }
+    </div>
 
-        <form asp-controller="Profile" asp-action="Index" method="post">
-            <div asp-validation-summary="ModelOnly" class="field-error"></div>
+    <div class="pf-cols">
+        <div class="pf-card">
+            <div class="pf-card-h"><h2>Yaxınlaşan bronlar</h2><a asp-action="Bookings">Hamısına bax</a></div>
+            @if (Model.Upcoming.Count == 0)
+            {
+                <p class="pf-empty">Yaxınlaşan bronunuz yoxdur.</p>
+            }
+            else
+            {
+                <div class="pf-tl">
+                    @foreach (var b in Model.Upcoming)
+                    {
+                        <div class="pf-tl-i">
+                            <div class="pf-tl-d">@b.StartTime.ToString("dd.MM")<small>@b.StartTime.ToString("HH:mm")–@b.EndTime.ToString("HH:mm")</small></div>
+                            <div class="pf-tl-t"><b>@b.Title</b><span>@b.RoomName · @b.TotalPrice.ToString("0.##") ₼</span></div>
+                            <span class="pf-st @BookingDisplay.StatusCss(b.Status)">@b.Status.Label()</span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
 
-            <div class="form-row">
-                <label for="Email">Email</label>
-                <input asp-for="Email" readonly />
-            </div>
-
-            <div class="form-row">
-                <label for="Name">Ad</label>
-                <input asp-for="Name" />
-                <span asp-validation-for="Name" class="field-error"></span>
-            </div>
-
-            <div class="form-row">
-                <label for="Surname">Soyad</label>
-                <input asp-for="Surname" />
-                <span asp-validation-for="Surname" class="field-error"></span>
-            </div>
-
-            <div class="form-row">
-                <label for="Company">Şirkət (məcburi deyil)</label>
-                <input asp-for="Company" autocomplete="organization" />
-                <span asp-validation-for="Company" class="field-error"></span>
-            </div>
-
-            <div class="form-actions">
-                <button type="submit" class="btn btn-wood">Yadda saxla</button>
-                <a asp-controller="Profile" asp-action="ChangePassword">Parolu dəyiş</a>
-            </div>
-        </form>
+        <div class="pf-card">
+            <div class="pf-card-h"><h2>Son ödənişlər</h2><a asp-action="Payments">Hamısı</a></div>
+            @if (Model.RecentPayments.Count == 0)
+            {
+                <p class="pf-empty">Hələ ödəniş yoxdur.</p>
+            }
+            else
+            {
+                <div>
+                    @foreach (var p in Model.RecentPayments)
+                    {
+                        <div class="pf-pay-r">
+                            <span>@p.BookingTitle<small>@BookingDisplay.UtcToBaku(p.CreatedAt).ToString("dd.MM.yyyy HH:mm") · @p.Status.Label()</small></span>
+                            <span>@(p.Status == PaymentState.Refunded ? "+" : "")@((p.Status == PaymentState.Refunded ? (p.RefundedAmount ?? p.Amount) : p.Amount).ToString("0.##")) ₼</span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
     </div>
 </div>
+
+@section Scripts {
+    <script src="~/js/profile.js" asp-append-version="true"></script>
+}

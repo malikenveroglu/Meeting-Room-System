@@ -1,0 +1,22 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Profiles.ProfileTabVM
+
+@{
+    string Cls(string tab) => Model.ActiveTab == tab ? "on" : "";
+}
+
+<section class="pf-hero">
+    <div class="pf-hero-in">
+        <div class="pf-av" aria-hidden="true">@Model.Initials</div>
+        <div class="pf-id">
+            <h1>@Model.FullName</h1>
+            <span>@Model.Email@(string.IsNullOrWhiteSpace(Model.HeaderCompany) ? "" : " · " + Model.HeaderCompany)</span>
+        </div>
+        <a class="btn btn-lantern" asp-controller="Rooms" asp-action="Index">Yeni bron</a>
+    </div>
+    <nav class="pf-tabs" aria-label="Profil bölmələri">
+        <a asp-controller="Profile" asp-action="Index" class="@Cls("overview")">İcmal</a>
+        <a asp-controller="Profile" asp-action="Bookings" class="@Cls("bookings")">Bronlarım</a>
+        <a asp-controller="Profile" asp-action="Payments" class="@Cls("payments")">Ödənişlərim</a>
+        <a asp-controller="Profile" asp-action="Account" class="@Cls("account")">Hesab</a>
+    </nav>
+</section>

@@ -177,10 +177,12 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
 
         private static async Task<IResult> GetMyBookings(
             IMediator mediator, ClaimsPrincipal user,
-            bool upcomingOnly = false, int page = 1, int pageSize = 10, BookingStatus? status = null)
+            bool upcomingOnly = false, int page = 1, int pageSize = 10, BookingStatus? status = null,
+            DateTime? dateFrom = null, DateTime? dateTo = null, string? search = null, bool sortAscending = false)
         {
             var currentUserId = user.FindFirstValue(ClaimTypes.NameIdentifier)!;
-            var result = await mediator.Send(new GetMyBookingsQuery(currentUserId, upcomingOnly, page, pageSize, status));
+            var result = await mediator.Send(new GetMyBookingsQuery(
+                currentUserId, upcomingOnly, page, pageSize, status, dateFrom, dateTo, search, sortAscending));
             return Results.Ok(result);
         }
 

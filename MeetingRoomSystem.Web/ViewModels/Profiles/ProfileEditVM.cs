@@ -2,10 +2,8 @@
 
 namespace MeetingRoomSystem.Web.ViewModels.Profiles
 {
-    public class ProfileEditVM
+    public class ProfileEditVM : ProfileTabVM
     {
-        public string Email { get; set; } = string.Empty;
-
         [Required(ErrorMessage = "Ad tələb olunur.")]
         [MaxLength(40, ErrorMessage = "Ad 40 simvoldan uzun ola bilməz.")]
         public string Name { get; set; } = string.Empty;

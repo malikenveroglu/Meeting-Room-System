@@ -1,0 +1,155 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Profiles.ProfileBookingsVM
+@using MeetingRoomSystem.Web.Utilities
+@using MeetingRoomSystem.Web.Utilities.Enums
+@using MeetingRoomSystem.Web.Utilities.Extensions
+
+@section Title {
+    Bronlarım
+}
+
+@{
+    var r = Model.Result;
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+    var from = Model.DateFrom?.ToString("yyyy-MM-dd");
+    var to = Model.DateTo?.ToString("yyyy-MM-dd");
+    var utcNow = DateTime.UtcNow;
+}
+
+<partial name="_ProfileHero" model="Model" />
+
+<div class="pf-body container">
+    <partial name="_ProfileFlash" />
+
+    @if (Model.AwaitingPayment is { } ap)
+    {
+        <div class="pf-alert">
+            <div class="pf-alert-t">
+                <h3>Ödənişi tamamlayın: otaq sizin üçün saxlanılır</h3>
+                <span>@ap.RoomName · @BookingDisplay.When(ap) · @ap.TotalPrice.ToString("0.##") ₼</span>
+            </div>
+            <div class="pf-timer" data-pf-timer data-seconds="@Model.AwaitingSeconds">—</div>
+            <a class="btn btn-lantern" asp-controller="Payment" asp-action="Checkout" asp-route-id="@ap.Id">Ödənişə keç</a>
+        </div>
+    }
+
+    <form method="get" asp-controller="Profile" asp-action="Bookings" class="pf-filters">
+        <label>Status
+            <select name="status">
+                <option value="">Hamısı</option>
+                <option value="Pending" selected="@(Model.Status == BookingStatus.Pending)">Təsdiq gözləyir</option>
+                <option value="AwaitingPayment" selected="@(Model.Status == BookingStatus.AwaitingPayment)">Ödəniş gözlənilir</option>
+                <option value="Confirmed" selected="@(Model.Status == BookingStatus.Confirmed)">Təsdiqlənib</option>
+                <option value="Rejected" selected="@(Model.Status == BookingStatus.Rejected)">Rədd edilib</option>
+                <option value="Cancelled" selected="@(Model.Status == BookingStatus.Cancelled)">Ləğv edilib</option>
+                <option value="PaymentExpired" selected="@(Model.Status == BookingStatus.PaymentExpired)">Ödəniş vaxtı bitib</option>
+            </select>
+        </label>
+        <label>Tarixdən<input type="date" name="dateFrom" value="@from" /></label>
+        <label>Tarixədək<input type="date" name="dateTo" value="@to" /></label>
+        <label class="pf-grow">Axtarış<input type="search" name="search" value="@Model.Search" placeholder="Başlıq və ya otaq" maxlength="100" /></label>
+        <div class="pf-filter-btns">
+            <button type="submit" class="btn btn-wood btn-sm">Filtrlə</button>
+            @if (Model.HasFilter)
+            {
+                <a class="pf-clear" asp-action="Bookings">Təmizlə</a>
+            }
+        </div>
+    </form>
+
+    @if (r.Items.Count == 0)
+    {
+        <div class="pf-card">
+            <p class="pf-empty">
+                @(Model.HasFilter ? "Bu filtrə uyğun bron tapılmadı." : "Hələ bronunuz yoxdur.")
+                <a asp-controller="Rooms" asp-action="Index">Otaqlara bax</a>
+            </p>
+        </div>
+    }
+    else
+    {
+        <div class="pf-table-wrap">
+            <table class="pf-table">
+                <thead>
+                    <tr>
+                        <th>Tarix və vaxt</th>
+                        <th>Otaq</th>
+                        <th>Görüş</th>
+                        <th class="num">Qiymət</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var b in r.Items)
+                    {
+                        var canCancel = BookingDisplay.CanCancel(b, Model.NowBaku);
+                        var awaiting = BookingDisplay.IsAwaitingPayment(b, utcNow);
+                        var pay = b.PaymentStatus ?? BookingPaymentStatus.NotRequired;
+                        <tr>
+                            <td>@BookingDisplay.When(b)</td>
+                            <td>@b.RoomName</td>
+                            <td>@b.Title</td>
+                            <td class="num">@b.TotalPrice.ToString("0.##") ₼</td>
+                            <td>
+                                <span class="pf-st @BookingDisplay.StatusCss(b.Status)">@b.Status.Label()</span>
+                                @if (pay != BookingPaymentStatus.NotRequired)
+                                {
+                                    <small class="pf-sub">@pay.Label()</small>
+                                }
+                                @if (b.Status is BookingStatus.Rejected or BookingStatus.Cancelled && !string.IsNullOrWhiteSpace(b.RejectionReason))
+                                {
+                                    <small class="pf-sub">@b.RejectionReason</small>
+                                }
+                            </td>
+                            <td class="act">
+                                <div class="act-in">
+                                @if (awaiting)
+                                {
+                                    <a class="btn btn-lantern btn-sm" asp-controller="Payment" asp-action="Checkout" asp-route-id="@b.Id">Ödənişə keç</a>
+                                }
+                                @if (canCancel)
+                                {
+                                    <form method="post" asp-controller="Profile" asp-action="CancelBooking" asp-route-id="@b.Id"
+                                          data-confirm="@BookingDisplay.CancelConfirm(b, Model.NowBaku, Model.FullRefundHours)">
+                                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                        <button type="submit" class="pf-link-btn">Ləğv et</button>
+                                    </form>
+                                }
+                                @if (b.Status is BookingStatus.Rejected or BookingStatus.Cancelled or BookingStatus.PaymentExpired || (b.Status == BookingStatus.Confirmed && b.EndTime < Model.NowBaku))
+                                {
+                                    <a class="pf-link-btn" asp-controller="Booking" asp-action="Create" asp-route-roomId="@b.RoomId">@(b.Status == BookingStatus.Confirmed ? "Təkrar bron et" : "Yenidən bron et")</a>
+                                }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (r.TotalPages > 1)
+        {
+            <div class="pf-pager">
+                @if (r.Page > 1)
+                {
+                    <a asp-action="Bookings" asp-route-page="@(r.Page - 1)" asp-route-status="@Model.Status" asp-route-dateFrom="@from" asp-route-dateTo="@to" asp-route-search="@Model.Search">‹ Əvvəlki</a>
+                }
+                <span>Səhifə @r.Page / @r.TotalPages · @r.TotalCount bron</span>
+                @if (r.Page < r.TotalPages)
+                {
+                    <a asp-action="Bookings" asp-route-page="@(r.Page + 1)" asp-route-status="@Model.Status" asp-route-dateFrom="@from" asp-route-dateTo="@to" asp-route-search="@Model.Search">Növbəti ›</a>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="pf-pager"><span>@r.TotalCount bron</span></div>
+        }
+    }
+
+    <p class="pf-note">Ödənilmiş bronu başlamasına @Model.FullRefundHours saatdan çox qalıb ləğv etsəniz, məbləğ tam qaytarılır; daha az qalıbsa qaytarılmır. Başlamış bronu yalnız admin ləğv edə bilər.</p>
+</div>
+
+@section Scripts {
+    <script src="~/js/profile.js" asp-append-version="true"></script>
+}

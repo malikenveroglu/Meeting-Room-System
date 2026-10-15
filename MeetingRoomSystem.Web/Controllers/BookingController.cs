@@ -213,9 +213,8 @@ namespace MeetingRoomSystem.Web.Controllers
         }
 
         private static List<string> ParseParticipants(string? raw) =>
-            (raw ?? string.Empty)
-                .Split(new[] { '\n', '\r', ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Distinct(StringComparer.OrdinalIgnoreCase)
+            System.Text.RegularExpressions.Regex.Replace(raw ?? string.Empty, @"\s+", " ")
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .ToList();
 
         private static void ApplyDefaults(BookingFormVM m)

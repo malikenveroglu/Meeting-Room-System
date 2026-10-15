@@ -29,7 +29,27 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetMyBooki
                 query = query.Where(b => b.EndTime >= bakuNow);
             }
 
-            query = query.OrderByDescending(b => b.StartTime).ThenByDescending(b => b.Id);
+            if (request.DateFrom.HasValue)
+            {
+                var fromDate = request.DateFrom.Value.Date;
+                query = query.Where(b => b.EndTime >= fromDate);
+            }
+
+            if (request.DateTo.HasValue)
+            {
+                var toDate = request.DateTo.Value.Date.AddDays(1);
+                query = query.Where(b => b.StartTime < toDate);
+            }
+
+            if (!string.IsNullOrWhiteSpace(request.Search))
+            {
+                var term = request.Search.Trim();
+                query = query.Where(b => b.Title.Contains(term) || b.RoomName.Contains(term));
+            }
+
+            query = request.SortAscending
+                ? query.OrderBy(b => b.StartTime).ThenBy(b => b.Id)
+                : query.OrderByDescending(b => b.StartTime).ThenByDescending(b => b.Id);
 
             var page = request.Page < 1 ? 1 : request.Page;
             var pageSize = request.PageSize < 1 ? 10 : Math.Min(request.PageSize, 100);
