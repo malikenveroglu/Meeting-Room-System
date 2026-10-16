@@ -1,0 +1,114 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Profiles.ProfileSubscriptionsVM
+@using MeetingRoomSystem.Web.Utilities
+@using MeetingRoomSystem.Web.Utilities.Enums
+@using MeetingRoomSystem.Web.Utilities.Extensions
+
+@section Title {
+    Abunəliklərim
+}
+
+@{
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<partial name="_ProfileHero" model="Model" />
+
+<div class="pf-body container">
+    <partial name="_ProfileFlash" />
+
+    @if (Model.AwaitingPayment is { } ap)
+    {
+        <div class="pf-alert">
+            <div class="pf-alert-t">
+                <h3>Ödənişi tamamlayın: yer sizin üçün saxlanılır</h3>
+                <span>@ap.Title · @BookingDisplay.When(ap) · @ap.TotalPrice.ToString("0.##") ₼</span>
+            </div>
+            <div class="pf-timer" data-pf-timer data-seconds="@Model.AwaitingSeconds">—</div>
+            <a class="btn btn-lantern" asp-controller="Payment" asp-action="Checkout" asp-route-id="@ap.Id">Ödənişə keç</a>
+        </div>
+    }
+
+    @if (Model.Items.Count == 0)
+    {
+        <div class="pf-card">
+            <p class="pf-empty">
+                Hələ coworking abunəliyiniz yoxdur.
+                <a asp-controller="Coworking" asp-action="Subscribe">Abunə ol</a>
+            </p>
+        </div>
+    }
+    else
+    {
+        <div class="pf-subs">
+            @foreach (var it in Model.Items)
+            {
+                var b = it.Booking;
+                var pay = b.PaymentStatus ?? BookingPaymentStatus.NotRequired;
+                var canCancel = BookingDisplay.CanCancel(b, Model.NowBaku);
+                var awaiting = BookingDisplay.IsAwaitingPayment(b, DateTime.UtcNow);
+                var plan = b.Title.Replace(BookingDisplay.CoworkingTitlePrefix, "").TrimStart(' ', '·');
+                var stateText = it.State switch
+                {
+                    "active" => "Aktiv",
+                    "upcoming" => "Başlayacaq",
+                    "awaiting" => "Ödəniş gözlənilir",
+                    "pending" => "Təsdiq gözləyir",
+                    "ended" => "Bitib",
+                    _ => b.Status.Label(),
+                };
+                <article class="pf-card pf-sub-card @("pf-sub-" + it.State)">
+                    <div class="pf-sub-main">
+                        <div class="pf-sub-head">
+                            <h3>Coworking · @plan</h3>
+                            <span class="pf-st @BookingDisplay.StatusCss(b.Status)">@stateText</span>
+                        </div>
+                        <ul class="pf-sub-facts">
+                            <li><span>Müddət</span><b>@BookingDisplay.When(b)</b></li>
+                            <li><span>Məbləğ</span><b>@b.TotalPrice.ToString("0.##") ₼</b></li>
+                            @if (pay != BookingPaymentStatus.NotRequired)
+                            {
+                                <li><span>Ödəniş</span><b>@pay.Label()</b></li>
+                            }
+                        </ul>
+                        @if (b.Status is BookingStatus.Rejected or BookingStatus.Cancelled && !string.IsNullOrWhiteSpace(b.RejectionReason))
+                        {
+                            <p class="pf-sub">Səbəb: @b.RejectionReason</p>
+                        }
+                        <div class="pf-sub-actions">
+                            @if (awaiting)
+                            {
+                                <a class="btn btn-lantern btn-sm" asp-controller="Payment" asp-action="Checkout" asp-route-id="@b.Id">Ödənişə keç</a>
+                            }
+                            @if (it.CanRenew)
+                            {
+                                <a class="btn btn-wood btn-sm" asp-controller="Coworking" asp-action="Subscribe" asp-route-plan="@it.Months" asp-route-start="@it.RenewStart.ToString("yyyy-MM-dd")">Yenilə</a>
+                            }
+                            @if (canCancel)
+                            {
+                                <form method="post" asp-controller="Profile" asp-action="CancelBooking" asp-route-id="@b.Id"
+                                      data-confirm="@BookingDisplay.CancelConfirm(b, Model.NowBaku, Model.FullRefundHours)">
+                                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                    <button type="submit" class="pf-link-btn">Ləğv et</button>
+                                </form>
+                            }
+                        </div>
+                    </div>
+
+                    @if (!string.IsNullOrEmpty(it.QrToken))
+                    {
+                        <a class="pf-sub-qr" href="/Qr/@it.QrToken" title="QR-ı böyüt">
+                            <img src="/Qr/@it.QrToken/image" width="132" height="132" alt="Giriş QR kodu" loading="lazy" />
+                            <small>@(it.State == "upcoming" ? "Başlama tarixindən etibarlıdır" : "Girişdə göstərin")</small>
+                        </a>
+                    }
+                </article>
+            }
+        </div>
+    }
+
+    <p class="pf-note">Abunəlik admin təsdiqindən sonra 15 dəqiqə ərzində ödənilməlidir. Ödənilmiş abunəliyi başlamasına @Model.FullRefundHours saatdan çox qalıb ləğv etsəniz, məbləğ tam qaytarılır. Başlamış abunəliyi yalnız admin ləğv edə bilər.</p>
+</div>
+
+@section Scripts {
+    <script src="~/js/profile.js" asp-append-version="true"></script>
+}

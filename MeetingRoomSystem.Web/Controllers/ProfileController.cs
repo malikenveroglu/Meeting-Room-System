@@ -162,6 +162,97 @@ namespace MeetingRoomSystem.Web.Controllers
                 ? LocalRedirect(returnUrl)
                 : RedirectToAction(nameof(Bookings));
 
+        // ---------- Abunəliklərim ----------
+
+        [HttpGet]
+        public async Task<IActionResult> Subscriptions()
+        {
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+
+            var (user, failure) = await LoadUserAsync(client);
+            if (failure != null) return failure;
+
+            var vm = new ProfileSubscriptionsVM { FullRefundHours = FullRefundHours, NowBaku = BakuTime.Now };
+            vm.FillHeader(user!.Name, user.Surname, user.Email, user.Company, "subscriptions");
+
+            var result = await GetJsonAsync<PagedResultDto<BookingDto>>(
+                client, "api/bookings/my?search=" + Uri.EscapeDataString(BookingDisplay.CoworkingTitlePrefix) + "&page=1&pageSize=100");
+
+            var subs = (result?.Items ?? new List<BookingDto>())
+                .Where(BookingDisplay.IsCoworkingSubscription)
+                .OrderByDescending(b => b.StartTime)
+                .ToList();
+
+            foreach (var b in subs)
+            {
+                var item = new SubscriptionItemVM
+                {
+                    Booking = b,
+                    Months = (b.EndTime.Year - b.StartTime.Year) * 12 + b.EndTime.Month - b.StartTime.Month,
+                };
+
+                var paid = (b.PaymentStatus ?? BookingPaymentStatus.NotRequired) == BookingPaymentStatus.Paid;
+                var running = b.StartTime <= vm.NowBaku && b.EndTime > vm.NowBaku;
+
+                item.State = b.Status switch
+                {
+                    BookingStatus.Pending => "pending",
+                    BookingStatus.AwaitingPayment => "awaiting",
+                    BookingStatus.Confirmed when b.EndTime <= vm.NowBaku => "ended",
+                    BookingStatus.Confirmed when running => "active",
+                    BookingStatus.Confirmed => "upcoming",
+                    _ => "closed",
+                };
+
+                if (b.Status == BookingStatus.Confirmed && paid && b.EndTime > vm.NowBaku)
+                {
+                    var qr = await GetJsonAsync<CoworkingQrDto>(client, $"api/coworking/subscriptions/{b.Id}/qr");
+                    item.QrToken = qr?.Token;
+                }
+
+                // Yeniləmə: bitməyə 14 gündən az qalıb və ya bitib. Yeni abunəlik köhnənin bitdiyi gündən başlayır.
+                item.CanRenew = item.State == "ended" || (item.State == "active" && b.EndTime - vm.NowBaku <= TimeSpan.FromDays(14));
+                item.RenewStart = b.EndTime.Date > vm.NowBaku.Date ? b.EndTime.Date : vm.NowBaku.Date;
+
+                vm.Items.Add(item);
+            }
+
+            // Eyni müddəti təkrar yeniləmə təklifi verməmək üçün: artıq gələcək/gözləyən abunəliyi olan üçün düymə gizlənir.
+            if (vm.Items.Any(i => i.State is "upcoming" or "awaiting" or "pending"))
+                foreach (var i in vm.Items) i.CanRenew = false;
+
+            vm.AwaitingPayment = subs
+                .Where(b => BookingDisplay.IsAwaitingPayment(b, DateTime.UtcNow))
+                .OrderBy(b => b.PaymentDueAt)
+                .FirstOrDefault();
+            if (vm.AwaitingPayment != null)
+                vm.AwaitingSeconds = BookingDisplay.SecondsLeft(vm.AwaitingPayment, DateTime.UtcNow);
+
+            return View(vm);
+        }
+
+        // ---------- Bildirişlər ----------
+
+        [HttpGet]
+        public async Task<IActionResult> Notifications(int page = 1, bool unreadOnly = false)
+        {
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+
+            var (user, failure) = await LoadUserAsync(client);
+            if (failure != null) return failure;
+
+            if (page < 1) page = 1;
+
+            var vm = new ProfileNotificationsVM { UnreadOnly = unreadOnly };
+            vm.FillHeader(user!.Name, user.Surname, user.Email, user.Company, "notifications");
+
+            vm.Result = await GetJsonAsync<NotificationPageDto>(client,
+                            $"api/notifications?page={page}&pageSize=15&unreadOnly={unreadOnly.ToString().ToLowerInvariant()}")
+                        ?? new NotificationPageDto(new List<NotificationDto>(), page, 15, 0, 0);
+
+            return View(vm);
+        }
+
         // ---------- Ödənişlərim ----------
 
         [HttpGet]
