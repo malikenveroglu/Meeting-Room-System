@@ -9,6 +9,7 @@ namespace MeetingRoomSystem.Modules.Booking.Data
         DbSet<Entities.Booking> Bookings { get; }
         DbSet<RoomReview> RoomReviews { get; }
         DbSet<Payment> Payments { get; }
+        DbSet<Notification> Notifications { get; }
         DatabaseFacade Database { get; }
 
         Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

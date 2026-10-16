@@ -33,7 +33,7 @@ namespace MeetingRoomSystem.Web.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Subscribe(int plan = 12)
+        public async Task<IActionResult> Subscribe(int plan = 12, string? start = null)
         {
             if (User.IsInRole("Admin"))
                 return RedirectToAction("Index", "Bookings", new { area = "Admin" });
@@ -41,6 +41,13 @@ namespace MeetingRoomSystem.Web.Controllers
             var model = await BuildAsync(plan, null);
             if (model == null)
                 return Redirect("/Rooms?type=Coworking");
+
+            if (DateTime.TryParseExact(start, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var s0)
+                && string.CompareOrdinal(s0.ToString("yyyy-MM-dd"), model.MinDate) >= 0
+                && string.CompareOrdinal(s0.ToString("yyyy-MM-dd"), model.MaxDate) <= 0)
+            {
+                model.StartDate = s0.ToString("yyyy-MM-dd");
+            }
 
             return View(model);
         }

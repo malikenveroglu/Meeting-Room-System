@@ -1,0 +1,22 @@
+﻿@{
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+    var listUrl = User.IsInRole("Admin") ? "/Admin/Notifications" : "/Profile/Notifications";
+}
+
+<div class="hd-i hd-bell" data-dd data-notif>
+    <button type="button" class="hd-av-btn hd-bell-btn" aria-haspopup="true" aria-expanded="false" aria-label="Bildirişlər">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7.5 2 7.5H4S6 15 6 9z" /><path d="M10 20a2 2 0 0 0 4 0" /></svg>
+        <span class="hd-bell-n" data-notif-badge hidden>0</span>
+    </button>
+    <div class="hd-dd hd-dd-r hd-bell-dd">
+        <div class="nt-head">
+            <b>Bildirişlər</b>
+            <form method="post" asp-area="" asp-controller="Notifications" asp-action="ReadAll" class="inline-form">
+                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                <button type="submit" class="nt-all">Hamısını oxunmuş et</button>
+            </form>
+        </div>
+        <div class="nt-list" data-notif-list><div class="nt-empty">Yüklənir...</div></div>
+        <a class="nt-more" href="@listUrl">Hamısına bax</a>
+    </div>
+</div>

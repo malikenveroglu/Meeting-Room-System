@@ -1,0 +1,72 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Profiles.ProfileNotificationsVM
+@using MeetingRoomSystem.Web.Utilities
+
+@section Title {
+    Bildirişlər
+}
+
+@{
+    var r = Model.Result;
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<partial name="_ProfileHero" model="Model" />
+
+<div class="pf-body container">
+    <partial name="_ProfileFlash" />
+
+    <div class="pf-filters">
+        <div class="pf-filter-btns">
+            <a class="btn btn-sm @(Model.UnreadOnly ? "btn-outline" : "btn-wood")" asp-action="Notifications">Hamısı</a>
+            <a class="btn btn-sm @(Model.UnreadOnly ? "btn-wood" : "btn-outline")" asp-action="Notifications" asp-route-unreadOnly="true">Oxunmamış@(r.Unread > 0 ? $" ({r.Unread})" : "")</a>
+        </div>
+        @if (r.Unread > 0)
+        {
+            <form method="post" asp-controller="Notifications" asp-action="ReadAll" class="inline-form">
+                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                <button type="submit" class="pf-link-btn">Hamısını oxunmuş et</button>
+            </form>
+        }
+    </div>
+
+    @if (r.Items.Count == 0)
+    {
+        <div class="pf-card">
+            <p class="pf-empty">@(Model.UnreadOnly ? "Oxunmamış bildiriş yoxdur." : "Hələ bildirişiniz yoxdur.")</p>
+        </div>
+    }
+    else
+    {
+        <div class="pf-card nt-page">
+            @foreach (var n in r.Items)
+            {
+                <a class="nt-row @(n.IsRead ? "" : "is-new")" asp-controller="Notifications" asp-action="Open" asp-route-id="@n.Id" asp-route-to="@(n.Url ?? "/Profile/Notifications")">
+                    <span class="nt-dot" aria-hidden="true"></span>
+                    <span class="nt-main">
+                        <b>@n.Title</b>
+                        @if (!string.IsNullOrWhiteSpace(n.Body))
+                        {
+                            <small>@n.Body</small>
+                        }
+                    </span>
+                    <time>@BookingDisplay.UtcToBaku(n.CreatedAt).ToString("dd.MM.yyyy HH:mm")</time>
+                </a>
+            }
+        </div>
+
+        @if (r.TotalPages > 1)
+        {
+            <div class="pf-pager">
+                @if (r.Page > 1)
+                {
+                    <a asp-action="Notifications" asp-route-page="@(r.Page - 1)" asp-route-unreadOnly="@Model.UnreadOnly">‹ Əvvəlki</a>
+                }
+                <span>Səhifə @r.Page / @r.TotalPages</span>
+                @if (r.Page < r.TotalPages)
+                {
+                    <a asp-action="Notifications" asp-route-page="@(r.Page + 1)" asp-route-unreadOnly="@Model.UnreadOnly">Növbəti ›</a>
+                }
+            </div>
+        }
+    }
+</div>

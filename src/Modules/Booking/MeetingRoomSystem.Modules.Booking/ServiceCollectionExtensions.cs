@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using MeetingRoomSystem.Modules.Booking.Data;
 using MeetingRoomSystem.Modules.Booking.Services;
 using MeetingRoomSystem.Modules.Booking.Services.Coworking;
+using MeetingRoomSystem.Modules.Booking.Services.Notifications;
 using MeetingRoomSystem.Modules.Booking.Services.Payments;
 using MeetingRoomSystem.Shared.Behaviors;
 
@@ -25,6 +26,9 @@ namespace MeetingRoomSystem.Modules.Booking
             services.AddScoped<IBookingNotifier, BookingNotifier>();
 
             services.AddSingleton<ICoworkingQrService, CoworkingQrService>();
+
+            services.AddScoped<INotificationService, NotificationService>();
+            services.AddHostedService<SubscriptionExpiryReminderService>();
 
             services.AddSingleton<IPaymentProvider, DemoPaymentProvider>();
             services.AddScoped<IPaymentService, PaymentService>();

@@ -13,6 +13,7 @@ namespace MeetingRoomSystem.Modules.Booking
             app.MapReviewEndpoints();
             app.MapPaymentEndpoints();
             app.MapCoworkingEndpoints();
+            app.MapNotificationEndpoints();
         }
     }
 }

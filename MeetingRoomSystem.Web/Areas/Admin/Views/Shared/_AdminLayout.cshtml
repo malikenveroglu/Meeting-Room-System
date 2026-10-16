@@ -76,6 +76,24 @@
 
                 <ul class="navbar-nav ms-auto">
 
+                    <li class="nav-item dropdown" data-notif data-notif-variant="admin">
+                        <a class="nav-link position-relative" data-bs-toggle="dropdown" href="#" role="button" aria-label="Bildirişlər" title="Bildirişlər">
+                            <i class="bi bi-bell"></i>
+                            <span class="badge text-bg-danger position-absolute top-0 start-100 translate-middle rounded-pill" data-notif-badge hidden>0</span>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-end p-0" style="width:340px;max-width:92vw;">
+                            <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+                                <strong>Bildirişlər</strong>
+                                <form asp-area="" asp-controller="Notifications" asp-action="ReadAll" method="post" class="m-0">
+                                    <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                                    <button type="submit" class="btn btn-link btn-sm p-0">Hamısını oxunmuş et</button>
+                                </form>
+                            </div>
+                            <div style="max-height:360px;overflow:auto;" data-notif-list><div class="dropdown-item-text text-muted small py-3 text-center">Yüklənir...</div></div>
+                            <a class="dropdown-item text-center border-top py-2" asp-area="Admin" asp-controller="Notifications" asp-action="Index">Hamısına bax</a>
+                        </div>
+                    </li>
+
                     <li class="nav-item">
                         <a class="nav-link" href="#" id="themeToggle" role="button"
                            aria-label="İşıqlı/qaranlıq rejimi dəyiş" title="Rejimi dəyiş">
@@ -234,6 +252,7 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@@5.3.8/dist/js/bootstrap.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/admin-lte@@4.10.0/dist/js/adminlte.min.js"></script>
 
+    <script src="~/js/notifications.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 
     <script>

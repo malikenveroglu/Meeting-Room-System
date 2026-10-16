@@ -6940,4 +6940,304 @@ button.cw-plan[aria-checked="true"] .cw-check {
     .qr-verify.qr-bad h1 {
         color: #b3261e;
     }
+
+
+    /* ---- Profil: Abunəliklərim ---- */
+    .pf-subs {
+        display: grid;
+        gap: 16px;
+    }
+
+    .pf-sub-card {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 20px;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .pf-sub-main {
+        flex: 1 1 320px;
+        min-width: 0;
+        display: grid;
+        gap: 12px;
+    }
+
+    .pf-sub-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 14px;
+    }
+
+        .pf-sub-head h3 {
+            margin: 0;
+        }
+
+    .pf-sub-facts {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 28px;
+    }
+
+        .pf-sub-facts li {
+            display: grid;
+            gap: 2px;
+        }
+
+        .pf-sub-facts span {
+            font-size: .85rem;
+            opacity: .75;
+        }
+
+    .pf-sub-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 16px;
+    }
+
+    .pf-sub-qr {
+        display: grid;
+        justify-items: center;
+        gap: 6px;
+        text-decoration: none;
+        color: inherit;
+    }
+
+        .pf-sub-qr img {
+            background: #fff;
+            padding: 6px;
+            border-radius: 8px;
+            max-width: 100%;
+            height: auto;
+        }
+
+        .pf-sub-qr small {
+            font-size: .8rem;
+            opacity: .75;
+            max-width: 150px;
+            text-align: center;
+        }
+
+    .pf-sub-ended, .pf-sub-closed {
+        opacity: .8;
+    }
+
+
+    /* ---- Bildirişlər: zəng ikonu və siyahı ---- */
+    .hd-bell {
+        position: relative;
+    }
+
+    .hd-bell-btn {
+        position: relative;
+        padding: 0;
+        width: 40px;
+        height: 40px;
+        justify-content: center;
+        border-radius: 50%;
+    }
+
+        .hd-bell-btn svg {
+            width: 20px;
+            height: 20px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+    .hd-bell-n {
+        position: absolute;
+        top: -4px;
+        right: -4px;
+        min-width: 18px;
+        height: 18px;
+        padding: 0 5px;
+        border-radius: 999px;
+        background: #d93025;
+        color: #fff;
+        font: 700 .7rem/18px var(--font-body);
+        text-align: center;
+        box-shadow: 0 0 0 2px var(--wood-dark);
+    }
+
+        .hd-bell-n[hidden] {
+            display: none;
+        }
+
+    .hd-bell-dd {
+        width: 340px;
+        max-width: 92vw;
+        padding: 0;
+    }
+
+    .nt-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 14px;
+        border-bottom: 1px solid rgba(138, 90, 50, .25);
+    }
+
+    .nt-all {
+        border: 0;
+        background: none;
+        padding: 0;
+        font: inherit;
+        font-size: .85rem;
+        color: var(--wood);
+        text-decoration: underline;
+        cursor: pointer;
+    }
+
+    .nt-list {
+        max-height: 360px;
+        overflow: auto;
+    }
+
+    .nt-item {
+        display: grid;
+        gap: 2px;
+        padding: 10px 14px;
+        text-decoration: none;
+        color: var(--ink);
+        border-bottom: 1px solid rgba(138, 90, 50, .15);
+    }
+
+        .nt-item:hover, .nt-item:focus-visible {
+            background: rgba(138, 90, 50, .13);
+            outline: 0;
+        }
+
+        .nt-item.is-new {
+            background: rgba(242, 193, 78, .22);
+        }
+
+            .nt-item.is-new .nt-t {
+                font-weight: 700;
+            }
+
+    .nt-t {
+        font-size: .95rem;
+    }
+
+    .nt-b {
+        font-size: .85rem;
+        opacity: .85;
+        overflow-wrap: anywhere;
+    }
+
+    .nt-w {
+        font-size: .75rem;
+        opacity: .65;
+    }
+
+    .nt-empty {
+        padding: 22px 14px;
+        text-align: center;
+        opacity: .7;
+    }
+
+    .nt-more {
+        display: block;
+        padding: 10px 14px;
+        text-align: center;
+        text-decoration: none;
+        color: var(--wood-dark);
+        font-weight: 600;
+        border-top: 1px solid rgba(138, 90, 50, .25);
+    }
+
+    .nt-item-a {
+        white-space: normal;
+        display: grid;
+        gap: 2px;
+    }
+
+        .nt-item-a .nt-b {
+            font-size: .8rem;
+            opacity: .8;
+        }
+
+        .nt-item-a .nt-w {
+            font-size: .72rem;
+            opacity: .6;
+        }
+
+    .nt-page {
+        padding: 0;
+        overflow: hidden;
+    }
+
+    .nt-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 14px 18px;
+        text-decoration: none;
+        color: inherit;
+        border-bottom: 1px solid rgba(138, 90, 50, .18);
+    }
+
+        .nt-row:last-child {
+            border-bottom: 0;
+        }
+
+        .nt-row:hover {
+            background: rgba(138, 90, 50, .08);
+        }
+
+    .nt-dot {
+        flex: 0 0 10px;
+        height: 10px;
+        margin-top: 7px;
+        border-radius: 50%;
+        background: transparent;
+    }
+
+    .nt-row.is-new .nt-dot {
+        background: #d93025;
+    }
+
+    .nt-row.is-new b {
+        font-weight: 800;
+    }
+
+    .nt-main {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: grid;
+        gap: 2px;
+    }
+
+        .nt-main small {
+            opacity: .8;
+            overflow-wrap: anywhere;
+        }
+
+    .nt-row time {
+        flex: 0 0 auto;
+        font-size: .8rem;
+        opacity: .65;
+        white-space: nowrap;
+    }
+
+    @media (max-width: 560px) {
+        .nt-row {
+            flex-wrap: wrap;
+        }
+
+            .nt-row time {
+                margin-left: 22px;
+            }
+    }
+
+
 }
