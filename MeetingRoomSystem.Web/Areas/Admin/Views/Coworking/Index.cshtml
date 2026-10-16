@@ -1,4 +1,7 @@
 ﻿@model MeetingRoomSystem.Web.ViewModels.Admin.Coworking.CoworkingIndexVM
+@using MeetingRoomSystem.Web.Utilities
+@using MeetingRoomSystem.Web.Utilities.Enums
+@using MeetingRoomSystem.Web.Utilities.Extensions
 @inject IConfiguration Configuration
 @{
     var apiBaseUrl = (Configuration["ApiBaseUrl"] ?? "https://localhost:7000/").TrimEnd('/');
@@ -53,7 +56,7 @@ else
         <div class="col-6 col-md-3">
             <div class="card h-100"><div class="card-body">
                 <div class="text-muted small">Aktiv abunəliklər</div>
-                <div class="fs-3 fw-bold text-muted">—</div>
+                <div class="fs-3 fw-bold">@Model.ActiveCount <small class="text-muted fs-6">/ @space.Capacity yer</small></div>
             </div></div>
         </div>
         <div class="col-6 col-md-3">
@@ -98,7 +101,118 @@ else
         </div>
     </div>
 
-    <div class="alert alert-secondary mb-0">
-        Abunəliklər, QR ilə giriş yoxlaması və məkanın müvəqqəti bağlanması bu bölməyə növbəti mərhələdə əlavə olunacaq.
+    <div class="card mb-3">
+        <div class="card-header"><strong>QR yoxla</strong></div>
+        <div class="card-body">
+            <form method="post" asp-area="Admin" asp-controller="Coworking" asp-action="Check" class="d-flex flex-wrap gap-2">
+                <input type="text" name="code" class="form-control" style="max-width:520px;" maxlength="200"
+                       placeholder="QR-dakı link və ya kod (məs. 34.3KWF03...)" />
+                <button type="submit" class="btn btn-outline-primary"><i class="bi bi-qr-code-scan me-1"></i>Yoxla</button>
+            </form>
+            <div class="text-muted small mt-2">Skan alınmayanda və ya internet yavaş olanda abunəçinin göstərdiyi kodu bura yazın.</div>
+        </div>
     </div>
+
+    <div class="card">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <strong>Abunəliklər</strong>
+            <ul class="nav nav-pills small">
+                @foreach (var f in Model.Filters)
+                {
+                    <li class="nav-item">
+                        <a class="nav-link py-1 @(Model.Filter == f.Key ? "active" : "")" asp-area="Admin" asp-controller="Coworking" asp-action="Index" asp-route-filter="@f.Key">
+                            @(f.Count >= 0 ? $"{f.Text} ({f.Count})" : f.Text)
+                        </a>
+                    </li>
+                }
+            </ul>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>Abunəçi</th>
+                        <th>Plan</th>
+                        <th>Müddət</th>
+                        <th>Məbləğ</th>
+                        <th>Ödəniş</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Subscriptions.Count == 0)
+                    {
+                        <tr><td colspan="7" class="text-center text-muted py-3">Bu bölmədə abunəlik yoxdur.</td></tr>
+                    }
+                    else
+                    {
+                        @foreach (var b in Model.Subscriptions)
+                        {
+                            var pay = b.PaymentStatus ?? BookingPaymentStatus.NotRequired;
+                            var nowBaku = BookingDisplay.UtcToBaku(DateTime.UtcNow);
+                            var canCancel = (b.Status == BookingStatus.Pending || b.Status == BookingStatus.AwaitingPayment || b.Status == BookingStatus.Confirmed)
+                                            && b.EndTime > nowBaku;
+                            var cancelWarning = b.OrganiserName + " adlı abunəçinin «" + b.Title + "» abunəliyi ləğv ediləcək."
+                                                + (pay == BookingPaymentStatus.Paid ? " Ödənilmiş məbləğ tam qaytarılacaq." : "");
+                            <tr>
+                                <td>@b.OrganiserName</td>
+                                <td>@b.Title.Replace(BookingDisplay.CoworkingTitlePrefix, "").TrimStart(' ', '·')</td>
+                                <td>@BookingDisplay.When(b)</td>
+                                <td>@b.TotalPrice.ToString("0.##") ₼</td>
+                                <td>@pay.Label()</td>
+                                <td><span class="badge text-bg-@(b.Status == BookingStatus.Confirmed ? "success" : b.Status == BookingStatus.Pending ? "warning" : b.Status == BookingStatus.AwaitingPayment ? "info" : "secondary")">@b.Status.Label()</span></td>
+                                <td class="text-end text-nowrap">
+                                    @if (canCancel)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-outline-danger" title="Ləğv et"
+                                                data-bs-toggle="modal" data-bs-target="#cwCancelModal"
+                                                data-booking-id="@b.Id"
+                                                data-booking-warning="@cancelWarning">
+                                            <i class="bi bi-x-circle"></i>
+                                        </button>
+                                    }
+                                    <a asp-area="Admin" asp-controller="Bookings" asp-action="Index" class="btn btn-sm btn-outline-secondary" title="Bookings bölməsinə keç"><i class="bi bi-box-arrow-up-right"></i></a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer text-muted small">
+            Təsdiq və rədd «Bookings» bölməsindədir. Son 100 bron nəzərə alınır.
+        </div>
+    </div>
+
+    <div class="modal fade" id="cwCancelModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <form asp-area="Admin" asp-controller="Coworking" asp-action="CancelSubscription" method="post" class="modal-content">
+                <input type="hidden" name="id" id="cwCancelId" />
+                <div class="modal-header">
+                    <h5 class="modal-title">Abunəliyi ləğv et</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Bağla"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-2" id="cwCancelWarning"></p>
+                    <label class="form-label" for="cwCancelReason">Ləğv səbəbi</label>
+                    <textarea name="reason" id="cwCancelReason" class="form-control" rows="3" maxlength="500" required></textarea>
+                    <div class="form-text">Müştəri bu səbəbi görəcək. Maksimum 500 simvol.</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Bağla</button>
+                    <button type="submit" class="btn btn-danger">Ləğv et</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('cwCancelModal').addEventListener('show.bs.modal', function (e) {
+            var btn = e.relatedTarget;
+            document.getElementById('cwCancelId').value = btn.getAttribute('data-booking-id');
+            document.getElementById('cwCancelWarning').textContent = btn.getAttribute('data-booking-warning');
+            document.getElementById('cwCancelReason').value = '';
+        });
+    </script>
 }

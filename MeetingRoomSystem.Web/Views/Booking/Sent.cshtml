@@ -1,6 +1,7 @@
 ﻿@model MeetingRoomSystem.Web.ViewModels.Bookings.BookingSentVM
 @using MeetingRoomSystem.Web.Utilities.Enums
 @using MeetingRoomSystem.Web.Utilities.Extensions
+@using MeetingRoomSystem.Web.Utilities
 
 @section Title {
     Sorğunuz
@@ -15,6 +16,7 @@
         : sameDay
             ? $"{b.StartTime:dd.MM.yyyy}, {b.StartTime:HH:mm} – {b.EndTime:HH:mm}"
             : $"{b.StartTime:dd.MM.yyyy HH:mm} – {b.EndTime:dd.MM.yyyy HH:mm}";
+    var subscription = BookingDisplay.IsCoworkingSubscription(b);
     var pending = b.Status == BookingStatus.Pending;
     var awaiting = b.Status == BookingStatus.AwaitingPayment;
     var confirmed = b.Status == BookingStatus.Confirmed;
@@ -25,14 +27,14 @@
 
     string heading = pending ? "Sorğunuz göndərildi"
         : awaiting ? "Sorğunuz təsdiqləndi, ödəniş gözlənilir"
-        : confirmed ? "Bron təsdiqləndi"
+        : confirmed ? (subscription ? "Abunəliyiniz aktivdir" : "Bron təsdiqləndi")
         : b.Status == BookingStatus.Rejected ? "Sorğu rədd edildi"
         : b.Status == BookingStatus.PaymentExpired ? "Ödəniş vaxtı bitdi"
         : "Bron ləğv edildi";
 
     string lead = pending ? "Admin sorğunu təsdiqləyəndən sonra otaq sizin üçün 15 dəqiqəlik saxlanılacaq və ödəniş linki e-poçtunuza göndəriləcək. Ödəniş etməsəniz, bron avtomatik ləğv olunur."
         : awaiting ? "Otaq sizin üçün saxlanılır. Aşağıdakı sayğac bitməmiş ödənişi tamamlayın, əks halda bron avtomatik ləğv olunacaq."
-        : confirmed ? "Bronunuz təsdiqlənib."
+        : confirmed ? (subscription ? "Ödənişiniz alındı. Girişdə aşağıdakı QR kodu göstərin." : "Bronunuz təsdiqlənib.")
         : b.Status == BookingStatus.Rejected ? "Bu sorğu təsdiqlənmədi."
         : b.Status == BookingStatus.PaymentExpired ? "Ödəniş 15 dəqiqə ərzində edilmədiyi üçün bron avtomatik ləğv edildi. İstəsəniz yeni sorğu göndərə bilərsiniz."
         : "Bu bron ləğv edilib.";
@@ -62,61 +64,72 @@
                         <span>İştirakçılar@(names.Count > 0 ? $" ({names.Count})" : "")</span>
                         @if (names.Count > 0)
                         {
-                            <b class="bkp-chips">@foreach (var n in names) {<i>@n</i>}</b>
-                        }
+                            <b class="bkp-chips">@foreach (var n in names) {
+                                <i>@n</i>
+                            }
+                        </b>
+                    }
                         else
-                        {
-                            <b>@(Model.Capacity.HasValue ? $"Maks: {Model.Capacity} nəfər" : "—")</b>
-                        }
-                    </li>
-                }
-                <li><span>@(paid ? "Ödənilən məbləğ" : awaiting ? "Ödəniləcək məbləğ" : "Təxmini qiymət")</span><b>@b.TotalPrice.ToString("0.##") <span class="cur">₼</span></b></li>
-                @if (pay != BookingPaymentStatus.NotRequired)
-                {
-                    <li><span>Ödəniş</span><b>@pay.Label()</b></li>
-                }
-                @if (awaiting)
-                {
-                    <li><span>Qalan vaxt</span><b id="sentTimer" class="pay-timer">—</b></li>
-                }
-                <li><span>Status</span><b>@b.Status.Label()</b></li>
-            </ul>
-
-            @if (b.Status == BookingStatus.Rejected && !string.IsNullOrWhiteSpace(b.RejectionReason))
-            {
-                <div class="ct-err" role="alert">Səbəb: @b.RejectionReason</div>
+                    {
+                        <b>@(Model.Capacity.HasValue ? $"Maks: {Model.Capacity} nəfər" : "—")</b>
+                    }
+                </li>
             }
+            <li><span>@(paid ? "Ödənilən məbləğ" : awaiting ? "Ödəniləcək məbləğ" : "Təxmini qiymət")</span><b>@b.TotalPrice.ToString("0.##") <span class="cur">₼</span></b></li>
+            @if (pay != BookingPaymentStatus.NotRequired)
+            {
+                <li><span>Ödəniş</span><b>@pay.Label()</b></li>
+            }
+            @if (awaiting)
+            {
+                <li><span>Qalan vaxt</span><b id="sentTimer" class="pay-timer">—</b></li>
+            }
+            <li><span>Status</span><b>@b.Status.Label()</b></li>
+        </ul>
 
-            <div class="bkp-done-actions">
-                @if (awaiting)
-                {
-                    <a class="btn btn-lantern" asp-controller="Payment" asp-action="Checkout" asp-route-id="@b.Id">Ödənişə keç</a>
-                }
-                <a class="btn @(awaiting ? "btn-outline" : "btn-lantern")" asp-controller="Rooms" asp-action="Index">Otaqlara bax</a>
-                @if (!awaiting)
-                {
-                    <a class="btn btn-outline" asp-controller="Home" asp-action="Index">Ana səhifə</a>
-                }
+        @if (!string.IsNullOrEmpty(Model.QrToken))
+        {
+            <div class="cw-qr">
+                <img src="/Qr/@Model.QrToken/image" width="200" height="200" alt="Giriş QR kodu" />
+                <a href="/Qr/@Model.QrToken">QR kodun yoxlama səhifəsi</a>
             </div>
+        }
+
+        @if (b.Status == BookingStatus.Rejected && !string.IsNullOrWhiteSpace(b.RejectionReason))
+        {
+            <div class="ct-err" role="alert">Səbəb: @b.RejectionReason</div>
+        }
+
+        <div class="bkp-done-actions">
+            @if (awaiting)
+            {
+                <a class="btn btn-lantern" asp-controller="Payment" asp-action="Checkout" asp-route-id="@b.Id">Ödənişə keç</a>
+            }
+            <a class="btn @(awaiting ? "btn-outline" : "btn-lantern")" asp-controller="Rooms" asp-action="Index">Otaqlara bax</a>
+            @if (!awaiting)
+            {
+                <a class="btn btn-outline" asp-controller="Home" asp-action="Index">Ana səhifə</a>
+            }
         </div>
     </div>
+</div>
 </section>
 
 @section Scripts {
-        <script>
-            (function () {
-                var card = document.getElementById('sentCard');
-                var out = document.getElementById('sentTimer');
-                if (!card || !out) return;
-                var left = parseInt(card.getAttribute('data-seconds'), 10) || 0;
-                function pad(n) { return (n < 10 ? '0' : '') + n; }
-                function tick() {
-                    if (left <= 0) { out.textContent = '00:00'; setTimeout(function () { window.location.reload(); }, 4000); return; }
-                    out.textContent = pad(Math.floor(left / 60)) + ':' + pad(left % 60);
-                    left--;
-                    setTimeout(tick, 1000);
-                }
-                tick();
-            })();
-        </script>
-    }
+    <script>
+        (function () {
+            var card = document.getElementById('sentCard');
+            var out = document.getElementById('sentTimer');
+            if (!card || !out) return;
+            var left = parseInt(card.getAttribute('data-seconds'), 10) || 0;
+            function pad(n) { return (n < 10 ? '0' : '') + n; }
+            function tick() {
+                if (left <= 0) { out.textContent = '00:00'; setTimeout(function () { window.location.reload(); }, 4000); return; }
+                out.textContent = pad(Math.floor(left / 60)) + ':' + pad(left % 60);
+                left--;
+                setTimeout(tick, 1000);
+            }
+            tick();
+        })();
+    </script>
+}

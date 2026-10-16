@@ -6881,4 +6881,63 @@ button.cw-plan[aria-checked="true"] .cw-check {
     .pf-id h1 {
         font-size: 1.7rem;
     }
+
+
+    /* ---- Coworking abunəliyi və QR ---- */
+    .cw-sub {
+        max-width: 760px;
+        margin-inline: auto;
+        display: grid;
+        gap: 18px;
+    }
+
+    .cw-sub-plan {
+        cursor: pointer;
+    }
+
+        .cw-sub-plan input {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .cw-sub-plan:has(input:checked) {
+            outline: 3px solid var(--lantern);
+            outline-offset: 2px;
+        }
+
+        .cw-sub-plan:has(input:focus-visible) {
+            outline-style: dashed;
+        }
+
+    .cw-sub-date {
+        max-width: 220px;
+    }
+
+    .cw-qr {
+        display: grid;
+        justify-items: center;
+        gap: 8px;
+        margin: 18px 0;
+    }
+
+        .cw-qr img {
+            background: #fff;
+            padding: 8px;
+            border-radius: 8px;
+            max-width: 100%;
+            height: auto;
+        }
+
+    .qr-verify.qr-ok h1 {
+        color: #2e7d32;
+    }
+
+    .qr-verify.qr-wait h1 {
+        color: #b26a00;
+    }
+
+    .qr-verify.qr-bad h1 {
+        color: #b3261e;
+    }
 }

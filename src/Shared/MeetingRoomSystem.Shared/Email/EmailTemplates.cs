@@ -150,6 +150,37 @@ namespace MeetingRoomSystem.Shared.Email
                     $"Salam, {E(name)}! <b>{amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)} ₼</b> ödənişiniz alındı. Tufan başladı, gəmidə yeriniz hazırdır.",
                     BookingTicket(b)));
 
+        // 2b-1. Coworking abunəliyi aktivləşdi: QR kod
+        public static EmailMessage CoworkingSubscriptionActive(
+            string to, string name, BookingEmailInfo b, decimal amount, string qrImageUrl, string qrPageUrl)
+        {
+            var sum = amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+
+            string Row(string label, string valueHtml) =>
+                $@"<tr><td style=""color:#D9C7A3;width:95px;vertical-align:top;"">{label}</td><td style=""color:{Parchment};"">{valueHtml}</td></tr>";
+
+            var rows = Row("Məkan", $"<b>{E(b.RoomName)}</b>")
+                     + Row("Plan", E(b.Title ?? "Coworking abunəliyi"))
+                     + Row("Müddət", E(b.DateText))
+                     + Row("Ödəniş", $"{sum} ₼");
+
+            var ticket = $@"<div style=""background:{Wood};border-radius:6px;border-left:6px solid {Lantern};padding:16px 20px;margin:16px 0;"">
+  <div style=""font-family:Georgia,serif;font-size:11px;font-weight:bold;letter-spacing:2px;color:{Lantern};margin-bottom:6px;"">ABUNƏLİK BİLETİ</div>
+  <table role=""presentation"" width=""100%"" cellpadding=""4"" cellspacing=""0"" style=""font-size:14px;border-collapse:collapse;"">{rows}</table>
+</div>";
+
+            var qr = $@"<div style=""text-align:center;margin:18px 0 4px;"">
+  <img src=""{E(qrImageUrl)}"" width=""200"" height=""200"" alt=""Giriş QR kodu"" style=""border:8px solid #FFFFFF;background:#FFFFFF;"" />
+  <p style=""font-size:12px;margin:8px 0 0;"">QR görünmürsə, <a href=""{E(qrPageUrl)}"">saytda açın</a>.</p>
+</div>";
+
+            return new(to, $"{Brand} — coworking abunəliyiniz aktivdir",
+                Layout("Abunəliyiniz aktivdir",
+                    $"Salam, {E(name)}! <b>{sum} ₼</b> ödənişiniz alındı. Girişdə aşağıdakı QR kodu göstərin. Kod abunəlik bitənə qədər etibarlıdır.",
+                    ticket + qr,
+                    "QR kodu aç", qrPageUrl));
+        }
+
         // 2c. Adminə: ödəniş alındı
         public static EmailMessage PaymentReceivedForAdmin(string to, string organiserName, BookingEmailInfo b, decimal amount, string? adminUrl = null) =>
             new(to, $"{Brand} — ödəniş alındı, bron təsdiqləndi",

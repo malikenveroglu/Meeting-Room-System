@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using MeetingRoomSystem.Modules.Identity.DTOs;
 using MeetingRoomSystem.Modules.Identity.Features.Users.Queries.GetUserById;
+using MeetingRoomSystem.Modules.Booking.Services.Coworking;
 using MeetingRoomSystem.Modules.Booking.Services.Payments;
 using MeetingRoomSystem.Shared.Email;
 using BookingEntity = MeetingRoomSystem.Modules.Booking.Entities.Booking;
@@ -15,17 +16,20 @@ namespace MeetingRoomSystem.Modules.Booking.Services
         private readonly IEmailSender _emailSender;
         private readonly IMediator _mediator;
         private readonly IConfiguration _configuration;
+        private readonly ICoworkingQrService _qr;
         private readonly ILogger<BookingNotifier> _logger;
 
         public BookingNotifier(
             IEmailSender emailSender,
             IMediator mediator,
             IConfiguration configuration,
+            ICoworkingQrService qr,
             ILogger<BookingNotifier> logger)
         {
             _emailSender = emailSender;
             _mediator = mediator;
             _configuration = configuration;
+            _qr = qr;
             _logger = logger;
         }
 
@@ -121,7 +125,19 @@ namespace MeetingRoomSystem.Modules.Booking.Services
 
             var user = await FindUserAsync(booking.OrganiserId);
             if (user != null)
-                await _emailSender.EnqueueAsync(EmailTemplates.PaymentConfirmed(user.Email, user.Name, info, amount));
+            {
+                if (Entities.CoworkingSubscriptions.IsSubscription(booking))
+                {
+                    var web = (_configuration["WebClientUrl"] ?? "https://localhost:7100").TrimEnd('/');
+                    var token = _qr.CreateToken(booking.Id);
+                    await _emailSender.EnqueueAsync(EmailTemplates.CoworkingSubscriptionActive(
+                        user.Email, user.Name, info, amount, $"{web}/Qr/{token}/image", $"{web}/Qr/{token}"));
+                }
+                else
+                {
+                    await _emailSender.EnqueueAsync(EmailTemplates.PaymentConfirmed(user.Email, user.Name, info, amount));
+                }
+            }
 
             await SendToAdminAsync(to =>
                 EmailTemplates.PaymentReceivedForAdmin(to, booking.OrganiserName, info, amount, AdminUrl));

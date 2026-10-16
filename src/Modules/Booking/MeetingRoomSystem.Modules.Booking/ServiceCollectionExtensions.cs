@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using MeetingRoomSystem.Modules.Booking.Data;
 using MeetingRoomSystem.Modules.Booking.Services;
+using MeetingRoomSystem.Modules.Booking.Services.Coworking;
 using MeetingRoomSystem.Modules.Booking.Services.Payments;
 using MeetingRoomSystem.Shared.Behaviors;
 
@@ -22,6 +23,8 @@ namespace MeetingRoomSystem.Modules.Booking
             services.AddScoped<IBookingsDbContext>(sp => sp.GetRequiredService<BookingsDbContext>());
 
             services.AddScoped<IBookingNotifier, BookingNotifier>();
+
+            services.AddSingleton<ICoworkingQrService, CoworkingQrService>();
 
             services.AddSingleton<IPaymentProvider, DemoPaymentProvider>();
             services.AddScoped<IPaymentService, PaymentService>();
