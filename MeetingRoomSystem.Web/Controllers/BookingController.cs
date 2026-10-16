@@ -173,7 +173,17 @@ namespace MeetingRoomSystem.Web.Controllers
                 secondsLeft = (int)Math.Max(0, (due - DateTime.UtcNow).TotalSeconds);
             }
 
-            return View(new BookingSentVM { Booking = booking, Capacity = capacity, PaymentSecondsLeft = secondsLeft });
+            string? qrToken = null;
+            if (BookingDisplay.IsCoworkingSubscription(booking)
+                && booking.Status == BookingStatus.Confirmed
+                && booking.PaymentStatus == BookingPaymentStatus.Paid)
+            {
+                var qrResponse = await client.GetAsync($"api/coworking/subscriptions/{id}/qr");
+                if (qrResponse.IsSuccessStatusCode)
+                    qrToken = (await qrResponse.Content.ReadFromJsonAsync<CoworkingQrDto>(JsonOptions))?.Token;
+            }
+
+            return View(new BookingSentVM { Booking = booking, Capacity = capacity, PaymentSecondsLeft = secondsLeft, QrToken = qrToken });
         }
 
         // ---------- köməkçilər ----------

@@ -20,6 +20,11 @@ namespace MeetingRoomSystem.Web.Utilities
                 : $"{b.StartTime:dd.MM.yyyy HH:mm} – {b.EndTime:dd.MM.yyyy HH:mm}";
         }
 
+        public const string CoworkingTitlePrefix = "Coworking abunəliyi";
+
+        public static bool IsCoworkingSubscription(BookingDto b) =>
+            b.Type == BookingType.Monthly && b.Title.StartsWith(CoworkingTitlePrefix, StringComparison.Ordinal);
+
         public static bool IsActive(BookingDto b, DateTime nowBaku) =>
             b.Status is BookingStatus.Pending or BookingStatus.AwaitingPayment or BookingStatus.Confirmed
             && b.EndTime >= nowBaku;

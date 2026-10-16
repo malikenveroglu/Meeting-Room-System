@@ -38,17 +38,23 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.ApproveBo
             if (booking.EndTime <= BakuClock.Now)
                 throw new ConflictException("Sorğunun vaxtı keçib, təsdiqlənə bilməz.");
 
-            await _mediator.Send(new GetRoomByIdQuery(booking.RoomId), cancellationToken);
+            var room = await _mediator.Send(new GetRoomByIdQuery(booking.RoomId), cancellationToken);
 
             await using var tx = await _context.BeginAsync(booking.RoomId, cancellationToken);
 
-            var hasOverlap = await _context.Bookings.AnyAsync(b =>
+            var overlapping = _context.Bookings.Where(b =>
                 b.Id != booking.Id &&
                 b.RoomId == booking.RoomId &&
                 (b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.AwaitingPayment) &&
                 b.StartTime < booking.EndTime &&
-                b.EndTime > booking.StartTime,
-                cancellationToken);
+                b.EndTime > booking.StartTime);
+
+            
+            var hasOverlap = CoworkingSubscriptions.IsSubscription(booking)
+                ? await overlapping
+                    .Where(b => b.Type == BookingType.Monthly && b.Title.StartsWith(CoworkingSubscriptions.TitlePrefix))
+                    .CountAsync(cancellationToken) >= room.Capacity
+                : await overlapping.AnyAsync(cancellationToken);
 
             if (hasOverlap)
                 throw new ConflictException(

@@ -1,5 +1,6 @@
 ﻿@model MeetingRoomSystem.Web.ViewModels.Payments.PaymentCheckoutVM
 @using MeetingRoomSystem.Web.Utilities.Enums
+@using MeetingRoomSystem.Web.Utilities
 
 @section Title {
     Ödəniş
@@ -23,7 +24,7 @@
         <div class="bkp-done pay-card" id="payCard" data-seconds="@Model.SecondsLeft">
             <span class="pay-demo">DEMO ÖDƏNİŞ · real pul çəkilmir</span>
             <h1>Ödənişi tamamlayın</h1>
-            <p class="bkp-done-lead">Admin sorğunuzu təsdiqlədi. Ödənişi vaxtında tamamlasanız, otaq sizin üçün ayrılacaq.</p>
+            <p class="bkp-done-lead">@(BookingDisplay.IsCoworkingSubscription(b) ? "Ödənişi vaxtında tamamlasanız, abunəliyiniz aktivləşəcək və QR kod veriləcək." : "Admin sorğunuzu təsdiqlədi. Ödənişi vaxtında tamamlasanız, otaq sizin üçün ayrılacaq.")</p>
 
             @if (!string.IsNullOrEmpty(error))
             {

@@ -1,4 +1,5 @@
 ﻿using MeetingRoomSystem.Web.Models;
+using MeetingRoomSystem.Web.Utilities;
 using MeetingRoomSystem.Web.Utilities.Enums;
 using MeetingRoomSystem.Web.Utilities.Extensions;
 using MeetingRoomSystem.Web.ViewModels.Admin.Coworking;
@@ -32,11 +33,100 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(string? filter)
         {
             var client = _httpClientFactory.CreateClient("MeetingRoomApi");
             var space = await GetSpaceAsync(client);
-            return View(new CoworkingIndexVM { Space = space });
+            var vm = new CoworkingIndexVM { Space = space, Filter = filter ?? "all" };
+
+            if (space != null)
+            {
+                var response = await client.GetAsync($"api/bookings?roomId={space.Id}&pageSize=100");
+                if (response.IsSuccessStatusCode)
+                {
+                    var paged = await response.Content.ReadFromJsonAsync<PagedResultDto<BookingDto>>(JsonOptions);
+                    var all = (paged?.Items ?? new List<BookingDto>())
+                        .Where(BookingDisplay.IsCoworkingSubscription)
+                        .ToList();
+
+                    var now = BookingDisplay.UtcToBaku(DateTime.UtcNow);
+                    bool Running(BookingDto b) =>
+                        b.Status == BookingStatus.Confirmed && b.StartTime <= now && b.EndTime > now;
+                    bool Upcoming(BookingDto b) =>
+                        b.Status == BookingStatus.Confirmed && b.StartTime > now;
+
+                    vm.TotalCount = all.Count;
+                    vm.ActiveCount = all.Count(Running);
+                    vm.UpcomingCount = all.Count(Upcoming);
+                    vm.PendingCount = all.Count(b => b.Status == BookingStatus.Pending);
+                    vm.AwaitingPaymentCount = all.Count(b => b.Status == BookingStatus.AwaitingPayment);
+
+                    vm.Filters = new List<CoworkingFilterVM>
+                    {
+                        new("all", "Hamısı", vm.TotalCount),
+                        new("active", "Aktiv", vm.ActiveCount),
+                        new("upcoming", "Başlayacaq", vm.UpcomingCount),
+                        new("pending", "Təsdiq gözləyir", vm.PendingCount),
+                        new("awaiting", "Ödəniş gözləyir", vm.AwaitingPaymentCount),
+                        new("ended", "Bitib", -1),
+                        new("closed", "Ləğv/rədd", -1),
+                    };
+
+                    vm.Subscriptions = vm.Filter switch
+                    {
+                        "active" => all.Where(Running).ToList(),
+                        "upcoming" => all.Where(Upcoming).ToList(),
+                        "pending" => all.Where(b => b.Status == BookingStatus.Pending).ToList(),
+                        "awaiting" => all.Where(b => b.Status == BookingStatus.AwaitingPayment).ToList(),
+                        "ended" => all.Where(b => b.Status == BookingStatus.Confirmed && b.EndTime <= now).ToList(),
+                        "closed" => all.Where(b => b.Status is BookingStatus.Cancelled or BookingStatus.Rejected or BookingStatus.PaymentExpired).ToList(),
+                        _ => all,
+                    };
+                }
+            }
+
+            return View(vm);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> CancelSubscription(long id, string? reason)
+        {
+            if (string.IsNullOrWhiteSpace(reason))
+            {
+                TempData["Error"] = "Ləğv səbəbi tələb olunur.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+            var response = await client.DeleteAsync($"api/bookings/{id}?reason={Uri.EscapeDataString(reason.Trim())}");
+
+            if (!response.IsSuccessStatusCode)
+                TempData["Error"] = await TryReadErrorAsync(response) ?? "Abunəlik ləğv edilərkən xəta baş verdi.";
+            else
+                TempData["Success"] = "Abunəlik ləğv edildi.";
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        /// <summary>Resepşn üçün: QR kodun nişanını və ya tam linkini yapışdırıb yoxlama səhifəsini açmaq.</summary>
+        [HttpPost]
+        public IActionResult Check(string? code)
+        {
+            var token = (code ?? string.Empty).Trim();
+
+            var marker = token.IndexOf("/Qr/", StringComparison.OrdinalIgnoreCase);
+            if (marker >= 0) token = token[(marker + 4)..];
+
+            var cut = token.IndexOfAny(new[] { '/', '?', '#' });
+            if (cut >= 0) token = token[..cut];
+
+            if (token.Length == 0 || token.Length > 64 || !token.Contains('.'))
+            {
+                TempData["Error"] = "QR kodu və ya linki düzgün daxil edin.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            return Redirect("/Qr/" + Uri.EscapeDataString(token));
         }
 
         [HttpGet]
