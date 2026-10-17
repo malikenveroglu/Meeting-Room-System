@@ -184,9 +184,9 @@ else
 {
     <div class="row g-3 mb-3">
         <div class="col-6 col-md-4 col-xl">
-            <a asp-area="Admin" asp-controller="Bookings" asp-action="AllBookings" 
-            asp-route-dateFrom="@(dateFrom?.ToString("yyyy-MM-dd"))" asp-route-dateTo="@(dateTo?.ToString("yyyy-MM-dd"))"
-            class="text-decoration-none text-reset d-block h-100">
+            <a asp-area="Admin" asp-controller="Bookings" asp-action="AllBookings"
+               asp-route-dateFrom="@(dateFrom?.ToString("yyyy-MM-dd"))" asp-route-dateTo="@(dateTo?.ToString("yyyy-MM-dd"))"
+               class="text-decoration-none text-reset d-block h-100">
                 <div class="card text-center h-100">
                     <div class="card-body">
                         <div class="text-muted small">Cəmi bron</div>
@@ -196,9 +196,9 @@ else
             </a>
         </div>
         <div class="col-6 col-md-4 col-xl">
-            <a asp-area="Admin" asp-controller="Bookings" asp-action="AllBookings" asp-route-status="Confirmed" 
-            asp-route-dateFrom="@(dateFrom?.ToString("yyyy-MM-dd"))" asp-route-dateTo="@(dateTo?.ToString("yyyy-MM-dd"))"
-            class="text-decoration-none text-reset d-block h-100">
+            <a asp-area="Admin" asp-controller="Bookings" asp-action="AllBookings" asp-route-status="Confirmed"
+               asp-route-dateFrom="@(dateFrom?.ToString("yyyy-MM-dd"))" asp-route-dateTo="@(dateTo?.ToString("yyyy-MM-dd"))"
+               class="text-decoration-none text-reset d-block h-100">
                 <div class="card text-center h-100">
                     <div class="card-body">
                         <div class="text-muted small">Təsdiqlənib</div>
@@ -208,9 +208,9 @@ else
             </a>
         </div>
         <div class="col-6 col-md-4 col-xl">
-            <a asp-area="Admin" asp-controller="Bookings" asp-action="CancelledBookings" 
-            asp-route-dateFrom="@(dateFrom?.ToString("yyyy-MM-dd"))" asp-route-dateTo="@(dateTo?.ToString("yyyy-MM-dd"))"
-            class="text-decoration-none text-reset d-block h-100">
+            <a asp-area="Admin" asp-controller="Bookings" asp-action="CancelledBookings"
+               asp-route-dateFrom="@(dateFrom?.ToString("yyyy-MM-dd"))" asp-route-dateTo="@(dateTo?.ToString("yyyy-MM-dd"))"
+               class="text-decoration-none text-reset d-block h-100">
                 <div class="card text-center h-100">
                     <div class="card-body">
                         <div class="text-muted small">Ləğv edilib</div>
@@ -234,9 +234,9 @@ else
             </a>
         </div>
         <div class="col-6 col-md-4 col-xl">
-            <a asp-area="Admin" asp-controller="Bookings" asp-action="UpcomingBookings" 
-            asp-route-dateFrom="@(dateFrom?.ToString("yyyy-MM-dd"))" asp-route-dateTo="@(dateTo?.ToString("yyyy-MM-dd"))"
-            class="text-decoration-none text-reset d-block h-100">
+            <a asp-area="Admin" asp-controller="Bookings" asp-action="UpcomingBookings"
+               asp-route-dateFrom="@(dateFrom?.ToString("yyyy-MM-dd"))" asp-route-dateTo="@(dateTo?.ToString("yyyy-MM-dd"))"
+               class="text-decoration-none text-reset d-block h-100">
                 <div class="card text-center h-100">
                     <div class="card-body">
                         <div class="text-muted small">Gələcək bronlar</div>
@@ -246,9 +246,9 @@ else
             </a>
         </div>
         <div class="col-6 col-md-4 col-xl">
-            <a asp-area="Admin" asp-controller="Revenue" asp-action="Index" 
-            asp-route-dateFrom="@(dateFrom?.ToString("yyyy-MM-dd"))" asp-route-dateTo="@(dateTo?.ToString("yyyy-MM-dd"))"
-            class="text-decoration-none text-reset d-block h-100">
+            <a asp-area="Admin" asp-controller="Revenue" asp-action="Index"
+               asp-route-dateFrom="@(dateFrom?.ToString("yyyy-MM-dd"))" asp-route-dateTo="@(dateTo?.ToString("yyyy-MM-dd"))"
+               class="text-decoration-none text-reset d-block h-100">
                 <div class="card text-center h-100">
                     <div class="card-body">
                         <div class="text-muted small">Ümumi gəlir</div>
@@ -258,9 +258,9 @@ else
             </a>
         </div>
         <div class="col-6 col-md-4 col-xl">
-            <a asp-area="Admin" asp-controller="Revenue" asp-action="Index" 
-            asp-route-dateFrom="@(dateFrom?.ToString("yyyy-MM-dd"))" asp-route-dateTo="@(dateTo?.ToString("yyyy-MM-dd"))"
-            class="text-decoration-none text-reset d-block h-100">
+            <a asp-area="Admin" asp-controller="Revenue" asp-action="Index"
+               asp-route-dateFrom="@(dateFrom?.ToString("yyyy-MM-dd"))" asp-route-dateTo="@(dateTo?.ToString("yyyy-MM-dd"))"
+               class="text-decoration-none text-reset d-block h-100">
                 <div class="card text-center h-100">
                     <div class="card-body">
                         <div class="text-muted small">Orta qiymət</div>
@@ -268,6 +268,52 @@ else
                     </div>
                 </div>
             </a>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-md-3">
+            <a asp-area="Admin" asp-controller="Bookings" asp-action="AllBookings" asp-route-status="AwaitingPayment"
+               asp-route-dateFrom="@(dateFrom?.ToString("yyyy-MM-dd"))" asp-route-dateTo="@(dateTo?.ToString("yyyy-MM-dd"))"
+               class="text-decoration-none text-reset d-block h-100">
+                <div class="card text-center h-100">
+                    <div class="card-body">
+                        <div class="text-muted small">Ödəniş gözləyir</div>
+                        <div class="fs-4 fw-bold text-warning">@stats.AwaitingPaymentCount</div>
+                        <small class="text-muted">@stats.AwaitingPaymentAmount.ToString("N0") ₼</small>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-md-3">
+            <a asp-area="Admin" asp-controller="Bookings" asp-action="AllBookings" asp-route-status="PaymentExpired"
+               asp-route-dateFrom="@(dateFrom?.ToString("yyyy-MM-dd"))" asp-route-dateTo="@(dateTo?.ToString("yyyy-MM-dd"))"
+               class="text-decoration-none text-reset d-block h-100">
+                <div class="card text-center h-100">
+                    <div class="card-body">
+                        <div class="text-muted small">Ödəniş vaxtı bitib</div>
+                        <div class="fs-4 fw-bold text-secondary">@stats.PaymentExpiredCount</div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card text-center h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Geri qaytarılıb</div>
+                    <div class="fs-4 fw-bold">@stats.RefundedAmount.ToString("N0") ₼</div>
+                    <small class="text-muted">@stats.RefundedCount bron</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card text-center h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Geri ödəniş gözləyir</div>
+                    <div class="fs-4 fw-bold @(stats.RefundPendingCount > 0 ? "text-danger" : "")">@stats.RefundPendingAmount.ToString("N0") ₼</div>
+                    <small class="text-muted">@stats.RefundPendingCount bron</small>
+                </div>
+            </div>
         </div>
     </div>
 

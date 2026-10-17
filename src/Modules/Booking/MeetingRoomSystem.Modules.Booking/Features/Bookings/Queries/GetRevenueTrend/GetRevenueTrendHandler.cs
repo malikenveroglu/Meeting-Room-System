@@ -17,7 +17,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetRevenue
         public async Task<GetRevenueTrendResponse> Handle(GetRevenueTrendQuery request, CancellationToken cancellationToken)
         {
             var query = _context.Bookings
-                .Where(b => b.Status == BookingStatus.Confirmed)
+                .WhereRevenue()
                 .AsQueryable();
 
             if (request.From.HasValue)
@@ -48,7 +48,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetRevenue
             {
                 RevenueGroupBy.Week => date.AddDays(-(((int)date.DayOfWeek + 6) % 7)),
                 RevenueGroupBy.Month => new DateTime(date.Year, date.Month, 1),
-                _ => date, 
+                _ => date,
             };
         }
     }
