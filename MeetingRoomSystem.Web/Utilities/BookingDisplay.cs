@@ -25,6 +25,9 @@ namespace MeetingRoomSystem.Web.Utilities
         public static bool IsCoworkingSubscription(BookingDto b) =>
             b.Type == BookingType.Monthly && b.Title.StartsWith(CoworkingTitlePrefix, StringComparison.Ordinal);
 
+        public static bool CanExtend(BookingDto b, DateTime nowBaku) =>
+            b.Status == BookingStatus.Confirmed && b.EndTime > nowBaku && !IsCoworkingSubscription(b);
+
         public static bool IsActive(BookingDto b, DateTime nowBaku) =>
             b.Status is BookingStatus.Pending or BookingStatus.AwaitingPayment or BookingStatus.Confirmed
             && b.EndTime >= nowBaku;

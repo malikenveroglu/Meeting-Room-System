@@ -7,6 +7,7 @@ using Microsoft.OpenApi.Any;
 using System.Security.Claims;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBooking;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBooking;
+using MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.ExtendBooking;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CancelBooking;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CancelUpcomingByOrganiser;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetAvailableRooms;
@@ -108,6 +109,8 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
             group.MapPost("/{id:long}/reject", RejectBooking)
                 .RequireAuthorization(p => p.RequireRole("Admin"));
 
+            group.MapPost("/{id:long}/extend", ExtendBooking).RequireAuthorization();
+
             group.MapPut("/{id}", UpdateBooking).RequireAuthorization();
 
             group.MapDelete("/{id}", CancelBooking).RequireAuthorization();
@@ -139,6 +142,15 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
                 organiserId, organiserName, request.Participants, user.IsInRole("Admin"), request.Note);
 
             var result = await mediator.Send(command);
+            return Results.Created($"/api/bookings/{result.Id}", result);
+        }
+
+        private static async Task<IResult> ExtendBooking(long id, ExtendBookingRequest request, ClaimsPrincipal user, IMediator mediator)
+        {
+            var userId = user.FindFirstValue(ClaimTypes.NameIdentifier)!;
+            var userName = user.FindFirstValue(ClaimTypes.Name) ?? userId;
+
+            var result = await mediator.Send(new ExtendBookingCommand(id, request.NewEndTime, userId, userName));
             return Results.Created($"/api/bookings/{result.Id}", result);
         }
 
