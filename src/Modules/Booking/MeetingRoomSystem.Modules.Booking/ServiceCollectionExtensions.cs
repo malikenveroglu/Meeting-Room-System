@@ -29,6 +29,7 @@ namespace MeetingRoomSystem.Modules.Booking
 
             services.AddScoped<INotificationService, NotificationService>();
             services.AddHostedService<SubscriptionExpiryReminderService>();
+            services.AddHostedService<NotificationCleanupService>();
 
             services.AddSingleton<IPaymentProvider, DemoPaymentProvider>();
             services.AddScoped<IPaymentService, PaymentService>();
