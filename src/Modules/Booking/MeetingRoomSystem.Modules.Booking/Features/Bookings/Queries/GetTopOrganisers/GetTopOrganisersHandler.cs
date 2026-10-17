@@ -17,7 +17,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetTopOrga
         public async Task<List<OrganiserPerformanceItem>> Handle(GetTopOrganisersQuery request, CancellationToken cancellationToken)
         {
             var query = _context.Bookings
-                .Where(b => b.Status == BookingStatus.Confirmed)
+                .WhereRevenue()
                 .AsQueryable();
 
             if (request.From.HasValue)

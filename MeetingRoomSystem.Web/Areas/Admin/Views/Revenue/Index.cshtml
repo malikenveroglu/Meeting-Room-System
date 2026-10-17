@@ -95,6 +95,45 @@ else
         </div>
     </div>
 
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-md-3">
+            <div class="card text-center h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Geri qaytarılıb</div>
+                    <div class="fs-5 fw-bold">@stats.RefundedAmount.ToString("N0") ₼</div>
+                    <small class="text-muted">@stats.RefundedCount bron (gəlirə daxil deyil)</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card text-center h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Geri ödəniş gözləyir</div>
+                    <div class="fs-5 fw-bold @(stats.RefundPendingCount > 0 ? "text-danger" : "")">@stats.RefundPendingAmount.ToString("N0") ₼</div>
+                    <small class="text-muted">@stats.RefundPendingCount bron</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card text-center h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Gec ləğv (geri verilmir)</div>
+                    <div class="fs-5 fw-bold">@stats.ForfeitedAmount.ToString("N0") ₼</div>
+                    <small class="text-muted">@stats.ForfeitedCount bron (gəlirə daxildir)</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card text-center h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Ödəniş gözləyir</div>
+                    <div class="fs-5 fw-bold">@stats.AwaitingPaymentAmount.ToString("N0") ₼</div>
+                    <small class="text-muted">@stats.AwaitingPaymentCount bron · vaxtı bitən: @stats.PaymentExpiredCount</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
     @await Html.PartialAsync("_ExportButtons", new MeetingRoomSystem.Web.ViewModels.Admin.ExportButtonsVM("Revenue"))
 
     <div class="card">

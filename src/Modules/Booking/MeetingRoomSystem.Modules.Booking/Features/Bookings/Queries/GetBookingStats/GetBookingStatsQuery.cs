@@ -19,7 +19,16 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
         RoomStat? MostBookedRoom,
         FloorStat? BusiestFloor,
         OrganiserStat? TopOrganiser,
-        int RejectedCount = 0);
+        int RejectedCount = 0,
+        int PaymentExpiredCount = 0,
+        int AwaitingPaymentCount = 0,
+        decimal AwaitingPaymentAmount = 0,
+        int RefundedCount = 0,
+        decimal RefundedAmount = 0,
+        int RefundPendingCount = 0,
+        decimal RefundPendingAmount = 0,
+        int ForfeitedCount = 0,
+        decimal ForfeitedAmount = 0);
 
     public record RoomStat(string RoomName, int BookingCount);
     public record FloorStat(string FloorName, int BookingCount);

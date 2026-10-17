@@ -17,7 +17,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetRoomsPe
         public async Task<List<RoomPerformanceItem>> Handle(GetRoomsPerformanceQuery request, CancellationToken cancellationToken)
         {
             var query = _context.Bookings
-                .Where(b => b.Status == BookingStatus.Confirmed)
+                .WhereRevenue()
                 .AsQueryable();
 
             if (request.From.HasValue)

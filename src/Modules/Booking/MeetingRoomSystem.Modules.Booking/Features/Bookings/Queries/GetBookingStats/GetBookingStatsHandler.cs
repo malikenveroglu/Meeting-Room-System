@@ -38,6 +38,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
                     b.EndTime,
                     b.Status,
                     b.TotalPrice,
+                    b.PaymentStatus,
                     ParticipantsCount = b.Participants.Count
                 })
                 .ToListAsync(cancellationToken);
@@ -55,8 +56,17 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
             var upcomingCount = confirmed.Count(b => b.StartTime.Date >= tomorrowBaku);
             var totalParticipants = confirmed.Sum(b => b.ParticipantsCount);
 
-            var totalRevenue = confirmed.Sum(b => b.TotalPrice);
-            var averageBookingPrice = confirmedCount == 0 ? 0 : Math.Round(totalRevenue / confirmedCount, 2);
+            var forfeited = bookings
+                .Where(b => b.Status == BookingStatus.Cancelled && b.PaymentStatus == BookingPaymentStatus.Forfeited)
+                .ToList();
+            var revenueCount = confirmedCount + forfeited.Count;
+            var totalRevenue = confirmed.Sum(b => b.TotalPrice) + forfeited.Sum(b => b.TotalPrice);
+            var averageBookingPrice = revenueCount == 0 ? 0 : Math.Round(totalRevenue / revenueCount, 2);
+
+            var awaiting = bookings.Where(b => b.Status == BookingStatus.AwaitingPayment).ToList();
+            var refunded = bookings.Where(b => b.PaymentStatus == BookingPaymentStatus.Refunded).ToList();
+            var refundPending = bookings.Where(b => b.PaymentStatus == BookingPaymentStatus.RefundPending).ToList();
+            var paymentExpiredCount = bookings.Count(b => b.Status == BookingStatus.PaymentExpired);
 
             RoomStat? mostBookedRoom = null;
             if (confirmed.Count > 0)
@@ -100,7 +110,12 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
                 totalBookings, confirmedCount, cancelledCount, cancellationRate,
                 todayCount, upcomingCount, totalParticipants,
                 totalRevenue, averageBookingPrice,
-                mostBookedRoom, busiestFloor, topOrganiser, rejectedCount);
+                mostBookedRoom, busiestFloor, topOrganiser, rejectedCount,
+                paymentExpiredCount,
+                awaiting.Count, awaiting.Sum(b => b.TotalPrice),
+                refunded.Count, refunded.Sum(b => b.TotalPrice),
+                refundPending.Count, refundPending.Sum(b => b.TotalPrice),
+                forfeited.Count, forfeited.Sum(b => b.TotalPrice));
         }
     }
 }
