@@ -150,6 +150,74 @@ namespace MeetingRoomSystem.Web.Controllers
         }
 
         [HttpGet]
+        public async Task<IActionResult> Extend(long id)
+        {
+            if (User.IsInRole("Admin"))
+                return RedirectToAction("Index", "Bookings", new { area = "Admin" });
+
+            var (model, redirect) = await LoadExtendAsync(id);
+            if (redirect != null) return redirect;
+
+            var vm = model!;
+            var suggested = vm.Monthly
+                ? vm.Booking.EndTime.Date.AddMonths(1).AddDays(-1)
+                : vm.Booking.EndTime.AddHours(1);
+            vm.EndDate = suggested.Date;
+            if (!vm.Monthly) vm.To = suggested.TimeOfDay;
+
+            if (TryBuildExtension(vm, vm.EndDate, vm.To, out var newEnd, out _))
+                FillExtendEstimate(vm, newEnd);
+
+            return View(vm);
+        }
+
+        [HttpPost, ValidateAntiForgeryToken, ActionName("Extend")]
+        public async Task<IActionResult> ExtendPost(long id, DateTime? endDate, TimeSpan? to)
+        {
+            if (User.IsInRole("Admin"))
+                return RedirectToAction("Index", "Bookings", new { area = "Admin" });
+
+            var (model, redirect) = await LoadExtendAsync(id);
+            if (redirect != null) return redirect;
+
+            var vm = model!;
+            vm.EndDate = endDate;
+            vm.To = to;
+
+            if (!TryBuildExtension(vm, endDate, to, out var newEnd, out var error))
+            {
+                vm.Error = error ?? "Vaxt aralığı düzgün deyil.";
+                return View("Extend", vm);
+            }
+
+            FillExtendEstimate(vm, newEnd);
+
+            HttpResponseMessage response;
+            try
+            {
+                var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+                response = await client.PostAsJsonAsync($"api/bookings/{id}/extend", new { NewEndTime = newEnd }, JsonOptions);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+            {
+                _logger.LogError(ex, "Uzatma sorğusu üçün Api-yə qoşulmaq alınmadı.");
+                vm.Error = "Server əlçatan deyil. Bir az sonra yenidən cəhd edin.";
+                return View("Extend", vm);
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var apiError = await TryReadErrorAsync(response);
+                _logger.LogWarning("Uzatma sorğusu rədd edildi: {Status} {Error}", (int)response.StatusCode, apiError);
+                vm.Error = apiError ?? "Uzatma sorğusu göndərilə bilmədi. Bir az sonra yenidən cəhd edin.";
+                return View("Extend", vm);
+            }
+
+            var created = await response.Content.ReadFromJsonAsync<BookingDto>(JsonOptions);
+            return RedirectToAction(nameof(Sent), new { id = created?.Id ?? 0 });
+        }
+
+        [HttpGet]
         public async Task<IActionResult> Sent(long id)
         {
             var client = _httpClientFactory.CreateClient("MeetingRoomApi");
@@ -187,6 +255,127 @@ namespace MeetingRoomSystem.Web.Controllers
         }
 
         // ---------- köməkçilər ----------
+
+        private async Task<(BookingExtendVM? Model, IActionResult? Redirect)> LoadExtendAsync(long id)
+        {
+            var back = RedirectToAction("Bookings", "Profile");
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+
+            var response = await client.GetAsync($"api/bookings/{id}");
+            if (!response.IsSuccessStatusCode)
+                return (null, back);
+
+            var booking = await response.Content.ReadFromJsonAsync<BookingDto>(JsonOptions);
+            if (booking == null || !BookingDisplay.CanExtend(booking, BakuTime.Now))
+                return (null, back);
+
+            var roomResponse = await client.GetAsync($"api/public/rooms/{booking.RoomId}");
+            if (!roomResponse.IsSuccessStatusCode)
+                return (null, back);
+
+            var room = await roomResponse.Content.ReadFromJsonAsync<PublicRoomDto>(JsonOptions);
+            if (room == null || room.Type == RoomType.Coworking)
+                return (null, back);
+
+            var vm = new BookingExtendVM
+            {
+                Booking = booking,
+                Room = room,
+                Monthly = booking.Type == BookingType.Monthly,
+            };
+
+            var priceResponse = await client.GetAsync($"api/rooms/{room.Id}");
+            if (priceResponse.IsSuccessStatusCode)
+            {
+                var priced = await priceResponse.Content.ReadFromJsonAsync<RoomDto>(JsonOptions);
+                if (priced != null)
+                {
+                    vm.PricePerHour = priced.PricePerHour;
+                    vm.PricePerMonth = priced.PricePerMonth;
+                    vm.PriceKnown = true;
+                }
+            }
+
+            return (vm, null);
+        }
+
+        private static bool TryBuildExtension(BookingExtendVM m, DateTime? endDate, TimeSpan? to, out DateTime newEnd, out string? error)
+        {
+            newEnd = default;
+            error = null;
+            var origEnd = m.Booking.EndTime;
+
+            if (endDate == null)
+            {
+                error = "Yeni bitmə tarixini seçin.";
+                return false;
+            }
+
+            if (m.Monthly)
+            {
+                newEnd = endDate.Value.Date.AddDays(1);
+                var days = (newEnd - origEnd).TotalDays;
+                if (days < MinMonthlyDays)
+                {
+                    error = $"Ofis uzatması minimum {MinMonthlyDays} gün olmalıdır.";
+                    return false;
+                }
+                if (days > MaxMonthlyDays)
+                {
+                    error = $"Ofis uzatması maksimum {MaxMonthlyDays} gün ola bilər.";
+                    return false;
+                }
+                return true;
+            }
+
+            if (to == null)
+            {
+                error = "Yeni bitmə saatını seçin.";
+                return false;
+            }
+
+            newEnd = endDate.Value.Date + to.Value;
+            if (newEnd <= origEnd)
+            {
+                error = "Yeni bitmə vaxtı cari bitmə vaxtından sonra olmalıdır.";
+                return false;
+            }
+
+            var minutes = (newEnd - origEnd).TotalMinutes;
+            if (minutes < MinHourlyMinutes)
+            {
+                error = $"Minimum uzatma müddəti {MinHourlyMinutes} dəqiqədir.";
+                return false;
+            }
+            if (minutes > MaxHourlyMinutes)
+            {
+                error = "Saatlıq uzatma maksimum 24 saat ola bilər.";
+                return false;
+            }
+
+            return true;
+        }
+
+        private static void FillExtendEstimate(BookingExtendVM m, DateTime newEnd)
+        {
+            var span = newEnd - m.Booking.EndTime;
+
+            if (m.Monthly)
+            {
+                var days = (int)Math.Ceiling(span.TotalDays);
+                m.DurationText = $"{days} gün";
+                if (m.PriceKnown)
+                    m.Estimate = Math.Round(m.PricePerMonth * days / 30m, 2);
+            }
+            else
+            {
+                m.DurationText = span.TotalMinutes % 60 == 0
+                    ? $"{(int)span.TotalHours} saat"
+                    : $"{(int)span.TotalHours} saat {span.Minutes} dəq";
+                if (m.PriceKnown)
+                    m.Estimate = Math.Round(m.PricePerHour * (decimal)span.TotalHours, 2);
+            }
+        }
 
         private async Task<IActionResult?> LoadRoomAsync(BookingFormVM model)
         {

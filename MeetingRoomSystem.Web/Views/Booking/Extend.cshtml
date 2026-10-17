@@ -1,0 +1,155 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Bookings.BookingExtendVM
+@using MeetingRoomSystem.Web.Utilities
+@using MeetingRoomSystem.Web.Utilities.Enums
+@using MeetingRoomSystem.Web.Utilities.Extensions
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+
+@section Title {
+    Bronu uzat
+}
+
+@{
+    var apiBase = (Configuration["ApiBaseUrl"] ?? "https://localhost:7000/").TrimEnd('/');
+    var b = Model.Booking;
+    var r = Model.Room;
+    var photo = r.Photos.FirstOrDefault(p => p.IsMain) ?? r.Photos.FirstOrDefault();
+    var monthly = Model.Monthly;
+    var origEnd = b.EndTime;
+    var origDateStr = origEnd.ToString("yyyy-MM-dd");
+    var origMins = (int)origEnd.TimeOfDay.TotalMinutes;
+    var minDate = (monthly ? origEnd.Date.AddDays(27) : origEnd.Date).ToString("yyyy-MM-dd");
+    var endStr = (Model.EndDate ?? origEnd.Date).ToString("yyyy-MM-dd");
+    var toStr = Model.To?.ToString(@"hh\:mm") ?? "";
+    var priceAttr = !Model.PriceKnown ? "" : (monthly ? Model.PricePerMonth : Model.PricePerHour).ToString(System.Globalization.CultureInfo.InvariantCulture);
+    var extStart = monthly ? origEnd.ToString("dd.MM.yyyy") : origEnd.ToString("dd.MM.yyyy HH:mm");
+}
+
+<section class="detail-wrap detail">
+    <div class="container">
+        <div class="crumbs">
+            <a asp-controller="Profile" asp-action="Bookings">Bronlarım</a> › Bronu uzat
+        </div>
+
+        <div class="bkp-grid">
+            <div class="bkp-sum">
+                <div class="bkp-photo">
+                    @if (photo != null)
+                    {
+                        <img src="@(apiBase + photo.PhotoUrl)" alt="@r.Name" />
+                    }
+                    else
+                    {
+                        <div class="ph"><partial name="~/Views/Rooms/_TypeIcon.cshtml" model="r.Type" /></div>
+                    }
+                    <span class="chip room-badge">@r.Type.Label()</span>
+                </div>
+                <div class="bkp-sum-body">
+                    <h1>@r.Name</h1>
+                    <ul class="bkp-facts">
+                        <li><span>Cari bron</span><b>@b.Title</b></li>
+                        <li><span>Müddət</span><b>@BookingDisplay.When(b)</b></li>
+                        <li><span>Bron növü</span><b>@(monthly ? "Aylıq icarə" : "Saatlıq")</b></li>
+                        @if (Model.PriceKnown)
+                        {
+                            <li>
+                                <span>Qiymət</span>
+                                <b>
+                                    @if (monthly)
+                                    {
+                                        <text>@Model.PricePerMonth.ToString("0.##") <span class="cur">₼</span> / ay</text>
+                                    }
+                                    else
+                                    {
+                                        <text>@Model.PricePerHour.ToString("0.##") <span class="cur">₼</span> / saat</text>
+                                    }
+                                </b>
+                            </li>
+                        }
+                    </ul>
+                    <p class="bkp-note">
+                        Uzatma yeni sorğu kimi göndərilir və cari bronun bitdiyi vaxtdan (@extStart) başlayır. Admin təsdiqlədikdən sonra
+                        əlavə məbləğ üçün 15 dəqiqə ərzində ödəniş etməlisiniz. Ödəniş edilməsə, uzatma ləğv olunur,
+                        cari bronunuz isə dəyişmir.
+                    </p>
+                </div>
+            </div>
+
+            <aside class="book-card bkp-form" id="bkpBox" data-price="@priceAttr" data-monthly="@(monthly ? "1" : "0")"
+                   data-orig-date="@origDateStr" data-orig-mins="@origMins">
+                <h2>Bronu uzat</h2>
+                <p class="bk-sub">@(monthly ? "Yeni bitmə tarixini seçin. Uzatma minimum 28 gün olmalıdır." : "Cari bronunuz " + origEnd.ToString("dd.MM.yyyy HH:mm") + "-də bitir. Yeni bitmə vaxtını seçin.")</p>
+
+                <form method="post" asp-controller="Booking" asp-action="Extend" asp-route-id="@b.Id">
+                    @if (!string.IsNullOrEmpty(Model.Error))
+                    {
+                        <div class="ct-err" role="alert">@Model.Error</div>
+                    }
+
+                    @if (monthly)
+                    {
+                        <div class="fld"><label for="bke">Yeni bitmə tarixi</label><input id="bke" name="endDate" type="date" min="@minDate" value="@endStr" required /></div>
+                    }
+                    else
+                    {
+                        <div class="bk-two">
+                            <div class="fld"><label for="bke">Yeni bitmə tarixi</label><input id="bke" name="endDate" type="date" min="@origDateStr" value="@endStr" required /></div>
+                            <div class="fld"><label for="bkt">Yeni bitmə saatı</label><input id="bkt" name="to" type="time" value="@toStr" required /></div>
+                        </div>
+                    }
+
+                    <div class="bk-price">
+                        <span>Uzatma müddəti</span>
+                        <b id="bkpSpan">@(Model.DurationText ?? "—")</b>
+                    </div>
+                    @if (Model.PriceKnown)
+                    {
+                        <div class="bk-price">
+                            <span>Əlavə məbləğ</span>
+                            <b id="bkpTotal">@(Model.Estimate.HasValue ? Model.Estimate.Value.ToString("0.##") + " ₼" : "—")</b>
+                        </div>
+                    }
+
+                    <button type="submit" class="btn btn-lantern">Uzatma sorğusu göndər</button>
+                </form>
+            </aside>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        (function () {
+            var box = document.getElementById('bkpBox'); if (!box) return;
+            var monthly = box.getAttribute('data-monthly') === '1';
+            var price = parseFloat(box.getAttribute('data-price'));
+            var origDate = box.getAttribute('data-orig-date');
+            var origMins = parseInt(box.getAttribute('data-orig-mins'), 10);
+            var e = document.getElementById('bke'), t = document.getElementById('bkt');
+            var span = document.getElementById('bkpSpan'), total = document.getElementById('bkpTotal');
+
+            function day(v) { var p = v.split('-'); return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 86400000); }
+            function mins(v) { var p = v.split(':'); return +p[0] * 60 + +p[1]; }
+            function money(x) { return (Math.round(x * 100) / 100) + ' ₼'; }
+
+            function update() {
+                var ok = false, text = '—', sum = null;
+                if (monthly && e.value) {
+                    var days = day(e.value) + 1 - day(origDate);
+                    if (days > 0) { ok = true; text = days + ' gün'; sum = price * days / 30; }
+                } else if (!monthly && e.value && t && t.value) {
+                    var m = (day(e.value) - day(origDate)) * 1440 + mins(t.value) - origMins;
+                    if (m > 0) {
+                        ok = true;
+                        text = Math.floor(m / 60) + ' saat' + (m % 60 ? ' ' + (m % 60) + ' dəq' : '');
+                        sum = price * m / 60;
+                    }
+                }
+                if (span) span.textContent = ok ? text : '—';
+                if (total) total.textContent = (ok && !isNaN(price) && sum !== null) ? money(sum) : '—';
+            }
+
+            [e, t].forEach(function (x) { if (x) { x.addEventListener('input', update); x.addEventListener('change', update); } });
+            update();
+        })();
+    </script>
+}

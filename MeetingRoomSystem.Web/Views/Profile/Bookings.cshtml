@@ -107,6 +107,10 @@
                                 {
                                     <a class="btn btn-lantern btn-sm" asp-controller="Payment" asp-action="Checkout" asp-route-id="@b.Id">Ödənişə keç</a>
                                 }
+                                @if (BookingDisplay.CanExtend(b, Model.NowBaku))
+                                {
+                                    <a class="btn btn-wood btn-sm" asp-controller="Booking" asp-action="Extend" asp-route-id="@b.Id">Uzat</a>
+                                }
                                 @if (canCancel)
                                 {
                                     <form method="post" asp-controller="Profile" asp-action="CancelBooking" asp-route-id="@b.Id"
