@@ -228,16 +228,32 @@ namespace MeetingRoomSystem.Modules.Booking.Services
                 EmailTemplates.PaymentRefund(user.Email, user.Name, ToInfo(booking), refund.Amount, state));
         });
 
+        public Task SubscriptionEndingAsync(BookingEntity booking, string renewPath) => RunAsync(async () =>
+        {
+            var lastDay = booking.EndTime.AddDays(-1);
+
+            await NotifyUserAsync(booking.OrganiserId, "Abunəliyiniz tezliklə bitir",
+                $"Coworking abunəliyiniz {lastDay:dd.MM.yyyy} tarixində bitir. Yeniləmək üçün basın.",
+                renewPath, SubscriptionExpiryReminderService.KeyFor(booking.Id));
+
+            var user = await FindUserAsync(booking.OrganiserId);
+            if (user == null) return;
+
+            var web = (_configuration["WebClientUrl"] ?? "https://localhost:7100").TrimEnd('/');
+            await _emailSender.EnqueueAsync(EmailTemplates.CoworkingSubscriptionEnding(
+                user.Email, user.Name, ToInfo(booking), lastDay.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture), $"{web}{renewPath}"));
+        });
+
         private const string AdminBookingsUrl = "/Admin/Bookings";
 
         private static string BookingUrl(BookingEntity b) =>
             Entities.CoworkingSubscriptions.IsSubscription(b) ? "/Profile/Subscriptions" : "/Profile/Bookings";
 
-        private async Task NotifyUserAsync(string userId, string title, string? body, string? url)
+        private async Task NotifyUserAsync(string userId, string title, string? body, string? url, string? dedupeKey = null)
         {
             try
             {
-                await _notifications.AddForUserAsync(userId, title, body, url);
+                await _notifications.AddForUserAsync(userId, title, body, url, dedupeKey);
             }
             catch (Exception ex)
             {

@@ -150,6 +150,14 @@ namespace MeetingRoomSystem.Shared.Email
                     $"Salam, {E(name)}! <b>{amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)} ₼</b> ödənişiniz alındı. Tufan başladı, gəmidə yeriniz hazırdır.",
                     BookingTicket(b)));
 
+        // 2b-2. Coworking abunəliyi tezliklə bitir (yeniləmə xatırlatması)
+        public static EmailMessage CoworkingSubscriptionEnding(string to, string name, BookingEmailInfo b, string lastDayText, string renewUrl) =>
+            new(to, $"{Brand} — coworking abunəliyiniz tezliklə bitir",
+                Layout("Abunəliyiniz tezliklə bitir",
+                    $"Salam, {E(name)}! Coworking abunəliyiniz <b>{E(lastDayText)}</b> tarixində bitir. Giriş kəsilməsin deyə abunəliyi indi yeniləyə bilərsiniz; yeni müddət cari abunəliyin bitdiyi gündən başlayır.",
+                    BookingTicket(b, "ABUNƏLİK"),
+                    "Abunəliyi yenilə", renewUrl));
+
         // 2b-1. Coworking abunəliyi aktivləşdi: QR kod
         public static EmailMessage CoworkingSubscriptionActive(
             string to, string name, BookingEmailInfo b, decimal amount, string qrImageUrl, string qrPageUrl)

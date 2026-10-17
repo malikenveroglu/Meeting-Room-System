@@ -10,6 +10,8 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Notifications
     internal class SubscriptionExpiryReminderService : BackgroundService
     {
         private const int DaysBefore = 7;
+
+        internal static string KeyFor(long bookingId) => $"sub-ending:{bookingId}";
         private static readonly TimeSpan StartupDelay = TimeSpan.FromSeconds(45);
         private static readonly TimeSpan Interval = TimeSpan.FromHours(1);
 
@@ -44,7 +46,7 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Notifications
             {
                 using var scope = _scopeFactory.CreateScope();
                 var db = scope.ServiceProvider.GetRequiredService<IBookingsDbContext>();
-                var notifications = scope.ServiceProvider.GetRequiredService<INotificationService>();
+                var notifier = scope.ServiceProvider.GetRequiredService<IBookingNotifier>();
 
                 var now = BakuClock.Now;
                 var until = now.AddDays(DaysBefore);
@@ -72,17 +74,13 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Notifications
                         ct);
                     if (renewed) continue;
 
+                    var key = KeyFor(b.Id);
+                    if (await db.Notifications.AnyAsync(n => n.DedupeKey == key, ct)) continue;
+
                     var months = (b.EndTime.Year - b.StartTime.Year) * 12 + b.EndTime.Month - b.StartTime.Month;
-                    var lastDay = b.EndTime.AddDays(-1);
                     var url = $"/Coworking/Subscribe?plan={months}&start={b.EndTime:yyyy-MM-dd}";
 
-                    await notifications.AddForUserAsync(
-                        b.OrganiserId,
-                        "Abunəliyiniz tezliklə bitir",
-                        $"Coworking abunəliyiniz {lastDay:dd.MM.yyyy} tarixində bitir. Yeniləmək üçün basın.",
-                        url,
-                        $"sub-ending:{b.Id}",
-                        ct);
+                    await notifier.SubscriptionEndingAsync(b, url);
                     created++;
                 }
 
