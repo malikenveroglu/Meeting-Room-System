@@ -28,7 +28,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
                 booking.Id, booking.RoomId, booking.RoomName, booking.OrganiserId, booking.OrganiserName,
                 booking.Title, booking.StartTime, booking.EndTime, booking.Participants, booking.Status,
                 booking.Type, booking.TotalPrice, booking.RejectionReason, booking.CreatedAt, booking.Note,
-                booking.PaymentStatus, booking.PaymentDueAt);
+                booking.PaymentStatus, booking.PaymentDueAt, booking.FrozenAt, booking.FrozenRemainingDays, booking.FreezeCount);
         }
     }
 }

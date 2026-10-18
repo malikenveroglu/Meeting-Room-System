@@ -36,6 +36,10 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Coworking.Queries.VerifyCow
             {
                 state = "cancelled";
             }
+            else if (booking.FrozenAt != null)
+            {
+                state = "frozen";
+            }
             else
             {
                 var now = BakuClock.Now;

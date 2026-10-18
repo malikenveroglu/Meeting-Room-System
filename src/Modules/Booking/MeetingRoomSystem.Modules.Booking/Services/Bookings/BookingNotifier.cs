@@ -244,6 +244,48 @@ namespace MeetingRoomSystem.Modules.Booking.Services
                 user.Email, user.Name, ToInfo(booking), lastDay.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture), $"{web}{renewPath}"));
         });
 
+        public Task SubscriptionFrozenAsync(BookingEntity booking, bool byAdmin) => RunAsync(async () =>
+        {
+            if (byAdmin)
+                await NotifyUserAsync(booking.OrganiserId, "Abunəliyiniz donduruldu",
+                    $"{booking.Title}. Aktiv etdiyiniz gündən qalan {booking.FrozenRemainingDays} gün davam edəcək.",
+                    "/Profile/Subscriptions");
+            else
+                await NotifyAdminsAsync("Abunəlik donduruldu", $"{booking.OrganiserName}: {booking.Title}", AdminCoworkingUrl);
+        });
+
+        public Task SubscriptionUnfrozenAsync(BookingEntity booking, bool byAdmin) => RunAsync(async () =>
+        {
+            var lastDay = booking.EndTime.AddDays(-1);
+            if (byAdmin)
+                await NotifyUserAsync(booking.OrganiserId, "Abunəliyiniz yenidən aktivdir",
+                    $"{booking.Title}. Yeni bitmə tarixi: {lastDay:dd.MM.yyyy}.", "/Profile/Subscriptions");
+            else
+                await NotifyAdminsAsync("Abunəlik yenidən aktiv edildi", $"{booking.OrganiserName}: {booking.Title}", AdminCoworkingUrl);
+        });
+
+        public async Task<bool> SubscriptionQrResendAsync(BookingEntity booking)
+        {
+            try
+            {
+                var user = await FindUserAsync(booking.OrganiserId);
+                if (user == null) return false;
+
+                var web = (_configuration["WebClientUrl"] ?? "https://localhost:7100").TrimEnd('/');
+                var token = _qr.CreateToken(booking.Id);
+                await _emailSender.EnqueueAsync(EmailTemplates.CoworkingSubscriptionActive(
+                    user.Email, user.Name, ToInfo(booking, withPrice: true), booking.TotalPrice,
+                    $"{web}/Qr/{token}/image", $"{web}/Qr/{token}"));
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "QR emaili göndərilə bilmədi: bron {BookingId}", booking.Id);
+                return false;
+            }
+        }
+
+        private const string AdminCoworkingUrl = "/Admin/Coworking";
         private const string AdminBookingsUrl = "/Admin/Bookings";
 
         private static string BookingUrl(BookingEntity b) =>

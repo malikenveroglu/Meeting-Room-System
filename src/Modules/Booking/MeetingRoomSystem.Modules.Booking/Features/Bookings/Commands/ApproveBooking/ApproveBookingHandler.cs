@@ -46,10 +46,11 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.ApproveBo
                 b.Id != booking.Id &&
                 b.RoomId == booking.RoomId &&
                 (b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.AwaitingPayment) &&
+                b.FrozenAt == null &&
                 b.StartTime < booking.EndTime &&
                 b.EndTime > booking.StartTime);
 
-            
+
             var hasOverlap = CoworkingSubscriptions.IsSubscription(booking)
                 ? await overlapping
                     .Where(b => b.Type == BookingType.Monthly && b.Title.StartsWith(CoworkingSubscriptions.TitlePrefix))

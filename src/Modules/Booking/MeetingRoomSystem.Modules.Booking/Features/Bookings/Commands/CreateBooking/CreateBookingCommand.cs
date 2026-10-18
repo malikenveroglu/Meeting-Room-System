@@ -42,5 +42,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
         DateTime? CreatedAt = null,
         string? Note = null,
         BookingPaymentStatus? PaymentStatus = null,
-        DateTime? PaymentDueAt = null);
+        DateTime? PaymentDueAt = null,
+        DateTime? FrozenAt = null,
+        int? FrozenRemainingDays = null,
+        int FreezeCount = 0);
 }
