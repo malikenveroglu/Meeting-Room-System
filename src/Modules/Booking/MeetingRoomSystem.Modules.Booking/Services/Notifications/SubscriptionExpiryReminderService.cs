@@ -56,6 +56,7 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Notifications
                              && b.Title.StartsWith(CoworkingSubscriptions.TitlePrefix)
                              && b.Status == BookingStatus.Confirmed
                              && b.PaymentStatus == BookingPaymentStatus.Paid
+                             && b.FrozenAt == null
                              && b.EndTime > now
                              && b.EndTime <= until)
                     .ToListAsync(ct);

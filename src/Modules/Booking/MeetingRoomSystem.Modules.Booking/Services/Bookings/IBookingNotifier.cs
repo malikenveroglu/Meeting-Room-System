@@ -17,5 +17,8 @@ namespace MeetingRoomSystem.Modules.Booking.Services
         Task PaymentExpiredAsync(BookingEntity booking);
         Task PaymentRefundAsync(BookingEntity booking, PaymentRefundInfo refund);
         Task SubscriptionEndingAsync(BookingEntity booking, string renewPath);
+        Task SubscriptionFrozenAsync(BookingEntity booking, bool byAdmin);
+        Task SubscriptionUnfrozenAsync(BookingEntity booking, bool byAdmin);
+        Task<bool> SubscriptionQrResendAsync(BookingEntity booking);
     }
 }

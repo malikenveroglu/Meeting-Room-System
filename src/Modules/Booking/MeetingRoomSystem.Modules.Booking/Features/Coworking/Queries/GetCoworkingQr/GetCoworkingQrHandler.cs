@@ -33,6 +33,9 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Coworking.Queries.GetCowork
             if (booking.Status != BookingStatus.Confirmed || booking.PaymentStatus != BookingPaymentStatus.Paid)
                 throw new ConflictException("QR kod yalnız ödənişdən sonra, aktiv abunəlik üçün verilir.");
 
+            if (booking.FrozenAt != null)
+                throw new ConflictException("Abunəlik dondurulub. QR kod aktiv etdikdən sonra yenidən işləyəcək.");
+
             var now = BakuClock.Now;
             return new CoworkingQrResponse(
                 _qr.CreateToken(booking.Id),

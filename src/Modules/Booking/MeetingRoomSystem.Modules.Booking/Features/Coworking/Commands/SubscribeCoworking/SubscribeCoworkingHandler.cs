@@ -55,7 +55,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Coworking.Commands.Subscrib
                 throw new ConflictException(
                     "Bu müddətdə artıq abunəliyiniz (və ya təsdiq/ödəniş gözləyən sorğunuz) var. Yeniləmək üçün mövcud abunəlik bitdikdən sonrakı tarixi seçin.");
 
-            var holding = overlapping.Where(b => b.Status != BookingStatus.Pending);
+            var holding = overlapping.Where(b => b.Status != BookingStatus.Pending && b.FrozenAt == null);
             if (await holding.CountAsync(cancellationToken) >= room.Capacity)
                 throw new ConflictException("Seçilmiş dövr üçün coworking-də boş yer qalmayıb. Başqa tarix seçin.");
 
