@@ -221,6 +221,8 @@ namespace MeetingRoomSystem.Web.Controllers
         }
 
 
+        public const string AvatarClaim = "avatar_url";
+
         private async Task SignInUserAsync(ApiAuthResponse auth)
         {
             var claims = new List<Claim>
@@ -229,6 +231,8 @@ namespace MeetingRoomSystem.Web.Controllers
                 new(ClaimTypes.Name, auth.UserName),
                 new(ClaimTypes.Role, auth.Role),
             };
+            if (!string.IsNullOrWhiteSpace(auth.AvatarUrl))
+                claims.Add(new Claim(AvatarClaim, auth.AvatarUrl));
 
             var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
             var principal = new ClaimsPrincipal(identity);

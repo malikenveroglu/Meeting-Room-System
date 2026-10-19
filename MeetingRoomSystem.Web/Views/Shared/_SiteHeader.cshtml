@@ -10,6 +10,7 @@
     var isAdmin = isAuth && User.IsInRole("Admin");
     var userName = User.Identity?.Name ?? "";
     var initial = userName.Length > 0 ? userName.Substring(0, 1).ToUpperInvariant() : "?";
+    var avatar = isAuth ? User.FindFirst("avatar_url")?.Value : null;
 
     var path = Context.Request.Path.Value ?? "/";
     var typeQuery = Context.Request.Query["type"].ToString();
@@ -24,6 +25,11 @@
 
     var today = BakuTime.Today.ToString("yyyy-MM-dd");
 }
+
+<style>
+    .hd-av-c { overflow: hidden; }
+    .hd-av-c img { width: 100%; height: 100%; object-fit: cover; display: block; }
+</style>
 
 <header class="hd" id="siteHeader">
     <div class="hd-in">
@@ -81,7 +87,16 @@
                 <partial name="_NotificationBell" />
                 <div class="hd-i hd-av" data-dd>
                     <button type="button" class="hd-av-btn" aria-haspopup="true" aria-expanded="false">
-                        <span class="hd-av-c">@initial</span>
+                        <span class="hd-av-c">
+                            @if (!string.IsNullOrEmpty(avatar))
+                            {
+                                <img src="@(apiBase + avatar)" alt="" />
+                            }
+                            else
+                            {
+                                @initial
+                            }
+                        </span>
                         <span class="hd-av-n">@userName</span>
                         <svg class="hd-chev" viewBox="0 0 10 10" aria-hidden="true"><path d="m1 3 4 4 4-4" /></svg>
                     </button>

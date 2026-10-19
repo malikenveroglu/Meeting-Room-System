@@ -68,7 +68,7 @@ namespace MeetingRoomSystem.Modules.Identity.Services.Implementations
             var roles = await _userManager.GetRolesAsync(user);
             var role = roles.FirstOrDefault() ?? AppRoles.Employee;
 
-            return new UserDto(user.Id, user.Name, user.Surname, user.Email!, role, UserBlocking.IsBlocked(user), user.Company);
+            return new UserDto(user.Id, user.Name, user.Surname, user.Email!, role, UserBlocking.IsBlocked(user), user.Company, user.AvatarUrl);
         }
 
         private async Task<AuthResponseDto> BuildAuthResponseAsync(AppUser user)
@@ -98,7 +98,7 @@ namespace MeetingRoomSystem.Modules.Identity.Services.Implementations
 
             var tokenString = new JwtSecurityTokenHandler().WriteToken(token);
 
-            return new AuthResponseDto(tokenString, user.Id, user.UserName!, role);
+            return new AuthResponseDto(tokenString, user.Id, user.UserName!, role, user.AvatarUrl);
         }
     }
 }
