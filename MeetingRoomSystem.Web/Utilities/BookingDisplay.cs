@@ -28,6 +28,30 @@ namespace MeetingRoomSystem.Web.Utilities
         public static bool CanExtend(BookingDto b, DateTime nowBaku) =>
             b.Status == BookingStatus.Confirmed && b.EndTime > nowBaku && !IsCoworkingSubscription(b);
 
+        public const int EditCutoffHours = 1;
+
+        public static bool CanEdit(BookingDto b, DateTime nowBaku) =>
+            b.Status is BookingStatus.Pending or BookingStatus.AwaitingPayment or BookingStatus.Confirmed
+            && !IsCoworkingSubscription(b)
+            && b.FrozenAt == null
+            && b.StartTime - nowBaku >= TimeSpan.FromHours(EditCutoffHours)
+            && b.PendingChange?.Status != BookingChangeStatus.AwaitingPayment;
+
+        public static bool IsChangeAwaitingPayment(BookingDto b, DateTime utcNow) =>
+            b.Status == BookingStatus.Confirmed
+            && b.PendingChange is { Status: BookingChangeStatus.AwaitingPayment, DueAt: not null } c
+            && DateTime.SpecifyKind(c.DueAt.Value, DateTimeKind.Utc) > utcNow;
+
+        public static string ChangeWhen(BookingChangeDto c, BookingType type)
+        {
+            if (type == BookingType.Monthly)
+                return $"{c.StartTime:dd.MM.yyyy} – {c.EndTime.AddDays(-1):dd.MM.yyyy}";
+
+            return c.StartTime.Date == c.EndTime.Date
+                ? $"{c.StartTime:dd.MM.yyyy}, {c.StartTime:HH:mm} – {c.EndTime:HH:mm}"
+                : $"{c.StartTime:dd.MM.yyyy HH:mm} – {c.EndTime:dd.MM.yyyy HH:mm}";
+        }
+
         public static bool IsActive(BookingDto b, DateTime nowBaku) =>
             b.Status is BookingStatus.Pending or BookingStatus.AwaitingPayment or BookingStatus.Confirmed
             && b.EndTime >= nowBaku;

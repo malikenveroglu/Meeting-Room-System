@@ -65,7 +65,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetMyBooki
                 b.Id, b.RoomId, b.RoomName, b.OrganiserId, b.OrganiserName,
                 b.Title, b.StartTime, b.EndTime, b.Participants, b.Status,
                 b.Type, b.TotalPrice, b.RejectionReason, Note: b.Note, PaymentStatus: b.PaymentStatus, PaymentDueAt: b.PaymentDueAt,
-                FrozenAt: b.FrozenAt, FrozenRemainingDays: b.FrozenRemainingDays, FreezeCount: b.FreezeCount))
+                FrozenAt: b.FrozenAt, FrozenRemainingDays: b.FrozenRemainingDays, FreezeCount: b.FreezeCount,
+                PendingChange: BookingChangeDto.From(b)))
                 .ToList();
 
             return new PagedResult<BookingResponse>(items, page, pageSize, totalCount);

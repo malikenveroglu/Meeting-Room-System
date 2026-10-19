@@ -31,6 +31,31 @@ namespace MeetingRoomSystem.Modules.Booking.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<DateTime?>("ChangeDueAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ChangeEndTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("ChangePrice")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<DateTime?>("ChangeRequestedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("ChangeRoomId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ChangeRoomName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<DateTime?>("ChangeStartTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ChangeStatus")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")

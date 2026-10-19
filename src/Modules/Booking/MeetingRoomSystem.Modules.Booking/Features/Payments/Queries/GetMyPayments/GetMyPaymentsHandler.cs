@@ -16,7 +16,6 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Payments.Queries.GetMyPayme
 
         public async Task<MyPaymentsResponse> Handle(GetMyPaymentsQuery request, CancellationToken cancellationToken)
         {
-            // Hələ başlanmış, amma tamamlanmamış (Pending) cəhdlər müştəriyə göstərilmir.
             var query =
                 from p in _context.Payments
                 join b in _context.Bookings on p.BookingId equals b.Id
@@ -26,7 +25,6 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Payments.Queries.GetMyPayme
             if (request.Status.HasValue)
                 query = query.Where(x => x.Payment.Status == request.Status.Value);
 
-            // Tarix filtri Bakı günü ilə verilir, ödəniş tarixləri isə UTC saxlanılır.
             var baku = TimeZoneInfo.FindSystemTimeZoneById("Asia/Baku");
 
             if (request.DateFrom.HasValue)
@@ -50,10 +48,10 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Payments.Queries.GetMyPayme
 
             var totalPaid = await query
                 .Where(x => x.Payment.Status == PaymentState.Paid)
-                .SumAsync(x => (decimal?)x.Payment.Amount, cancellationToken) ?? 0m;
+                .SumAsync(x => (decimal?)(x.Payment.Amount - (x.Payment.RefundedAmount ?? 0m)), cancellationToken) ?? 0m;
 
             var totalRefunded = await query
-                .Where(x => x.Payment.Status == PaymentState.Refunded)
+                .Where(x => x.Payment.Status == PaymentState.Refunded || x.Payment.RefundedAmount > 0)
                 .SumAsync(x => (decimal?)(x.Payment.RefundedAmount ?? x.Payment.Amount), cancellationToken) ?? 0m;
 
             var rows = await query

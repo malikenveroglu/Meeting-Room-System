@@ -10,8 +10,10 @@
     var b = Model.Booking;
     var p = Model.Payment;
     var monthly = b.Type == BookingType.Monthly;
+    var topUp = Model.TopUp && b.PendingChange != null;
+    var chg = b.PendingChange;
     var sameDay = b.StartTime.Date == b.EndTime.Date;
-    string when = monthly
+    string when = topUp ? BookingDisplay.ChangeWhen(chg!, b.Type) : monthly
         ? $"{b.StartTime:dd.MM.yyyy} – {b.EndTime.AddDays(-1):dd.MM.yyyy}"
         : sameDay
             ? $"{b.StartTime:dd.MM.yyyy}, {b.StartTime:HH:mm} – {b.EndTime:HH:mm}"
@@ -23,8 +25,8 @@
     <div class="container">
         <div class="bkp-done pay-card" id="payCard" data-seconds="@Model.SecondsLeft">
             <span class="pay-demo">DEMO ÖDƏNİŞ · real pul çəkilmir</span>
-            <h1>Ödənişi tamamlayın</h1>
-            <p class="bkp-done-lead">@(BookingDisplay.IsCoworkingSubscription(b) ? "Ödənişi vaxtında tamamlasanız, abunəliyiniz aktivləşəcək və QR kod veriləcək." : "Admin sorğunuzu təsdiqlədi. Ödənişi vaxtında tamamlasanız, otaq sizin üçün ayrılacaq.")</p>
+            <h1>@(topUp ? "Fərqi ödəyin" : "Ödənişi tamamlayın")</h1>
+            <p class="bkp-done-lead">@(topUp ? "Admin dəyişikliyi təsdiqlədi. Fərqi vaxtında ödəsəniz, yeni otaq və vaxt qüvvəyə minir. Ödəniş edilməsə, dəyişiklik ləğv olunur və bronunuz köhnə halında qalır." : BookingDisplay.IsCoworkingSubscription(b) ? "Ödənişi vaxtında tamamlasanız, abunəliyiniz aktivləşəcək və QR kod veriləcək." : "Admin sorğunuzu təsdiqlədi. Ödənişi vaxtında tamamlasanız, otaq sizin üçün ayrılacaq.")</p>
 
             @if (!string.IsNullOrEmpty(error))
             {
@@ -34,7 +36,7 @@
             <div class="pay-amount">@p.Amount.ToString("0.00") <span class="cur">₼</span></div>
 
             <ul class="bkp-facts bkp-done-facts">
-                <li><span>Otaq</span><b>@b.RoomName</b></li>
+                <li><span>Otaq</span><b>@(topUp ? chg!.RoomName : b.RoomName)</b></li>
                 <li><span>Vaxt</span><b>@when</b></li>
                 <li><span>Görüşün başlığı</span><b>@b.Title</b></li>
                 <li><span>Qalan vaxt</span><b id="payTimer" class="pay-timer">—</b></li>
@@ -48,8 +50,15 @@
             </form>
 
             <p class="pay-policy">
-                Vaxt bitərsə, ödəniş linki deaktiv olur, otaq azad edilir və bron avtomatik ləğv olunur.
-                Ödənişli bronu başlamasına 24 saatdan çox qalıb ləğv etsəniz, məbləğ tam qaytarılır; daha az qalıbsa qaytarılmır.
+                @if (topUp)
+                {
+                    <text>Vaxt bitərsə, əlavə ödəniş linki deaktiv olur və dəyişiklik ləğv edilir; əvvəl ödədiyiniz bron isə dəyişmir.</text>
+                }
+                else
+                {
+                    <text>Vaxt bitərsə, ödəniş linki deaktiv olur, otaq azad edilir və bron avtomatik ləğv olunur.
+                Ödənişli bronu başlamasına 24 saatdan çox qalıb ləğv etsəniz, məbləğ tam qaytarılır; daha az qalıbsa qaytarılmır.</text>
+                }
             </p>
         </div>
     </div>

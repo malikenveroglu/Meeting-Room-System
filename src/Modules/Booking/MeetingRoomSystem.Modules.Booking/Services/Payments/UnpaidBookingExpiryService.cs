@@ -4,6 +4,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using MeetingRoomSystem.Modules.Booking.Data;
 using MeetingRoomSystem.Modules.Booking.Entities;
+using MeetingRoomSystem.Modules.Booking.Services;
 
 namespace MeetingRoomSystem.Modules.Booking.Services.Payments
 {
@@ -37,6 +38,49 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Payments
             { }
         }
 
+        private async Task ExpireChangesAsync(IBookingsDbContext db, IBookingNotifier notifier, CancellationToken ct)
+        {
+            var now = DateTime.UtcNow;
+            var bakuNow = BakuClock.Now;
+
+            var stale = await db.Bookings
+                .Where(b => b.ChangeStatus != null
+                         && ((b.ChangeStatus == BookingChangeStatus.AwaitingPayment && b.ChangeDueAt != null && b.ChangeDueAt < now)
+                             || (b.ChangeStatus == BookingChangeStatus.Requested
+                                 && (b.StartTime <= bakuNow || b.ChangeStartTime <= bakuNow))))
+                .ToListAsync(ct);
+
+            if (stale.Count == 0) return;
+
+            var ids = stale.Select(b => b.Id).ToList();
+            var openPayments = await db.Payments
+                .Where(p => ids.Contains(p.BookingId) && p.Status == PaymentState.Pending)
+                .ToListAsync(ct);
+
+            foreach (var p in openPayments)
+            {
+                p.Status = PaymentState.Failed;
+                p.FailureReason = "Əlavə ödəniş müddəti bitdi.";
+            }
+
+            var reasons = new Dictionary<long, string>();
+            foreach (var booking in stale)
+            {
+                reasons[booking.Id] = booking.ChangeStatus == BookingChangeStatus.AwaitingPayment
+                    ? "Əlavə ödəniş müddətində edilmədi. Bron köhnə halında qalır."
+                    : "Dəyişiklik sorğusunun vaxtı keçdi. Bron köhnə halında qalır.";
+
+                BookingChangeRules.Clear(booking);
+            }
+
+            await db.SaveChangesAsync(ct);
+
+            foreach (var booking in stale)
+                await notifier.ChangeClosedAsync(booking, reasons[booking.Id]);
+
+            _logger.LogInformation("Müddəti bitən {Count} dəyişiklik sorğusu bağlandı.", stale.Count);
+        }
+
         private async Task ExpireAsync(CancellationToken ct)
         {
             try
@@ -44,6 +88,8 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Payments
                 using var scope = _scopeFactory.CreateScope();
                 var db = scope.ServiceProvider.GetRequiredService<IBookingsDbContext>();
                 var notifier = scope.ServiceProvider.GetRequiredService<IBookingNotifier>();
+
+                await ExpireChangesAsync(db, notifier, ct);
 
                 var now = DateTime.UtcNow;
                 var expired = await db.Bookings

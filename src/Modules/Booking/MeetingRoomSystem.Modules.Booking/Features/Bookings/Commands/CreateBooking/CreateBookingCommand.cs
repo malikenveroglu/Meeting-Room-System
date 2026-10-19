@@ -45,5 +45,32 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
         DateTime? PaymentDueAt = null,
         DateTime? FrozenAt = null,
         int? FrozenRemainingDays = null,
-        int FreezeCount = 0);
+        int FreezeCount = 0,
+        BookingChangeDto? PendingChange = null);
+
+    public record BookingChangeDto(
+        BookingChangeStatus Status,
+        long RoomId,
+        string RoomName,
+        DateTime StartTime,
+        DateTime EndTime,
+        decimal NewPrice,
+        decimal Difference,
+        DateTime RequestedAt,
+        DateTime? DueAt)
+    {
+        public static BookingChangeDto? From(Entities.Booking b) =>
+            b.ChangeStatus == null || b.ChangeStartTime == null || b.ChangeEndTime == null
+                ? null
+                : new BookingChangeDto(
+                    b.ChangeStatus.Value,
+                    b.ChangeRoomId ?? b.RoomId,
+                    b.ChangeRoomName ?? b.RoomName,
+                    b.ChangeStartTime.Value,
+                    b.ChangeEndTime.Value,
+                    b.ChangePrice ?? b.TotalPrice,
+                    (b.ChangePrice ?? b.TotalPrice) - b.TotalPrice,
+                    b.ChangeRequestedAt ?? b.CreatedAt,
+                    b.ChangeDueAt);
+    }
 }

@@ -47,6 +47,10 @@ namespace MeetingRoomSystem.Modules.Booking.Data.Configurations
                 .IsRequired()
                 .HasColumnType("decimal(10,2)");
 
+            builder.Property(b => b.ChangeRoomName).HasMaxLength(150);
+
+            builder.Property(b => b.ChangePrice).HasColumnType("decimal(10,2)");
+
             builder.Property(b => b.Participants)
                 .HasConversion(
                     v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),

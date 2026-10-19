@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using MeetingRoomSystem.Modules.Booking.Data;
 using MeetingRoomSystem.Modules.Booking.Entities;
+using MeetingRoomSystem.Modules.Booking.Services;
 using MeetingRoomSystem.Shared.Exceptions;
 using BookingEntity = MeetingRoomSystem.Modules.Booking.Entities.Booking;
 
@@ -58,12 +59,20 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Payments
             if (booking.OrganiserId != userId && !isAdmin)
                 throw new ForbiddenException("Bu bron üçün ödəniş etməyə icazəniz yoxdur.");
 
-            if (booking.Status != BookingStatus.AwaitingPayment)
+            var isTopUp = IsTopUp(booking);
+
+            if (booking.Status != BookingStatus.AwaitingPayment && !isTopUp)
                 throw new ConflictException("Bu bron üçün ödəniş tələb olunmur, artıq ödənilib və ya müddəti bitib.");
 
-            var dueAt = booking.PaymentDueAt ?? DateTime.UtcNow;
+            var dueAt = (isTopUp ? booking.ChangeDueAt : booking.PaymentDueAt) ?? DateTime.UtcNow;
             if (dueAt <= DateTime.UtcNow)
-                throw new ConflictException("Ödəniş müddəti bitib, bron ləğv ediləcək.");
+                throw new ConflictException(isTopUp
+                    ? "Əlavə ödəniş müddəti bitib, dəyişiklik ləğv ediləcək. Bron köhnə halında qalır."
+                    : "Ödəniş müddəti bitib, bron ləğv ediləcək.");
+
+            var amountDue = isTopUp ? TopUpAmount(booking) : booking.TotalPrice;
+            if (amountDue <= 0)
+                throw new ConflictException("Bu bron üçün ödəniş tələb olunmur.");
 
             var payment = await _context.Payments
                 .Where(p => p.BookingId == booking.Id && p.Status == PaymentState.Pending)
@@ -76,7 +85,7 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Payments
                 {
                     BookingId = booking.Id,
                     UserId = booking.OrganiserId,
-                    Amount = booking.TotalPrice,
+                    Amount = amountDue,
                     Currency = "AZN",
                     Provider = _provider.Name,
                 };
@@ -85,7 +94,9 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Payments
 
                 var init = await _provider.InitiateAsync(new PaymentInitRequest(
                     payment.Id, booking.Id, payment.Amount, payment.Currency,
-                    $"{booking.RoomName} bronu #{booking.Id}"), cancellationToken);
+                    isTopUp
+                        ? $"{booking.RoomName} bronu #{booking.Id} - əlavə ödəniş"
+                        : $"{booking.RoomName} bronu #{booking.Id}"), cancellationToken);
 
                 payment.ProviderReference = init.ProviderReference;
                 payment.CheckoutUrl = init.RedirectUrl;
@@ -114,6 +125,9 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Payments
 
             var booking = await _context.Bookings.FirstOrDefaultAsync(b => b.Id == payment.BookingId, cancellationToken)
                 ?? throw new NotFoundException("Bron tapılmadı.");
+
+            if (IsTopUp(booking))
+                return await CompleteTopUpAsync(booking, payment, success, cancellationToken);
 
             if (booking.Status != BookingStatus.AwaitingPayment
                 || (booking.PaymentDueAt.HasValue && booking.PaymentDueAt.Value <= DateTime.UtcNow))
@@ -154,44 +168,211 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Payments
             if (booking.PaymentStatus != BookingPaymentStatus.Paid)
                 return new PaymentRefundInfo(PaymentRefundOutcome.None, 0m);
 
-            var payment = await _context.Payments
+            var payments = await _context.Payments
                 .Where(p => p.BookingId == booking.Id && p.Status == PaymentState.Paid)
                 .OrderByDescending(p => p.Id)
-                .FirstOrDefaultAsync(cancellationToken);
+                .ToListAsync(cancellationToken);
 
-            if (payment == null)
+            if (payments.Count == 0)
                 return new PaymentRefundInfo(PaymentRefundOutcome.None, 0m);
+
+            var total = payments.Sum(p => p.Amount - (p.RefundedAmount ?? 0m));
 
             if (!fullRefund)
             {
                 booking.PaymentStatus = BookingPaymentStatus.Forfeited;
-                return new PaymentRefundInfo(PaymentRefundOutcome.Forfeited, payment.Amount);
+                return new PaymentRefundInfo(PaymentRefundOutcome.Forfeited, total);
             }
 
-            try
+            var anyFailed = false;
+
+            foreach (var payment in payments)
             {
-                var result = await _provider.RefundAsync(payment.ProviderReference ?? string.Empty, payment.Amount, cancellationToken);
-                if (result.Success)
+                var remaining = payment.Amount - (payment.RefundedAmount ?? 0m);
+                if (remaining <= 0m)
                 {
                     payment.Status = PaymentState.Refunded;
-                    payment.RefundedAt = DateTime.UtcNow;
-                    payment.RefundedAmount = payment.Amount;
-                    booking.PaymentStatus = BookingPaymentStatus.Refunded;
-                    return new PaymentRefundInfo(PaymentRefundOutcome.Refunded, payment.Amount);
+                    continue;
                 }
 
-                payment.Status = PaymentState.RefundFailed;
-                payment.FailureReason = result.Error;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Geri ödəniş alınmadı: bron {BookingId}, ödəniş {PaymentId}", booking.Id, payment.Id);
-                payment.Status = PaymentState.RefundFailed;
-                payment.FailureReason = "Provayderə qoşulmaq alınmadı.";
+                try
+                {
+                    var result = await _provider.RefundAsync(payment.ProviderReference ?? string.Empty, remaining, cancellationToken);
+                    if (result.Success)
+                    {
+                        payment.Status = PaymentState.Refunded;
+                        payment.RefundedAt = DateTime.UtcNow;
+                        payment.RefundedAmount = payment.Amount;
+                        continue;
+                    }
+
+                    payment.Status = PaymentState.RefundFailed;
+                    payment.FailureReason = result.Error;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Geri ödəniş alınmadı: bron {BookingId}, ödəniş {PaymentId}", booking.Id, payment.Id);
+                    payment.Status = PaymentState.RefundFailed;
+                    payment.FailureReason = "Provayderə qoşulmaq alınmadı.";
+                }
+
+                anyFailed = true;
             }
 
-            booking.PaymentStatus = BookingPaymentStatus.RefundPending;
-            return new PaymentRefundInfo(PaymentRefundOutcome.Pending, payment.Amount);
+            if (anyFailed)
+            {
+                booking.PaymentStatus = BookingPaymentStatus.RefundPending;
+                return new PaymentRefundInfo(PaymentRefundOutcome.Pending, total);
+            }
+
+            booking.PaymentStatus = BookingPaymentStatus.Refunded;
+            return new PaymentRefundInfo(PaymentRefundOutcome.Refunded, total);
+        }
+
+        public bool IsChangeDifferenceRefundable(BookingEntity booking)
+        {
+            var requestedAt = BakuClock.FromUtc(booking.ChangeRequestedAt ?? DateTime.UtcNow);
+            return booking.StartTime - requestedAt >= TimeSpan.FromHours(FullRefundHours);
+        }
+
+        public async Task<PaymentRefundInfo> RefundDifferenceAsync(
+            BookingEntity booking, decimal amount, bool refundable, CancellationToken cancellationToken)
+        {
+            if (amount <= 0m || booking.PaymentStatus != BookingPaymentStatus.Paid)
+                return new PaymentRefundInfo(PaymentRefundOutcome.None, 0m);
+
+            if (!refundable)
+                return new PaymentRefundInfo(PaymentRefundOutcome.Forfeited, amount);
+
+            var payments = await _context.Payments
+                .Where(p => p.BookingId == booking.Id && p.Status == PaymentState.Paid)
+                .OrderByDescending(p => p.Id)
+                .ToListAsync(cancellationToken);
+
+            var left = amount;
+            var refunded = 0m;
+            var failed = false;
+
+            foreach (var payment in payments)
+            {
+                if (left <= 0m) break;
+
+                var available = payment.Amount - (payment.RefundedAmount ?? 0m);
+                var take = Math.Min(available, left);
+                if (take <= 0m) continue;
+
+                try
+                {
+                    var result = await _provider.RefundAsync(payment.ProviderReference ?? string.Empty, take, cancellationToken);
+                    if (result.Success)
+                    {
+                        payment.RefundedAmount = (payment.RefundedAmount ?? 0m) + take;
+                        payment.RefundedAt = DateTime.UtcNow;
+                        if (payment.RefundedAmount >= payment.Amount)
+                            payment.Status = PaymentState.Refunded;
+
+                        left -= take;
+                        refunded += take;
+                        continue;
+                    }
+
+                    payment.FailureReason = $"Qismən geri ödəniş alınmadı ({take:0.##} AZN): {result.Error}";
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Qismən geri ödəniş alınmadı: bron {BookingId}, ödəniş {PaymentId}", booking.Id, payment.Id);
+                    payment.FailureReason = $"Qismən geri ödəniş alınmadı ({take:0.##} AZN): provayderə qoşulmaq alınmadı.";
+                }
+
+                failed = true;
+                break;
+            }
+
+            if (failed || left > 0m)
+                return new PaymentRefundInfo(PaymentRefundOutcome.Pending, amount - refunded);
+
+            return new PaymentRefundInfo(PaymentRefundOutcome.Refunded, refunded);
+        }
+
+        public async Task CancelOpenPaymentsAsync(long bookingId, string reason, CancellationToken cancellationToken)
+        {
+            var open = await _context.Payments
+                .Where(p => p.BookingId == bookingId && p.Status == PaymentState.Pending)
+                .ToListAsync(cancellationToken);
+
+            foreach (var p in open)
+            {
+                p.Status = PaymentState.Failed;
+                p.FailureReason = reason;
+            }
+        }
+
+        private static bool IsTopUp(BookingEntity booking) =>
+            booking.Status == BookingStatus.Confirmed && booking.ChangeStatus == BookingChangeStatus.AwaitingPayment;
+
+        private static decimal TopUpAmount(BookingEntity booking) =>
+            (booking.ChangePrice ?? booking.TotalPrice) - booking.TotalPrice;
+
+        private async Task<PaymentCompleteResult> CompleteTopUpAsync(
+            BookingEntity booking, Payment payment, bool success, CancellationToken cancellationToken)
+        {
+            if (booking.ChangeDueAt.HasValue && booking.ChangeDueAt.Value <= DateTime.UtcNow)
+            {
+                payment.Status = PaymentState.Failed;
+                payment.FailureReason = "Əlavə ödəniş müddəti bitib.";
+                BookingChangeRules.Clear(booking);
+                await _context.SaveChangesAsync(cancellationToken);
+                await _notifier.ChangeClosedAsync(booking, "Əlavə ödəniş müddətində edilmədi. Bron köhnə halında qalır.");
+                throw new ConflictException("Əlavə ödəniş müddəti bitib, dəyişiklik ləğv edildi. Bron köhnə halında qalır.");
+            }
+
+            if (!success)
+            {
+                payment.Status = PaymentState.Failed;
+                payment.FailureReason = "Ödəniş uğursuz oldu (demo).";
+                await _context.SaveChangesAsync(cancellationToken);
+                return new PaymentCompleteResult(payment.Id, payment.BookingId, payment.Status);
+            }
+
+            var targetRoomId = booking.ChangeRoomId ?? booking.RoomId;
+            var newStart = booking.ChangeStartTime ?? booking.StartTime;
+            var newEnd = booking.ChangeEndTime ?? booking.EndTime;
+
+            await using var tx = await _context.BeginAsync(targetRoomId, cancellationToken);
+
+            var taken = await _context.Bookings.AnyAsync(b =>
+                b.Id != booking.Id &&
+                b.RoomId == targetRoomId &&
+                (b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.AwaitingPayment) &&
+                b.FrozenAt == null &&
+                b.StartTime < newEnd &&
+                b.EndTime > newStart,
+                cancellationToken);
+
+            if (taken || newStart <= BakuClock.Now)
+            {
+                payment.Status = PaymentState.Failed;
+                payment.FailureReason = "Seçilmiş vaxt/otaq bu arada tutuldu.";
+                BookingChangeRules.Clear(booking);
+                await _context.SaveChangesAsync(cancellationToken);
+                await tx.CommitAsync(cancellationToken);
+                await _notifier.ChangeClosedAsync(booking, "Seçdiyiniz otaq və ya vaxt bu arada başqa bron tərəfindən tutuldu. Ödəniş alınmadı, bron köhnə halında qalır.");
+                throw new ConflictException("Seçdiyiniz otaq və ya vaxt bu arada tutuldu. Ödəniş alınmadı, bron köhnə halında qalır.");
+            }
+
+            var previous = BookingSnapshot.From(booking);
+            payment.Status = PaymentState.Paid;
+            payment.PaidAt = DateTime.UtcNow;
+
+            BookingChangeRules.Apply(booking, keepCurrentPrice: false);
+
+            await _context.SaveChangesAsync(cancellationToken);
+            await tx.CommitAsync(cancellationToken);
+
+            await _notifier.ChangeAppliedAsync(booking, previous, payment.Amount);
+
+            return new PaymentCompleteResult(payment.Id, payment.BookingId, payment.Status);
         }
     }
 }
+    

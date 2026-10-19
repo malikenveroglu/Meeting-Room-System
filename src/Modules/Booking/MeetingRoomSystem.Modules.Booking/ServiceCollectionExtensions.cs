@@ -33,6 +33,7 @@ namespace MeetingRoomSystem.Modules.Booking
 
             services.AddSingleton<IPaymentProvider, DemoPaymentProvider>();
             services.AddScoped<IPaymentService, PaymentService>();
+            services.AddScoped<IBookingChangeService, BookingChangeService>();
             services.AddHostedService<UnpaidBookingExpiryService>();
 
             services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(ServiceCollectionExtensions).Assembly));

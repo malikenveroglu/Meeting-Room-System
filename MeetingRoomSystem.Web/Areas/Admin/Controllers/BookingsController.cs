@@ -124,6 +124,14 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 pendingResult = await pendingResponse.Content.ReadFromJsonAsync<PagedResultDto<BookingDto>>(JsonOptions) ?? pendingResult;
             }
 
+            var changeResult = new PagedResultDto<BookingDto>(new List<BookingDto>(), 1, 20, 0);
+            var changeResponse = await client.GetAsync(
+                "api/bookings?hasChangeRequest=true&sortAscending=true&page=1&pageSize=20");
+            if (changeResponse.IsSuccessStatusCode)
+            {
+                changeResult = await changeResponse.Content.ReadFromJsonAsync<PagedResultDto<BookingDto>>(JsonOptions) ?? changeResult;
+            }
+
             var rejectedResult = new PagedResultDto<BookingDto>(new List<BookingDto>(), rejectedPage, 10, 0);
             var rejectedResponse = await client.GetAsync(
                 $"api/bookings?status=Rejected&page={rejectedPage}&pageSize=10{dates}{common}");
@@ -145,6 +153,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             ViewData["CancelledBookings"] = cancelledResult;
             ViewData["PendingBookings"] = pendingResult;
             ViewData["RejectedBookings"] = rejectedResult;
+            ViewData["ChangeRequests"] = changeResult;
 
             return View(result);
         }
@@ -370,6 +379,46 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 TempData["Error"] = await TryReadErrorAsync(response) ?? "Sorğu təsdiqlənərkən xəta baş verdi.";
             else
                 TempData["Success"] = "Sorğu təsdiqləndi. Otaq 15 dəqiqəlik saxlanıldı, ödəniş linki müştəriyə göndərildi (pulsuz bronlar dərhal təsdiqlənir).";
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ApproveChange(long id)
+        {
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+            var response = await client.PostAsync($"api/bookings/{id}/change-request/approve", null);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                TempData["Error"] = await TryReadErrorAsync(response) ?? "Dəyişiklik təsdiqlənərkən xəta baş verdi.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var updated = await response.Content.ReadFromJsonAsync<BookingDto>(JsonOptions);
+            TempData["Success"] = updated?.PendingChange?.Status == BookingChangeStatus.AwaitingPayment
+                ? "Dəyişiklik təsdiqləndi. Müştəri fərqi ödədikdən sonra yeni vaxt/otaq qüvvəyə minəcək."
+                : "Dəyişiklik təsdiqləndi və tətbiq olundu. Qiymət azalıbsa, fərq müştəriyə qaytarıldı.";
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> RejectChange(long id, string? reason)
+        {
+            if (string.IsNullOrWhiteSpace(reason))
+            {
+                TempData["Error"] = "Rədd səbəbi tələb olunur.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+            var response = await client.PostAsJsonAsync($"api/bookings/{id}/change-request/reject", new { Reason = reason.Trim() }, JsonOptions);
+
+            if (!response.IsSuccessStatusCode)
+                TempData["Error"] = await TryReadErrorAsync(response) ?? "Dəyişiklik rədd edilərkən xəta baş verdi.";
+            else
+                TempData["Success"] = "Dəyişiklik sorğusu rədd edildi. Bron köhnə halında qalır.";
 
             return RedirectToAction(nameof(Index));
         }

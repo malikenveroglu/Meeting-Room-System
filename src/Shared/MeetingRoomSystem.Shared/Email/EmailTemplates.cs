@@ -312,6 +312,20 @@ namespace MeetingRoomSystem.Shared.Email
                         : BookingTicket(previous, "ƏVVƏLKİ BRON", b, muted: true) + BookingTicket(b, "YENİ BRON", previous),
                     adminUrl is null ? null : "Sorğulara bax", adminUrl));
 
+        // Ödənilmiş bronun vaxt/otaq dəyişikliyi axını üçün ümumi şablon (sorğu, əlavə ödəniş, təsdiq).
+        // introHtml və noteHtml çağıran tərəfdə HTML-təhlükəsiz verilməlidir.
+        public static EmailMessage BookingChangeNotice(
+            string to, string subject, string heading, string introHtml,
+            BookingEmailInfo? previous, BookingEmailInfo current,
+            string? noteHtml = null, string? buttonText = null, string? buttonUrl = null) =>
+            new(to, $"{Brand} — {subject}",
+                Layout(heading, introHtml,
+                    (previous is null
+                        ? BookingTicket(current, "BRON")
+                        : BookingTicket(previous, "ƏVVƏLKİ BRON", current, muted: true) + BookingTicket(current, "YENİ BRON", previous)) +
+                    (string.IsNullOrWhiteSpace(noteHtml) ? string.Empty : $@"<p style=""margin:0;text-align:center;"">{noteHtml}</p>"),
+                    buttonText, buttonUrl));
+
         public static EmailMessage BookingsCancelledSummary(string to, string name, IReadOnlyList<BookingEmailInfo> bookings, string? reason = null)
         {
             const int maxShown = 10;

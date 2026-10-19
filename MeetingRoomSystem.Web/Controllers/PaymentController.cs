@@ -42,7 +42,10 @@ namespace MeetingRoomSystem.Web.Controllers
             if (booking == null)
                 return RedirectToAction("Index", "Rooms");
 
-            if (booking.Status != BookingStatus.AwaitingPayment)
+            var topUp = booking.Status == BookingStatus.Confirmed
+                && booking.PendingChange?.Status == BookingChangeStatus.AwaitingPayment;
+
+            if (booking.Status != BookingStatus.AwaitingPayment && !topUp)
                 return RedirectToAction("Sent", "Booking", new { id });
 
             HttpResponseMessage startResponse;
@@ -73,7 +76,7 @@ namespace MeetingRoomSystem.Web.Controllers
             var due = DateTime.SpecifyKind(payment.DueAt, DateTimeKind.Utc);
             var secondsLeft = (int)Math.Max(0, (due - DateTime.UtcNow).TotalSeconds);
 
-            return View(new PaymentCheckoutVM { Booking = booking, Payment = payment, SecondsLeft = secondsLeft });
+            return View(new PaymentCheckoutVM { Booking = booking, Payment = payment, SecondsLeft = secondsLeft, TopUp = topUp });
         }
 
         [HttpPost, ValidateAntiForgeryToken]
