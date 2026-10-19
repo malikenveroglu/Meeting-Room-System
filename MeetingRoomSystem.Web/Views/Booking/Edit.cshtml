@@ -1,0 +1,285 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Bookings.BookingChangeVM
+@using MeetingRoomSystem.Web.Utilities
+@using MeetingRoomSystem.Web.Utilities.Enums
+@using System.Globalization
+
+@section Title {
+    Bronu dəyiş
+}
+
+@{
+    var b = Model.Booking;
+    var monthly = Model.Monthly;
+    var inv = CultureInfo.InvariantCulture;
+    var dateStr = (Model.Date ?? b.StartTime.Date).ToString("yyyy-MM-dd");
+    var endStr = (Model.EndDate ?? (monthly ? b.EndTime.Date.AddDays(-1) : b.EndTime.Date)).ToString("yyyy-MM-dd");
+    var fromStr = (Model.From ?? b.StartTime.TimeOfDay).ToString(@"hh\:mm");
+    var toStr = (Model.To ?? b.EndTime.TimeOfDay).ToString(@"hh\:mm");
+    var minDate = BakuTime.Today.ToString("yyyy-MM-dd");
+    var hoursLeft = (int)Math.Floor((b.StartTime - BakuTime.Now).TotalHours);
+}
+
+<section class="detail-wrap detail">
+    <div class="container">
+        <div class="crumbs">
+            <a asp-controller="Profile" asp-action="Bookings">Bronlarım</a> › Bronu dəyiş
+        </div>
+
+        <div class="bkp-grid">
+            <div class="bkp-sum">
+                <div class="bkp-sum-body">
+                    <h1>@b.RoomName</h1>
+                    <ul class="bkp-facts">
+                        <li><span>Cari bron</span><b>@b.Title</b></li>
+                        <li><span>Müddət</span><b>@BookingDisplay.When(b)</b></li>
+                        <li><span>Bron növü</span><b>@(monthly ? "Aylıq icarə" : "Saatlıq")</b></li>
+                        <li><span>@(Model.PaidChange ? "Ödənilən məbləğ" : "Cari qiymət")</span><b>@b.TotalPrice.ToString("0.##") <span class="cur">₼</span></b></li>
+                    </ul>
+
+                    @if (Model.PaidChange)
+                    {
+                        <p class="bkp-note">
+                            Bronunuz ödənilib. Başlıq və iştirakçıları dərhal dəyişə bilərsiniz. Vaxt və ya otaq dəyişikliyi isə
+                            admin təsdiqinə göndərilir və təsdiqlənənə qədər bronunuz köhnə vaxt və otaqla qüvvədə qalır.
+                            Yeni otaq və ya vaxt bahalıdırsa, təsdiqdən sonra fərqi 15 dəqiqə ərzində ödəyirsiniz;
+                            ucuzdursa fərq geri qaytarılır (bronun başlamasına @Model.FullRefundHours saat və ya daha çox vaxt qalıbsa).
+                        </p>
+                    }
+                    else if (Model.Locked)
+                    {
+                        <p class="bkp-note">
+                            Ödəniş gözlənilən bronun vaxtı və otağı dəyişdirilmir, yalnız başlıq və iştirakçıları yeniləyə bilərsiniz.
+                            Vaxtı dəyişmək üçün bronu ləğv edib yenidən yaradın.
+                        </p>
+                    }
+                    else
+                    {
+                        <p class="bkp-note">
+                            Vaxt və ya otaq dəyişəndə sorğu yenidən admin təsdiqinə göndərilir.
+                        </p>
+                    }
+                </div>
+            </div>
+
+            <aside class="book-card bkp-form" id="chgBox"
+                   data-options-url="@Url.Action("EditOptions", "Booking", new { id = b.Id })"
+                   data-monthly="@(monthly ? "1" : "0")"
+                   data-type="@b.Type"
+                   data-current-price="@b.TotalPrice.ToString(inv)"
+                   data-current-room="@b.RoomId"
+                   data-paid="@(Model.PaidChange ? "1" : "0")"
+                   data-refundable="@(Model.Refundable ? "1" : "0")"
+                   data-refund-hours="@Model.FullRefundHours"
+                   data-locked="@(Model.Locked ? "1" : "0")">
+                <h2>Bronu dəyiş</h2>
+                <p class="bk-sub">@(Model.Locked ? "Yalnız başlıq və iştirakçılar dəyişdirilə bilər." : "Yeni tarix, vaxt və ya otağı seçin. Bronun başlamasına hələ " + hoursLeft + " saat qalıb.")</p>
+
+                <form method="post" asp-controller="Booking" asp-action="Edit" asp-route-id="@b.Id">
+                    @if (!string.IsNullOrEmpty(Model.Error))
+                    {
+                        <div class="ct-err" role="alert">@Model.Error</div>
+                    }
+
+                    @if (!Model.Locked)
+                    {
+                        if (monthly)
+                        {
+                            <div class="bk-two">
+                                <div class="fld"><label for="chd">Başlama tarixi</label><input id="chd" name="date" type="date" min="@minDate" value="@dateStr" required /></div>
+                                <div class="fld"><label for="che">Bitmə tarixi</label><input id="che" name="endDate" type="date" min="@dateStr" value="@endStr" required /></div>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="bk-two">
+                                <div class="fld"><label for="chd">Başlama tarixi</label><input id="chd" name="date" type="date" min="@minDate" value="@dateStr" required /></div>
+                                <div class="fld"><label for="chf">Başlama saatı</label><input id="chf" name="from" type="time" value="@fromStr" required /></div>
+                            </div>
+                            <div class="bk-two">
+                                <div class="fld"><label for="che">Bitmə tarixi</label><input id="che" name="endDate" type="date" min="@dateStr" value="@endStr" required /></div>
+                                <div class="fld"><label for="cht">Bitmə saatı</label><input id="cht" name="to" type="time" value="@toStr" required /></div>
+                            </div>
+                        }
+
+                        <div class="fld">
+                            <label for="roomSelect">Otaq</label>
+                            <select id="roomSelect" name="roomId">
+                                <option value="@b.RoomId" selected="selected">@b.RoomName</option>
+                            </select>
+                            <small id="roomHint"></small>
+                        </div>
+
+                        <div class="bkp-note" id="priceBox" hidden></div>
+                    }
+
+                    <div class="fld">
+                        <label for="cht2">Görüşün başlığı</label>
+                        <input id="cht2" name="title" type="text" maxlength="150" value="@(Model.Title ?? b.Title)" required />
+                    </div>
+
+                    @if (!monthly)
+                    {
+                        <div class="fld">
+                            <label for="chp">İştirakçılar <small>(məcburi deyil)</small></label>
+                            <textarea id="chp" name="participantsRaw" rows="3" placeholder="Hər iştirakçını vergüllə ayırın: Əli Əliyev, Aysel Həsənova">@(Model.ParticipantsRaw ?? string.Join(", ", b.Participants ?? new List<string>()))</textarea>
+                        </div>
+                    }
+
+                    <button type="submit" id="saveBtn" class="btn btn-lantern">@(Model.PaidChange ? "Yadda saxla / dəyişiklik sorğusu göndər" : "Yadda saxla")</button>
+                    <a class="btn btn-outline" asp-controller="Profile" asp-action="Bookings">Ləğv et</a>
+                </form>
+            </aside>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        (function () {
+            var box = document.getElementById('chgBox');
+            if (!box || box.getAttribute('data-locked') === '1') return;
+
+            var monthly = box.getAttribute('data-monthly') === '1';
+            var type = box.getAttribute('data-type');
+            var url = box.getAttribute('data-options-url');
+            var currentPrice = parseFloat(box.getAttribute('data-current-price'));
+            var currentRoom = box.getAttribute('data-current-room');
+            var paid = box.getAttribute('data-paid') === '1';
+            var refundable = box.getAttribute('data-refundable') === '1';
+            var refundHours = box.getAttribute('data-refund-hours');
+
+            var d = document.getElementById('chd'), e = document.getElementById('che');
+            var f = document.getElementById('chf'), t = document.getElementById('cht');
+            var participants = document.getElementById('chp');
+            var sel = document.getElementById('roomSelect');
+            var hint = document.getElementById('roomHint');
+            var priceBox = document.getElementById('priceBox');
+            var saveBtn = document.getElementById('saveBtn');
+            var timer = null, req = 0;
+
+            function money(v) { return (Math.round(v * 100) / 100).toFixed(2).replace(/\.?0+$/, '') + ' ₼'; }
+            function pad(n) { return (n < 10 ? '0' : '') + n; }
+            function addDay(v) {
+                var p = v.split('-');
+                var x = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + 1));
+                return x.getUTCFullYear() + '-' + pad(x.getUTCMonth() + 1) + '-' + pad(x.getUTCDate());
+            }
+
+            function range() {
+                if (monthly) {
+                    if (!d.value || !e.value) return null;
+                    return { start: d.value + 'T00:00:00', end: addDay(e.value) + 'T00:00:00' };
+                }
+                if (!d.value || !f.value || !t.value) return null;
+                var endDate = e.value || d.value;
+                var s = d.value + 'T' + f.value + ':00', en = endDate + 'T' + t.value + ':00';
+                return s < en ? { start: s, end: en } : null;
+            }
+
+            function count() {
+                if (!participants) return 0;
+                var v = participants.value.trim();
+                if (!v) return 0;
+                return v.split(',').map(function (x) { return x.trim(); }).filter(Boolean).length;
+            }
+
+            function renderPrice() {
+                var opt = sel.selectedOptions[0];
+                if (!opt || !opt.dataset.price) { priceBox.hidden = true; return; }
+
+                var price = parseFloat(opt.dataset.price);
+                var diff = price - currentPrice;
+                var text = 'Yeni qiymət: <b>' + money(price) + '</b>';
+
+                if (Math.abs(diff) < 0.005) {
+                    text += ' · qiymət dəyişmir.';
+                } else if (paid && diff > 0) {
+                    text += ' · fərq <b>+' + money(diff) + '</b>. Admin təsdiqləyəndən sonra bu məbləği ödəməlisiniz.';
+                } else if (paid && diff < 0) {
+                    text += refundable
+                        ? ' · fərq <b>' + money(-diff) + '</b> təsdiqdən sonra geri qaytarılacaq.'
+                        : ' · bronun başlamasına ' + refundHours + ' saatdan az qalıb, fərq geri qaytarılmayacaq.';
+                } else if (diff !== 0) {
+                    text += ' (fərq ' + (diff > 0 ? '+' : '−') + money(Math.abs(diff)) + ')';
+                }
+
+                priceBox.innerHTML = text;
+                priceBox.hidden = false;
+            }
+
+            function fill(data, keep) {
+                sel.innerHTML = '';
+                var rooms = (data && data.rooms) || [];
+
+                if (rooms.length === 0) {
+                    hint.textContent = 'Bu vaxt üçün uyğun boş otaq yoxdur.';
+                    saveBtn.disabled = true;
+                    priceBox.hidden = true;
+                    return;
+                }
+
+                var currentFree = rooms.some(function (r) { return String(r.roomId) === currentRoom; });
+                if (!currentFree) {
+                    var ph = document.createElement('option');
+                    ph.value = '';
+                    ph.textContent = '— otaq seçin —';
+                    sel.appendChild(ph);
+                    hint.textContent = 'Hazırkı otaq seçilmiş vaxtda boş deyil, başqa otaq seçin.';
+                } else {
+                    hint.textContent = '';
+                }
+
+                rooms.forEach(function (r) {
+                    var o = document.createElement('option');
+                    o.value = r.roomId;
+                    o.dataset.price = r.price;
+                    o.textContent = r.roomName + ' · ' + r.floorName + ' · tutum ' + r.capacity + ' · ' + money(r.price) + (r.isCurrent ? ' (hazırkı)' : '');
+                    sel.appendChild(o);
+                });
+
+                var wanted = keep && rooms.some(function (r) { return String(r.roomId) === keep; })
+                    ? keep : (currentFree ? currentRoom : '');
+                sel.value = wanted;
+                saveBtn.disabled = !sel.value;
+                renderPrice();
+            }
+
+            function load() {
+                var r = range();
+                if (!r) return;
+
+                var id = ++req;
+                var keep = sel.value;
+                var qs = new URLSearchParams({
+                    startTime: r.start,
+                    endTime: r.end,
+                    type: type,
+                    participantCount: count()
+                });
+
+                fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + qs.toString(), { headers: { 'Accept': 'application/json' } })
+                    .then(function (res) { return res.json().then(function (body) { return { ok: res.ok, body: body }; }); })
+                    .then(function (x) {
+                        if (id !== req) return;
+                        if (!x.ok) {
+                            hint.textContent = (x.body && x.body.error) || 'Uyğun otaqlar yüklənmədi.';
+                            saveBtn.disabled = true;
+                            priceBox.hidden = true;
+                            return;
+                        }
+                        fill(x.body, keep);
+                    })
+                    .catch(function () { if (id === req) hint.textContent = 'Uyğun otaqlar yüklənmədi.'; });
+            }
+
+            function schedule() { clearTimeout(timer); timer = setTimeout(load, 300); }
+
+            [d, e, f, t, participants].forEach(function (x) {
+                if (x) { x.addEventListener('change', schedule); }
+            });
+            sel.addEventListener('change', function () { saveBtn.disabled = !sel.value; renderPrice(); });
+
+            load();
+        })();
+    </script>
+}

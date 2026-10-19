@@ -62,6 +62,11 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
 
             var totalPrice = booking.TotalPrice;
             var roomName = booking.RoomName;
+            var asChangeRequest = false;
+
+            if (materialChange && booking.ChangeStatus != null && request.IsAdmin)
+                throw new ConflictException(
+                    "Bu bron üçün müştərinin dəyişiklik sorğusu gözləyir. Əvvəlcə onu təsdiqləyin və ya rədd edin.");
 
             if (materialChange || request.Participants != null)
             {
@@ -83,13 +88,30 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
 
                     if (booking.Status == BookingStatus.AwaitingPayment || booking.PaymentStatus == BookingPaymentStatus.Paid)
                     {
-                        if (!request.IsAdmin)
-                            throw new ConflictException(
-                                "Təsdiqlənmiş və ya ödənilmiş bronun vaxtını və ya otağını dəyişmək olmur. Bronu ləğv edib yenidən yaradın.");
+                        if (request.IsAdmin)
+                        {
+                            if (totalPrice != booking.TotalPrice)
+                                throw new ConflictException(
+                                    "Dəyişiklik qiyməti dəyişdirir, amma bron təsdiqlənib. Bronu ləğv edib yenidən yaradın.");
+                        }
+                        else
+                        {
+                            if (booking.Status == BookingStatus.AwaitingPayment)
+                                throw new ConflictException(
+                                    "Ödəniş gözləyən bronun vaxtını və ya otağını dəyişmək olmur. Ödəniş edin və ya bronu ləğv edib yenidən yaradın.");
 
-                        if (totalPrice != booking.TotalPrice)
-                            throw new ConflictException(
-                                "Dəyişiklik qiyməti dəyişdirir, amma bron təsdiqlənib. Bronu ləğv edib yenidən yaradın.");
+                            if (CoworkingSubscriptions.IsSubscription(booking) || booking.FrozenAt != null)
+                                throw new ConflictException("Coworking abunəliyinin vaxtı və ya yeri dəyişdirilə bilməz.");
+
+                            if (booking.ChangeStatus == BookingChangeStatus.AwaitingPayment)
+                                throw new ConflictException(
+                                    "Əlavə ödəniş gözləyən dəyişiklik var. Əvvəlcə onu ödəyin və ya geri çəkin.");
+
+                            if (request.Type != booking.Type)
+                                throw new ConflictException("Ödənilmiş bronun tarif tipini dəyişmək olmur.");
+
+                            asChangeRequest = true;
+                        }
                     }
                 }
             }
@@ -111,6 +133,24 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
             var titleChanged = booking.Title != request.Title;
             var participantsChanged = request.Participants != null
                 && !request.Participants.SequenceEqual(booking.Participants);
+
+            if (asChangeRequest)
+            {
+                booking.Title = request.Title;
+                if (request.Participants != null)
+                    booking.Participants = request.Participants;
+
+                BookingChangeRules.Set(booking, targetRoomId, roomName, request.StartTime, request.EndTime, totalPrice);
+
+                await _context.SaveChangesAsync(cancellationToken);
+                await tx.CommitAsync(cancellationToken);
+
+                if (titleChanged || participantsChanged)
+                    await _notifier.UpdatedAsync(booking, previous, false, false, false);
+                await _notifier.ChangeRequestedAsync(booking);
+
+                return ToResponse(booking);
+            }
 
             booking.Title = request.Title;
             booking.RoomId = targetRoomId;
@@ -137,10 +177,15 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
                 await _notifier.UpdatedAsync(booking, previous, request.IsAdmin, awaitingApproval, notifyAdmin);
             }
 
-            return new BookingResponse(
-                booking.Id, booking.RoomId, booking.RoomName, booking.OrganiserId, booking.OrganiserName,
-                booking.Title, booking.StartTime, booking.EndTime, booking.Participants, booking.Status,
-                booking.Type, booking.TotalPrice, Note: booking.Note, PaymentStatus: booking.PaymentStatus, PaymentDueAt: booking.PaymentDueAt);
+            return ToResponse(booking);
         }
+
+        private static BookingResponse ToResponse(Entities.Booking booking) => new(
+            booking.Id, booking.RoomId, booking.RoomName, booking.OrganiserId, booking.OrganiserName,
+            booking.Title, booking.StartTime, booking.EndTime, booking.Participants, booking.Status,
+            booking.Type, booking.TotalPrice, Note: booking.Note, PaymentStatus: booking.PaymentStatus,
+            PaymentDueAt: booking.PaymentDueAt, CreatedAt: booking.CreatedAt,
+            FrozenAt: booking.FrozenAt, FrozenRemainingDays: booking.FrozenRemainingDays,
+            FreezeCount: booking.FreezeCount, PendingChange: BookingChangeDto.From(booking));
     }
 }

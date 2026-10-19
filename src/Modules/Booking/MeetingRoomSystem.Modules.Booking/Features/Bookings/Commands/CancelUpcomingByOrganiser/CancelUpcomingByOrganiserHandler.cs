@@ -52,6 +52,12 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CancelUpc
                 booking.PaymentDueAt = null;
                 booking.UpdatedAt = DateTime.UtcNow;
 
+                if (booking.ChangeStatus != null)
+                {
+                    BookingChangeRules.Clear(booking);
+                    await _payments.CancelOpenPaymentsAsync(booking.Id, "Bron ləğv edildi.", cancellationToken);
+                }
+
                 var refund = await _payments.ProcessRefundAsync(booking, fullRefund: true, cancellationToken);
                 if (refund.Outcome != PaymentRefundOutcome.None)
                     refunds.Add((booking, refund));

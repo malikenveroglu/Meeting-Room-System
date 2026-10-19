@@ -42,5 +42,20 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Payments
 
         /// <summary>Ödənilmiş bron ləğv olunanda çağırılır. Dəyişiklikləri yalnız izlənilən obyektlərə yazır, SaveChanges çağıran tərəfdədir.</summary>
         Task<PaymentRefundInfo> ProcessRefundAsync(BookingEntity booking, bool fullRefund, CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Dəyişiklik nəticəsində ucuzlaşan bronun fərqi qaytarılırmı: sorğu verilən anda bronun başlamasına
+        /// Payments:FullRefundHours saat və ya daha çox vaxt qalıbsa qaytarılır.
+        /// </summary>
+        bool IsChangeDifferenceRefundable(BookingEntity booking);
+
+        /// <summary>
+        /// Ödənilmiş məbləğin bir hissəsini qaytarır (qiymət azalan dəyişiklik). refundable=false olarsa heç nə qaytarılmır.
+        /// Dəyişiklikləri yalnız izlənilən obyektlərə yazır, SaveChanges çağıran tərəfdədir.
+        /// </summary>
+        Task<PaymentRefundInfo> RefundDifferenceAsync(BookingEntity booking, decimal amount, bool refundable, CancellationToken cancellationToken);
+
+        /// <summary>Bron üçün açıq (Pending) ödənişləri uğursuz kimi bağlayır. SaveChanges çağıran tərəfdədir.</summary>
+        Task CancelOpenPaymentsAsync(long bookingId, string reason, CancellationToken cancellationToken);
     }
 }

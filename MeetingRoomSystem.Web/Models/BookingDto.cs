@@ -22,5 +22,17 @@ namespace MeetingRoomSystem.Web.Models
         DateTime? PaymentDueAt = null,
         DateTime? FrozenAt = null,
         int? FrozenRemainingDays = null,
-        int FreezeCount = 0);
+        int FreezeCount = 0,
+        BookingChangeDto? PendingChange = null);
+
+    public record BookingChangeDto(
+        BookingChangeStatus Status,
+        long RoomId,
+        string RoomName,
+        DateTime StartTime,
+        DateTime EndTime,
+        decimal NewPrice,
+        decimal Difference,
+        DateTime RequestedAt,
+        DateTime? DueAt);
 }

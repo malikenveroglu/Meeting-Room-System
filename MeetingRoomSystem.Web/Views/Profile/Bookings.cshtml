@@ -100,12 +100,35 @@
                                 {
                                     <small class="pf-sub">@b.RejectionReason</small>
                                 }
+                                @if (b.PendingChange is { } chg && b.Status == BookingStatus.Confirmed)
+                                {
+                                    <small class="pf-sub">
+                                        @(chg.Status == BookingChangeStatus.AwaitingPayment ? "Dəyişiklik təsdiqləndi, əlavə ödəniş gözlənilir" : "Dəyişiklik sorğusu admin təsdiqini gözləyir"):
+                                        @chg.RoomName, @BookingDisplay.ChangeWhen(chg, b.Type)
+                                        (@(chg.Difference > 0 ? "+" : "")@chg.Difference.ToString("0.##") ₼)
+                                    </small>
+                                }
                             </td>
                             <td class="act">
                                 <div class="act-in">
                                 @if (awaiting)
                                 {
                                     <a class="btn btn-lantern btn-sm" asp-controller="Payment" asp-action="Checkout" asp-route-id="@b.Id">Ödənişə keç</a>
+                                }
+                                @if (BookingDisplay.IsChangeAwaitingPayment(b, utcNow))
+                                {
+                                    <a class="btn btn-lantern btn-sm" asp-controller="Payment" asp-action="Checkout" asp-route-id="@b.Id">Fərqi ödə</a>
+                                }
+                                @if (b.PendingChange != null && b.Status == BookingStatus.Confirmed)
+                                {
+                                    <form method="post" asp-controller="Booking" asp-action="WithdrawChange" asp-route-id="@b.Id"
+                                          data-confirm="Dəyişiklik sorğusunu geri çəkmək istədiyinizə əminsiniz? Bronunuz köhnə halında qalacaq.">
+                                        <button type="submit" class="pf-link-btn">Sorğunu geri çək</button>
+                                    </form>
+                                }
+                                @if (BookingDisplay.CanEdit(b, Model.NowBaku))
+                                {
+                                    <a class="btn btn-wood btn-sm" asp-controller="Booking" asp-action="Edit" asp-route-id="@b.Id">Dəyiş</a>
                                 }
                                 @if (BookingDisplay.CanExtend(b, Model.NowBaku))
                                 {
@@ -151,6 +174,7 @@
         }
     }
 
+    <p class="pf-note">Ödənilmiş bronun vaxtını və ya otağını dəyişmək üçün admin təsdiqi lazımdır: bahalı seçimdə fərqi ödəyirsiniz, ucuz seçimdə fərq geri qaytarılır (başlamasına @Model.FullRefundHours saat və ya daha çox qalıbsa).</p>
     <p class="pf-note">Ödənilmiş bronu başlamasına @Model.FullRefundHours saatdan çox qalıb ləğv etsəniz, məbləğ tam qaytarılır; daha az qalıbsa qaytarılmır. Başlamış bronu yalnız admin ləğv edə bilər.</p>
 </div>
 

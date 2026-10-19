@@ -27,12 +27,18 @@ namespace MeetingRoomSystem.Web.Controllers
 
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly ILogger<BookingController> _logger;
+        private readonly IConfiguration _configuration;
 
-        public BookingController(IHttpClientFactory httpClientFactory, ILogger<BookingController> logger)
+        public BookingController(
+            IHttpClientFactory httpClientFactory, ILogger<BookingController> logger, IConfiguration configuration)
         {
             _httpClientFactory = httpClientFactory;
             _logger = logger;
+            _configuration = configuration;
         }
+
+        private int FullRefundHours =>
+            int.TryParse(_configuration["Payments:FullRefundHours"], out var v) && v >= 0 ? v : 24;
 
         [HttpGet]
         public async Task<IActionResult> Create(BookingFormVM model)
@@ -254,7 +260,296 @@ namespace MeetingRoomSystem.Web.Controllers
             return View(new BookingSentVM { Booking = booking, Capacity = capacity, PaymentSecondsLeft = secondsLeft, QrToken = qrToken });
         }
 
+        [HttpGet]
+        public async Task<IActionResult> Edit(long id)
+        {
+            if (User.IsInRole("Admin"))
+                return RedirectToAction("Index", "Bookings", new { area = "Admin" });
+
+            var (vm, redirect) = await LoadChangeAsync(id);
+            if (redirect != null) return redirect;
+
+            var booking = vm!.Booking;
+            vm.Title = booking.Title;
+            vm.ParticipantsRaw = string.Join(", ", booking.Participants ?? new List<string>());
+            vm.RoomId = booking.RoomId;
+            vm.Date = booking.StartTime.Date;
+            vm.From = booking.StartTime.TimeOfDay;
+            vm.EndDate = vm.Monthly ? booking.EndTime.Date.AddDays(-1) : booking.EndTime.Date;
+            vm.To = booking.EndTime.TimeOfDay;
+
+            return View(vm);
+        }
+
+        [HttpPost, ValidateAntiForgeryToken, ActionName("Edit")]
+        public async Task<IActionResult> EditPost(long id, BookingChangeVM form)
+        {
+            if (User.IsInRole("Admin"))
+                return RedirectToAction("Index", "Bookings", new { area = "Admin" });
+
+            var (loaded, redirect) = await LoadChangeAsync(id);
+            if (redirect != null) return redirect;
+
+            var vm = loaded!;
+            var booking = vm.Booking;
+
+            vm.Title = form.Title;
+            vm.ParticipantsRaw = form.ParticipantsRaw;
+            vm.RoomId = form.RoomId;
+            vm.Date = form.Date;
+            vm.EndDate = form.EndDate;
+            vm.From = form.From;
+            vm.To = form.To;
+
+            var title = (form.Title ?? string.Empty).Trim();
+            if (title.Length == 0)
+            {
+                vm.Error = "Görüşün başlığını daxil edin.";
+                return View("Edit", vm);
+            }
+            if (title.Length > 150)
+            {
+                vm.Error = "Başlıq 150 simvoldan uzun ola bilməz.";
+                return View("Edit", vm);
+            }
+
+            var participants = booking.Participants ?? new List<string>();
+            if (!vm.Monthly)
+            {
+                participants = ParseParticipants(form.ParticipantsRaw);
+                if (participants.Any(p => p.Length > 150))
+                {
+                    vm.Error = "İştirakçı adı 150 simvoldan uzun ola bilməz.";
+                    return View("Edit", vm);
+                }
+            }
+
+            DateTime start = booking.StartTime;
+            DateTime end = booking.EndTime;
+            long roomId = booking.RoomId;
+
+            if (!vm.Locked)
+            {
+                if (!TryBuildChange(vm, form, out start, out end, out var error))
+                {
+                    vm.Error = error ?? "Vaxt aralığı düzgün deyil.";
+                    return View("Edit", vm);
+                }
+
+                roomId = form.RoomId > 0 ? form.RoomId : booking.RoomId;
+            }
+
+            HttpResponseMessage response;
+            try
+            {
+                var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+                response = await client.PutAsJsonAsync($"api/bookings/{id}", new
+                {
+                    Title = title,
+                    StartTime = start,
+                    EndTime = end,
+                    Type = booking.Type,
+                    Participants = participants,
+                    RoomId = roomId,
+                }, JsonOptions);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+            {
+                _logger.LogError(ex, "Bron dəyişikliyi üçün Api-yə qoşulmaq alınmadı.");
+                vm.Error = "Server əlçatan deyil. Bir az sonra yenidən cəhd edin.";
+                return View("Edit", vm);
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var apiError = await TryReadErrorAsync(response);
+                _logger.LogWarning("Bron dəyişikliyi rədd edildi: {Status} {Error}", (int)response.StatusCode, apiError);
+                vm.Error = apiError ?? "Dəyişiklik yadda saxlanıla bilmədi. Bir az sonra yenidən cəhd edin.";
+                return View("Edit", vm);
+            }
+
+            var updated = await response.Content.ReadFromJsonAsync<BookingDto>(JsonOptions);
+            TempData["Success"] = updated?.PendingChange != null
+                ? "Dəyişiklik sorğunuz admin təsdiqinə göndərildi. Təsdiqlənənə qədər bronunuz köhnə vaxt və otaqla qüvvədə qalır."
+                : updated?.Status == BookingStatus.Pending
+                    ? "Dəyişiklik yadda saxlanıldı. Sorğunuz yenidən admin təsdiqini gözləyir."
+                    : "Bron yeniləndi.";
+
+            return RedirectToAction("Bookings", "Profile");
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> EditOptions(
+            long id, DateTime startTime, DateTime endTime, BookingType type, int? participantCount)
+        {
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+
+            var url = $"api/bookings/{id}/edit-options" +
+                      $"?startTime={Uri.EscapeDataString(startTime.ToString("o"))}" +
+                      $"&endTime={Uri.EscapeDataString(endTime.ToString("o"))}" +
+                      $"&type={type}";
+            if (participantCount is > 0) url += $"&participantCount={participantCount}";
+
+            HttpResponseMessage response;
+            try
+            {
+                response = await client.GetAsync(url);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+            {
+                return StatusCode(503, new { error = "Server əlçatan deyil. Bir az sonra yenidən cəhd edin." });
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var error = await TryReadErrorAsync(response) ?? "Uyğun otaqlar yüklənmədi.";
+                return StatusCode((int)response.StatusCode, new { error });
+            }
+
+            return Content(await response.Content.ReadAsStringAsync(), "application/json");
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> WithdrawChange(long id)
+        {
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+
+            HttpResponseMessage response;
+            try
+            {
+                response = await client.PostAsync($"api/bookings/{id}/change-request/withdraw", null);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+            {
+                _logger.LogError(ex, "Dəyişiklik sorğusunu geri çəkmək üçün Api-yə qoşulmaq alınmadı.");
+                TempData["Error"] = "Server əlçatan deyil. Bir az sonra yenidən cəhd edin.";
+                return RedirectToAction("Bookings", "Profile");
+            }
+
+            if (response.IsSuccessStatusCode)
+                TempData["Success"] = "Dəyişiklik sorğusu geri çəkildi. Bronunuz köhnə halında qalır.";
+            else
+                TempData["Error"] = await TryReadErrorAsync(response) ?? "Sorğu geri çəkilə bilmədi.";
+
+            return RedirectToAction("Bookings", "Profile");
+        }
+
         // ---------- köməkçilər ----------
+
+        private async Task<(BookingChangeVM? Model, IActionResult? Redirect)> LoadChangeAsync(long id)
+        {
+            var back = RedirectToAction("Bookings", "Profile");
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+
+            var response = await client.GetAsync($"api/bookings/{id}");
+            if (!response.IsSuccessStatusCode)
+                return (null, back);
+
+            var booking = await response.Content.ReadFromJsonAsync<BookingDto>(JsonOptions);
+            if (booking == null)
+                return (null, back);
+
+            if (!BookingDisplay.CanEdit(booking, BakuTime.Now))
+            {
+                TempData["Error"] = "Bu bron artıq dəyişdirilə bilməz. Başlamasına ən azı "
+                    + BookingDisplay.EditCutoffHours + " saat qalmalıdır; abunəliklər və ödəniş gözləyən dəyişikliyi olan bronlar da dəyişdirilmir.";
+                return (null, back);
+            }
+
+            var paid = booking.Status == BookingStatus.Confirmed
+                && (booking.PaymentStatus ?? BookingPaymentStatus.NotRequired) == BookingPaymentStatus.Paid;
+
+            return (new BookingChangeVM
+            {
+                Booking = booking,
+                Monthly = booking.Type == BookingType.Monthly,
+                Locked = booking.Status == BookingStatus.AwaitingPayment,
+                PaidChange = paid,
+                FullRefundHours = FullRefundHours,
+                Refundable = booking.StartTime - BakuTime.Now >= TimeSpan.FromHours(FullRefundHours),
+            }, null);
+        }
+
+        private static bool TryBuildChange(
+            BookingChangeVM m, BookingChangeVM form, out DateTime start, out DateTime end, out string? error)
+        {
+            start = end = default;
+            error = null;
+            var original = m.Booking;
+
+            if (form.Date == null)
+            {
+                error = "Başlama tarixini seçin.";
+                return false;
+            }
+
+            if (m.Monthly)
+            {
+                if (form.EndDate == null)
+                {
+                    error = "Bitmə tarixini seçin.";
+                    return false;
+                }
+
+                start = form.Date.Value.Date;
+                end = form.EndDate.Value.Date.AddDays(1);
+
+                if (start != original.StartTime && start <= BakuTime.Today)
+                {
+                    error = "Ofis üçün başlama tarixi sabahdan etibarən olmalıdır.";
+                    return false;
+                }
+
+                var days = (end - start).TotalDays;
+                if (days < MinMonthlyDays)
+                {
+                    error = $"Ofis minimum {MinMonthlyDays} gün üçün icarəyə verilir.";
+                    return false;
+                }
+                if (days > MaxMonthlyDays)
+                {
+                    error = $"Ofis maksimum {MaxMonthlyDays} gün üçün icarəyə verilə bilər.";
+                    return false;
+                }
+
+                return true;
+            }
+
+            if (form.From == null || form.To == null)
+            {
+                error = "Başlama və bitmə saatını seçin.";
+                return false;
+            }
+
+            start = form.Date.Value.Date + form.From.Value;
+            end = (form.EndDate ?? form.Date).Value.Date + form.To.Value;
+
+            if (end <= start)
+            {
+                error = "Bitmə vaxtı başlanğıcdan sonra olmalıdır.";
+                return false;
+            }
+
+            if ((start - original.StartTime).Duration() >= TimeSpan.FromMinutes(1) && start <= BakuTime.Now)
+            {
+                error = "Başlama vaxtı keçmişdə ola bilməz.";
+                return false;
+            }
+
+            var minutes = (end - start).TotalMinutes;
+            if (minutes < MinHourlyMinutes)
+            {
+                error = $"Minimum bron müddəti {MinHourlyMinutes} dəqiqədir.";
+                return false;
+            }
+            if (minutes > MaxHourlyMinutes)
+            {
+                error = "Saatlıq bron maksimum 24 saat ola bilər.";
+                return false;
+            }
+
+            return true;
+        }
 
         private async Task<(BookingExtendVM? Model, IActionResult? Redirect)> LoadExtendAsync(long id)
         {

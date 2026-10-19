@@ -19,6 +19,7 @@ using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBookingById
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBookingEditOptions;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetCustomerStats;
 using MeetingRoomSystem.Modules.Booking.Entities;
+using MeetingRoomSystem.Modules.Booking.Services;
 using MeetingRoomSystem.Modules.Identity.Features.Users.Queries.GetUserById;
 using MeetingRoomSystem.Modules.Rooms.Entities;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.ApproveBooking;
@@ -108,6 +109,14 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
 
             group.MapPost("/{id:long}/reject", RejectBooking)
                 .RequireAuthorization(p => p.RequireRole("Admin"));
+
+            group.MapPost("/{id:long}/change-request/approve", ApproveChange)
+                .RequireAuthorization(p => p.RequireRole("Admin"));
+
+            group.MapPost("/{id:long}/change-request/reject", RejectChange)
+                .RequireAuthorization(p => p.RequireRole("Admin"));
+
+            group.MapPost("/{id:long}/change-request/withdraw", WithdrawChange).RequireAuthorization();
 
             group.MapPost("/{id:long}/extend", ExtendBooking).RequireAuthorization();
 
@@ -202,9 +211,9 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
             IMediator mediator,
             BookingStatus? status, DateTime? dateFrom, DateTime? dateTo,
             long? roomId, string? organiserId, string? search,
-            int page = 1, int pageSize = 10, bool sortAscending = false)
+            int page = 1, int pageSize = 10, bool sortAscending = false, bool? hasChangeRequest = null)
         {
-            var query = new GetAllBookingsQuery(status, dateFrom, dateTo, roomId, organiserId, search, page, pageSize, sortAscending);
+            var query = new GetAllBookingsQuery(status, dateFrom, dateTo, roomId, organiserId, search, page, pageSize, sortAscending, hasChangeRequest);
             var result = await mediator.Send(query);
             return Results.Ok(result);
         }
@@ -246,6 +255,27 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
         private static async Task<IResult> ApproveBooking(long id, IMediator mediator)
         {
             var result = await mediator.Send(new ApproveBookingCommand(id));
+            return Results.Ok(result);
+        }
+
+        private static async Task<IResult> ApproveChange(long id, IBookingChangeService changes, CancellationToken ct)
+        {
+            var result = await changes.ApproveAsync(id, ct);
+            return Results.Ok(result);
+        }
+
+        private static async Task<IResult> RejectChange(
+            long id, RejectBookingRequest request, IBookingChangeService changes, CancellationToken ct)
+        {
+            var result = await changes.RejectAsync(id, request.Reason, ct);
+            return Results.Ok(result);
+        }
+
+        private static async Task<IResult> WithdrawChange(
+            long id, ClaimsPrincipal user, IBookingChangeService changes, CancellationToken ct)
+        {
+            var currentUserId = user.FindFirstValue(ClaimTypes.NameIdentifier)!;
+            var result = await changes.WithdrawAsync(id, currentUserId, user.IsInRole("Admin"), ct);
             return Results.Ok(result);
         }
 

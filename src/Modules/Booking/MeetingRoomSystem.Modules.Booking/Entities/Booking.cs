@@ -20,5 +20,13 @@
         public DateTime? FrozenAt { get; set; }
         public int? FrozenRemainingDays { get; set; }
         public int FreezeCount { get; set; }
+        public BookingChangeStatus? ChangeStatus { get; set; }
+        public long? ChangeRoomId { get; set; }
+        public string? ChangeRoomName { get; set; }
+        public DateTime? ChangeStartTime { get; set; }
+        public DateTime? ChangeEndTime { get; set; }
+        public decimal? ChangePrice { get; set; }
+        public DateTime? ChangeRequestedAt { get; set; }
+        public DateTime? ChangeDueAt { get; set; }
     }
 }

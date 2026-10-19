@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using System.Net;
 using MediatR;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -202,6 +203,97 @@ namespace MeetingRoomSystem.Modules.Booking.Services
 
             await SendToAdminAsync(to => EmailTemplates.PaymentExpiredForAdmin(to, booking.OrganiserName, info));
         });
+
+        public Task ChangeRequestedAsync(BookingEntity booking) => RunAsync(async () =>
+        {
+            var wanted = ChangeInfo(booking);
+            var current = ToInfo(booking, withPrice: true);
+
+            await NotifyUserAsync(booking.OrganiserId, "Dəyişiklik sorğunuz göndərildi",
+                $"{booking.Title}. Admin təsdiqləyənə qədər bron köhnə halında qalır.", BookingUrl(booking));
+            await NotifyAdminsAsync("Ödənilmiş bron üçün dəyişiklik sorğusu",
+                $"{booking.OrganiserName}: {booking.RoomName} → {booking.ChangeRoomName}, {booking.Title}", AdminBookingsUrl);
+
+            var user = await FindUserAsync(booking.OrganiserId);
+            if (user != null)
+                await _emailSender.EnqueueAsync(EmailTemplates.BookingChangeNotice(
+                    user.Email, "dəyişiklik sorğunuz göndərildi",
+                    "Dəyişiklik sorğunuz göndərildi",
+                    $"Salam, {Enc(user.Name)}! Dəyişiklik sorğunuz admin təsdiqinə göndərildi.",
+                    current, wanted,
+                    "Admin təsdiqləyənə qədər bronunuz köhnə vaxt və otaqla qüvvədə qalır. Qiymət fərqi varsa, təsdiqdən sonra bildiriləcək."));
+
+            await SendToAdminAsync(to => EmailTemplates.BookingChangeNotice(
+                to, "ödənilmiş bron üçün dəyişiklik sorğusu", "Dəyişiklik sorğusu gözləyir",
+                $"<b>{WebUtility.HtmlEncode(booking.OrganiserName)}</b> ödənilmiş bronun vaxtını və ya otağını dəyişmək istəyir. Bron təsdiqinizə qədər köhnə halında qalır.",
+                current, wanted, null, "Sorğulara bax", AdminUrl));
+        });
+
+        public Task ChangeTopUpRequestedAsync(BookingEntity booking) => RunAsync(async () =>
+        {
+            var diff = (booking.ChangePrice ?? booking.TotalPrice) - booking.TotalPrice;
+            var diffText = diff.ToString("0.##", CultureInfo.InvariantCulture);
+
+            await NotifyUserAsync(booking.OrganiserId, "Dəyişiklik təsdiqləndi, əlavə ödəniş edin",
+                $"{booking.Title}. Fərq: {diffText} ₼. Ödəniş edilməsə dəyişiklik ləğv olunur.", $"/Payment/Checkout/{booking.Id}");
+
+            var user = await FindUserAsync(booking.OrganiserId);
+            if (user == null) return;
+
+            var left = (booking.ChangeDueAt ?? DateTime.UtcNow) - DateTime.UtcNow;
+            var minutes = Math.Max(1, (int)Math.Ceiling(left.TotalMinutes));
+            var payUrl = $"{(_configuration["WebClientUrl"] ?? "https://localhost:7100").TrimEnd('/')}/Payment/Checkout/{booking.Id}";
+
+            await _emailSender.EnqueueAsync(EmailTemplates.BookingChangeNotice(
+                user.Email, "dəyişiklik təsdiqləndi, əlavə ödəniş gözlənilir", "Əlavə ödəniş gözlənilir",
+                $"Salam, {Enc(user.Name)}! Dəyişiklik sorğunuz təsdiqləndi. Yeni vaxt/otağın qüvvəyə minməsi üçün <b>{diffText} ₼</b> fərqi {minutes} dəqiqə ərzində ödəyin.",
+                ToInfo(booking, withPrice: true), ChangeInfo(booking),
+                "Müddətdə ödəniş edilməsə dəyişiklik ləğv olunur, bronunuz köhnə halında qalır.",
+                "Ödənişə keç", payUrl));
+        });
+
+        public Task ChangeAppliedAsync(BookingEntity booking, BookingSnapshot previous, decimal paidAmount) => RunAsync(async () =>
+        {
+            await NotifyUserAsync(booking.OrganiserId, "Bron dəyişikliyi qüvvəyə mindi",
+                $"{booking.RoomName}, {booking.Title}", BookingUrl(booking));
+            if (paidAmount > 0)
+                await NotifyAdminsAsync("Əlavə ödəniş alındı",
+                    $"{booking.OrganiserName}: {booking.Title}, {paidAmount.ToString("0.##", CultureInfo.InvariantCulture)} ₼", AdminBookingsUrl);
+
+            var user = await FindUserAsync(booking.OrganiserId);
+            if (user != null)
+                await _emailSender.EnqueueAsync(EmailTemplates.BookingChangeNotice(
+                    user.Email, "bron dəyişikliyi qüvvəyə mindi", "Bron dəyişikliyi qüvvəyə mindi",
+                    $"Salam, {Enc(user.Name)}! Bronunuzun yeni vaxtı və otağı təsdiqləndi.",
+                    ToInfo(previous), ToInfo(booking, withPrice: true),
+                    "Bronunuz təsdiqlənmiş statusdadır."));
+        });
+
+        public Task ChangeClosedAsync(BookingEntity booking, string reason) => RunAsync(async () =>
+        {
+            await NotifyUserAsync(booking.OrganiserId, "Dəyişiklik sorğusu bağlandı",
+                $"{booking.Title}. {reason}", BookingUrl(booking));
+
+            var user = await FindUserAsync(booking.OrganiserId);
+            if (user != null)
+                await _emailSender.EnqueueAsync(EmailTemplates.BookingChangeNotice(
+                    user.Email, "dəyişiklik sorğusu bağlandı", "Dəyişiklik sorğusu bağlandı",
+                    $"Salam, {Enc(user.Name)}! {WebUtility.HtmlEncode(reason)}",
+                    null, ToInfo(booking, withPrice: true),
+                    "Bronunuz köhnə vaxt və otaqla qüvvədə qalır."));
+        });
+
+        public Task ChangeWithdrawnAsync(BookingEntity booking) => RunAsync(async () =>
+        {
+            await NotifyAdminsAsync("Müştəri dəyişiklik sorğusunu geri çəkdi",
+                $"{booking.OrganiserName}: {booking.RoomName}, {booking.Title}", AdminBookingsUrl);
+        });
+
+        private static BookingEmailInfo ChangeInfo(BookingEntity b) =>
+            BuildInfo(b.ChangeRoomName ?? b.RoomName, b.ChangeStartTime ?? b.StartTime, b.ChangeEndTime ?? b.EndTime,
+                b.Title, b.Participants, b.ChangePrice ?? b.TotalPrice, withPrice: true);
+
+        private static string Enc(string? name) => WebUtility.HtmlEncode(name ?? string.Empty);
 
         public Task PaymentRefundAsync(BookingEntity booking, PaymentRefundInfo refund) => RunAsync(async () =>
         {
