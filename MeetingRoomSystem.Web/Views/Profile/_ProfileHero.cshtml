@@ -1,12 +1,29 @@
 ﻿@model MeetingRoomSystem.Web.ViewModels.Profiles.ProfileTabVM
 
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
     string Cls(string tab) => Model.ActiveTab == tab ? "on" : "";
+    var apiBase = (Configuration["ApiBaseUrl"] ?? "https://localhost:7000/").TrimEnd('/');
+    var avatar = User.FindFirst("avatar_url")?.Value;
 }
+
+<style>
+    .pf-av { overflow: hidden; }
+    .pf-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+</style>
 
 <section class="pf-hero">
     <div class="pf-hero-in">
-        <div class="pf-av" aria-hidden="true">@Model.Initials</div>
+        <div class="pf-av" aria-hidden="true">
+            @if (!string.IsNullOrEmpty(avatar))
+            {
+                <img src="@(apiBase + avatar)" alt="" />
+            }
+            else
+            {
+                @Model.Initials
+            }
+        </div>
         <div class="pf-id">
             <h1>@Model.FullName</h1>
             <span>@Model.Email@(string.IsNullOrWhiteSpace(Model.HeaderCompany) ? "" : " · " + Model.HeaderCompany)</span>

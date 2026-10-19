@@ -21,6 +21,7 @@ namespace MeetingRoomSystem.Modules.Identity.Data
             {
                 b.ToTable("Users");
                 b.Property(u => u.Company).HasMaxLength(100);
+                b.Property(u => u.AvatarUrl).HasMaxLength(300);
             });
             builder.Entity<IdentityRole>(b => b.ToTable("Roles"));
             builder.Entity<PendingRegistration>(b =>

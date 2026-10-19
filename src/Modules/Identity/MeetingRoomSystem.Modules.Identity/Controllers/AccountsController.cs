@@ -1,6 +1,7 @@
 using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using MeetingRoomSystem.Modules.Identity.DTOs;
@@ -11,6 +12,7 @@ using MeetingRoomSystem.Modules.Identity.Options;
 using MeetingRoomSystem.Modules.Identity.Services.Interfaces;
 using MeetingRoomSystem.Modules.Identity.Features.Users.Commands.ChangeMyPassword;
 using MeetingRoomSystem.Modules.Identity.Features.Users.Commands.UpdateMyProfile;
+using MeetingRoomSystem.Modules.Identity.Features.Users.Commands.UpdateMyAvatar;
 
 namespace MeetingRoomSystem.Modules.Identity.Controllers
 {
@@ -94,6 +96,29 @@ namespace MeetingRoomSystem.Modules.Identity.Controllers
             var result = await _mediator.Send(
                 new UpdateMyProfileCommand(userId, request.Name, request.Surname, request.Company));
             return Ok(result);
+        }
+
+        [Authorize]
+        [HttpPut("me/avatar")]
+        [RequestSizeLimit(3 * 1024 * 1024)]
+        public async Task<IActionResult> UploadMyAvatar(IFormFile photo)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (userId == null) return Unauthorized();
+
+            var url = await _mediator.Send(new UpdateMyAvatarCommand(userId, photo));
+            return Ok(new { avatarUrl = url });
+        }
+
+        [Authorize]
+        [HttpDelete("me/avatar")]
+        public async Task<IActionResult> RemoveMyAvatar()
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (userId == null) return Unauthorized();
+
+            await _mediator.Send(new UpdateMyAvatarCommand(userId, null));
+            return NoContent();
         }
 
         [Authorize]

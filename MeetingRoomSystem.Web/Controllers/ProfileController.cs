@@ -1,5 +1,8 @@
 ﻿using System.Globalization;
 using System.Net;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -509,6 +512,116 @@ namespace MeetingRoomSystem.Web.Controllers
 
             TempData["Success"] = "Profil məlumatları yeniləndi.";
             return RedirectToAction(nameof(Account));
+        }
+
+        private const long MaxAvatarBytes = 2 * 1024 * 1024;
+
+        private static readonly string[] AvatarContentTypes = { "image/jpeg", "image/png", "image/webp" };
+
+        public record AvatarResult(string? AvatarUrl);
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> UploadAvatar(IFormFile? avatar)
+        {
+            if (avatar == null || avatar.Length == 0)
+            {
+                TempData["Error"] = "Şəkil seçin.";
+                return RedirectToAction(nameof(Account));
+            }
+
+            if (avatar.Length > MaxAvatarBytes)
+            {
+                TempData["Error"] = "Şəkil 2 MB-dan böyük ola bilməz.";
+                return RedirectToAction(nameof(Account));
+            }
+
+            if (!AvatarContentTypes.Contains(avatar.ContentType, StringComparer.OrdinalIgnoreCase))
+            {
+                TempData["Error"] = "Yalnız JPG, PNG və ya WebP şəkli yükləmək olar.";
+                return RedirectToAction(nameof(Account));
+            }
+
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+
+            HttpResponseMessage response;
+            try
+            {
+                response = await client.PutPhotoAsync("api/accounts/me/avatar", avatar);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+            {
+                TempData["Error"] = ServerUnavailableMessage;
+                return RedirectToAction(nameof(Account));
+            }
+
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+                return RedirectToAction("Login", "Account");
+
+            if (!response.IsSuccessStatusCode)
+            {
+                TempData["Error"] = await TryReadErrorAsync(response) ?? "Şəkil yüklənmədi.";
+                return RedirectToAction(nameof(Account));
+            }
+
+            AvatarResult? result = null;
+            try
+            {
+                result = await response.Content.ReadFromJsonAsync<AvatarResult>(JsonOptions);
+            }
+            catch (Exception ex) when (ex is JsonException or NotSupportedException)
+            {
+            }
+
+            await SetAvatarClaimAsync(result?.AvatarUrl);
+            TempData["Success"] = "Profil şəkli yeniləndi.";
+            return RedirectToAction(nameof(Account));
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> RemoveAvatar()
+        {
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+
+            HttpResponseMessage response;
+            try
+            {
+                response = await client.DeleteAsync("api/accounts/me/avatar");
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+            {
+                TempData["Error"] = ServerUnavailableMessage;
+                return RedirectToAction(nameof(Account));
+            }
+
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+                return RedirectToAction("Login", "Account");
+
+            if (!response.IsSuccessStatusCode)
+            {
+                TempData["Error"] = await TryReadErrorAsync(response) ?? "Şəkil silinmədi.";
+                return RedirectToAction(nameof(Account));
+            }
+
+            await SetAvatarClaimAsync(null);
+            TempData["Success"] = "Profil şəkli silindi.";
+            return RedirectToAction(nameof(Account));
+        }
+
+        private async Task SetAvatarClaimAsync(string? url)
+        {
+            var auth = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            if (!auth.Succeeded || auth.Principal?.Identity is not ClaimsIdentity current || auth.Properties == null)
+                return;
+
+            var identity = new ClaimsIdentity(
+                current.Claims.Where(c => c.Type != AccountController.AvatarClaim),
+                current.AuthenticationType, current.NameClaimType, current.RoleClaimType);
+
+            if (!string.IsNullOrWhiteSpace(url))
+                identity.AddClaim(new Claim(AccountController.AvatarClaim, url));
+
+            await HttpContext.SignInAsync(
+                CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity), auth.Properties);
         }
 
         [HttpGet]
