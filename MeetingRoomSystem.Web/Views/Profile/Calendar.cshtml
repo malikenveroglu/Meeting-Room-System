@@ -1,0 +1,401 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Profiles.ProfileCalendarVM
+
+@section Title {
+    Təqvimim
+}
+
+<partial name="_ProfileHero" model="Model" />
+
+<div class="pf-body container">
+    <partial name="_ProfileFlash" />
+
+    @Html.AntiForgeryToken()
+
+    <div class="pf-card">
+        <div class="pf-card-h">
+            <h2>Bron təqvimim</h2>
+            <a asp-controller="Rooms" asp-action="Index">Yeni bron</a>
+        </div>
+        <p class="pf-sub cal-intro">Bütün bronlarınızı bir yerdə görün. Bronun üzərinə kliklədikdə ödəniş, dəyişmə, uzatma və ləğv əməliyyatları açılır.</p>
+
+        <div class="cal-bar">
+            <div class="cal-legend" aria-label="Rənglərin izahı">
+                <span><i style="background:#2f6b3a"></i>Təsdiqlənib</span>
+                <span><i style="background:#d9a521"></i>Təsdiq gözləyir</span>
+                <span><i style="background:#2b6a99"></i>Ödəniş gözlənilir</span>
+                <span><i style="background:#0f766e"></i>Coworking</span>
+                <span><i style="background:#b8ad98"></i>Ləğv / rədd</span>
+            </div>
+            <label class="cal-check">
+                <input type="checkbox" id="calShowClosed" />
+                Ləğv edilənləri də göstər
+            </label>
+        </div>
+
+        <div id="calAlert" role="status"></div>
+        <div id="myCalendar" data-events-url="@Url.Action("CalendarEvents", "Profile")"></div>
+    </div>
+</div>
+
+<dialog id="calDialog" class="cal-dialog" aria-labelledby="cdTitle">
+    <div class="cal-d-head">
+        <h3 id="cdTitle"></h3>
+        <button type="button" class="cal-x" id="cdClose" aria-label="Bağla">&times;</button>
+    </div>
+    <span id="cdStatus" class="pf-st"></span>
+    <dl class="cal-dl" id="cdRows"></dl>
+    <p class="pf-sub" id="cdExtra" hidden></p>
+    <div class="cal-actions" id="cdActions"></div>
+</dialog>
+
+<style>
+    #myCalendar {
+        --fc-border-color: #e6d9bb;
+        --fc-button-bg-color: var(--wood-dark);
+        --fc-button-border-color: var(--wood-dark);
+        --fc-button-hover-bg-color: #2B1A0E;
+        --fc-button-hover-border-color: #2B1A0E;
+        --fc-button-active-bg-color: var(--night);
+        --fc-button-active-border-color: var(--night);
+        --fc-today-bg-color: rgba(242, 193, 78, .18);
+        --fc-page-bg-color: #fff;
+        --fc-neutral-bg-color: var(--parchment-2);
+        font-family: var(--font-body);
+    }
+
+        #myCalendar .fc-toolbar-title {
+            font-family: var(--font-display);
+            color: var(--wood-dark);
+            font-size: 1.5rem;
+        }
+
+        #myCalendar .fc-event {
+            cursor: pointer;
+            border-radius: 6px;
+        }
+
+        #myCalendar .fc-button {
+            font-family: var(--font-body);
+            text-transform: none;
+            border-radius: 999px;
+        }
+
+    .cal-ev-closed {
+        opacity: .75;
+    }
+
+        .cal-ev-closed .fc-event-title,
+        .cal-ev-closed .fc-list-event-title a {
+            text-decoration: line-through;
+        }
+
+    .cal-ev-waiting {
+        border-style: dashed !important;
+    }
+
+    .cal-ev-past {
+        opacity: .6;
+    }
+
+    .cal-intro {
+        margin: 0 0 14px;
+    }
+
+    .cal-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px 24px;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 14px;
+    }
+
+    .cal-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 18px;
+        font-size: .9rem;
+        color: var(--muted-parchment);
+    }
+
+        .cal-legend i {
+            display: inline-block;
+            width: .75rem;
+            height: .75rem;
+            border-radius: 50%;
+            margin-right: .4rem;
+            vertical-align: -1px;
+        }
+
+    .cal-check {
+        font-size: .95rem;
+        display: inline-flex;
+        gap: 8px;
+        align-items: center;
+        cursor: pointer;
+    }
+
+    #calAlert .pf-error {
+        margin-bottom: 12px;
+    }
+
+    .cal-dialog {
+        width: min(480px, calc(100% - 32px));
+        border: 1px solid #e6d9bb;
+        border-radius: 18px;
+        padding: 22px 24px;
+        background: #fff;
+        color: var(--ink);
+        font-family: var(--font-body);
+    }
+
+        .cal-dialog::backdrop {
+            background: rgba(10, 20, 36, .55);
+        }
+
+    .cal-d-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+        margin-bottom: 10px;
+    }
+
+        .cal-d-head h3 {
+            margin: 0;
+            font-size: 1.35rem;
+            color: var(--wood-dark);
+            overflow-wrap: anywhere;
+        }
+
+    .cal-x {
+        border: 0;
+        background: none;
+        font-size: 1.8rem;
+        line-height: 1;
+        cursor: pointer;
+        color: var(--muted-parchment);
+    }
+
+    .cal-dl {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 6px 16px;
+        margin: 14px 0 0;
+    }
+
+        .cal-dl dt {
+            color: var(--muted-parchment);
+        }
+
+        .cal-dl dd {
+            margin: 0;
+            font-weight: 500;
+            overflow-wrap: anywhere;
+        }
+
+    .cal-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        margin-top: 18px;
+    }
+
+    @@media (max-width: 640px) {
+        #myCalendar .fc-toolbar {
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        #myCalendar .fc-toolbar-title {
+            font-size: 1.2rem;
+        }
+    }
+</style>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/locales/az.global.min.js"></script>
+    <script>
+        (function () {
+            'use strict';
+
+            var root = document.getElementById('myCalendar');
+            var eventsUrl = root.dataset.eventsUrl;
+            var closedCheck = document.getElementById('calShowClosed');
+            var alertBox = document.getElementById('calAlert');
+            var tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+
+            var dialog = document.getElementById('calDialog');
+            var dTitle = document.getElementById('cdTitle');
+            var dStatus = document.getElementById('cdStatus');
+            var dRows = document.getElementById('cdRows');
+            var dExtra = document.getElementById('cdExtra');
+            var dActions = document.getElementById('cdActions');
+
+            document.getElementById('cdClose').addEventListener('click', function () { dialog.close(); });
+            dialog.addEventListener('click', function (e) { if (e.target === dialog) dialog.close(); });
+
+            function pad(n) { return String(n).padStart(2, '0'); }
+
+            function naive(d) {
+                return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+                    'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+            }
+
+            function showError(message) {
+                alertBox.innerHTML = '';
+                var div = document.createElement('div');
+                div.className = 'pf-error';
+                div.textContent = message;
+                alertBox.appendChild(div);
+            }
+
+            function clearError() { alertBox.innerHTML = ''; }
+
+            function link(text, href, cls) {
+                var a = document.createElement('a');
+                a.className = cls;
+                a.href = href;
+                a.textContent = text;
+                return a;
+            }
+
+            function postButton(text, action, confirmText, returnUrl) {
+                var b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'pf-link-btn';
+                b.textContent = text;
+                b.addEventListener('click', function () {
+                    if (confirmText && !window.confirm(confirmText)) return;
+                    var f = document.createElement('form');
+                    f.method = 'post';
+                    f.action = action;
+                    function hidden(name, value) {
+                        var i = document.createElement('input');
+                        i.type = 'hidden';
+                        i.name = name;
+                        i.value = value;
+                        f.appendChild(i);
+                    }
+                    if (tokenInput) hidden('__RequestVerificationToken', tokenInput.value);
+                    if (returnUrl) hidden('returnUrl', returnUrl);
+                    document.body.appendChild(f);
+                    f.submit();
+                });
+                return b;
+            }
+
+            function openDialog(event) {
+                var p = event.extendedProps;
+
+                dTitle.textContent = p.bookingTitle;
+                dStatus.className = 'pf-st ' + p.statusCss;
+                dStatus.textContent = p.statusLabel;
+
+                dRows.innerHTML = '';
+                var rows = [
+                    ['Otaq', p.roomName],
+                    ['Vaxt', p.when],
+                    ['Tip', p.typeLabel],
+                    ['Qiymət', p.price + ' ₼'],
+                    ['İştirakçı', p.participants ? String(p.participants) : ''],
+                    ['Ödəniş', p.paymentLabel],
+                    ['Qeyd', p.note],
+                    ['Səbəb', p.reason]
+                ];
+                rows.forEach(function (r) {
+                    if (!r[1]) return;
+                    var dt = document.createElement('dt');
+                    dt.textContent = r[0];
+                    var dd = document.createElement('dd');
+                    dd.textContent = r[1];
+                    dRows.appendChild(dt);
+                    dRows.appendChild(dd);
+                });
+
+                if (p.changeText) {
+                    dExtra.textContent = p.changeText;
+                    dExtra.hidden = false;
+                } else {
+                    dExtra.textContent = '';
+                    dExtra.hidden = true;
+                }
+
+                dActions.innerHTML = '';
+                if (p.canPay) dActions.appendChild(link('Ödənişə keç', p.checkoutUrl, 'btn btn-lantern btn-sm'));
+                if (p.canPayChange) dActions.appendChild(link('Fərqi ödə', p.checkoutUrl, 'btn btn-lantern btn-sm'));
+                if (p.canEdit) dActions.appendChild(link('Dəyiş', p.editUrl, 'btn btn-wood btn-sm'));
+                if (p.canExtend) dActions.appendChild(link('Uzat', p.extendUrl, 'btn btn-wood btn-sm'));
+                if (p.isCoworking) dActions.appendChild(link('Abunəliklərim', p.subscriptionsUrl, 'btn btn-wood btn-sm'));
+                if (p.canWithdraw)
+                    dActions.appendChild(postButton('Sorğunu geri çək', p.withdrawUrl,
+                        'Dəyişiklik sorğusunu geri çəkmək istədiyinizə əminsiniz? Bronunuz köhnə halında qalacaq.', null));
+                if (p.canCancel)
+                    dActions.appendChild(postButton('Ləğv et', p.cancelUrl, p.cancelConfirm, p.returnUrl));
+                if (p.canRebook)
+                    dActions.appendChild(link(p.isClosed ? 'Yenidən bron et' : 'Təkrar bron et', p.rebookUrl, 'pf-link-btn'));
+
+                dialog.showModal();
+            }
+
+            var narrow = window.innerWidth < 768;
+
+            var calendar = new FullCalendar.Calendar(root, {
+                locale: 'az',
+                timeZone: 'local',
+                firstDay: 1,
+                initialView: narrow ? 'listMonth' : 'dayGridMonth',
+                height: 'auto',
+                nowIndicator: true,
+                navLinks: true,
+                dayMaxEvents: true,
+                allDaySlot: true,
+                allDayText: 'Gün boyu',
+                scrollTime: '08:00:00',
+                eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
+                slotLabelFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
+                headerToolbar: narrow
+                    ? { left: 'prev,next', center: 'title', right: 'today' }
+                    : { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridDay,listMonth' },
+                buttonText: { today: 'Bu gün', month: 'Ay', week: 'Həftə', day: 'Gün', list: 'Siyahı' },
+                noEventsText: 'Bu aralıqda bronunuz yoxdur',
+
+                events: function (info, success, failure) {
+                    var params = new URLSearchParams({
+                        start: naive(info.start),
+                        end: naive(info.end),
+                        includeClosed: closedCheck.checked
+                    });
+
+                    fetch(eventsUrl + '?' + params.toString(), { headers: { 'Accept': 'application/json' } })
+                        .then(function (r) {
+                            if (r.status === 401) { window.location.href = '/Account/Login'; throw new Error('401'); }
+                            if (!r.ok) throw new Error('HTTP ' + r.status);
+                            return r.json();
+                        })
+                        .then(function (data) { clearError(); success(data); })
+                        .catch(function (err) {
+                            showError('Bronlar yüklənərkən xəta baş verdi. Səhifəni yeniləyin.');
+                            failure(err);
+                        });
+                },
+
+                eventDidMount: function (info) {
+                    var p = info.event.extendedProps;
+                    info.el.title = p.roomName + '\n' + p.bookingTitle + '\n' + p.when + '\n' + p.statusLabel;
+                },
+
+                eventClick: function (info) {
+                    info.jsEvent.preventDefault();
+                    openDialog(info.event);
+                }
+            });
+
+            calendar.render();
+
+            closedCheck.addEventListener('change', function () { calendar.refetchEvents(); });
+        })();
+    </script>
+}
