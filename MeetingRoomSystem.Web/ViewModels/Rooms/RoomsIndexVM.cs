@@ -18,12 +18,16 @@ namespace MeetingRoomSystem.Web.ViewModels.Rooms
         public RoomType? Type { get; set; }
         public int? MinCapacity { get; set; }
         public long? FloorId { get; set; }
+        public List<long> EquipmentIds { get; set; } = new();
 
         [BindNever, ValidateNever]
         public List<RoomCardVM> Rooms { get; set; } = new();
 
         [BindNever, ValidateNever]
         public List<PublicFloorDto> Floors { get; set; } = new();
+
+        [BindNever, ValidateNever]
+        public List<EquipmentDto> Equipment { get; set; } = new();
 
         [BindNever, ValidateNever]
         public PublicRoomDto? Coworking { get; set; }

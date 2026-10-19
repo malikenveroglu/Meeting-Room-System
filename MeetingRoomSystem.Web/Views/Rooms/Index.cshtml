@@ -45,7 +45,7 @@
     <div class="container">
         @if (Model.IsAuthenticated && !Model.CoworkingOnly)
         {
-        <form method="get" asp-controller="Rooms" asp-action="Index" class="search-panel" id="roomSearch" data-date-range>
+            <form method="get" asp-controller="Rooms" asp-action="Index" class="search-panel" id="roomSearch" data-date-range>
                 <div class="search-row">
                     <div class="fld">
                         <label for="date">Başlama tarixi</label>
@@ -95,30 +95,46 @@
                             }
                         </select>
                     </div>
+                    @if (Model.Equipment.Count > 0)
+                    {
+                        <div class="fld">
+                            <label>Avadanlıq</label>
+                            <div class="chip-group" role="group" aria-label="Avadanlıq">
+                                @foreach (var eq in Model.Equipment)
+                                {
+                                    var eqId = "eq-" + eq.Id;
+                                    <span class="chip-radio">
+                                        <input type="checkbox" name="equipmentIds" id="@eqId" value="@eq.Id" checked="@Model.EquipmentIds.Contains(eq.Id)" data-autosubmit />
+                                        <label for="@eqId" class="chip-btn">@eq.Name</label>
+                                    </span>
+                                }
+                            </div>
+                        </div>
+                    }
                 </div>
                 <p class="search-note">Saatlıq bron: minimum 30 dəqiqə, maksimum 24 saat. Ofislər aylıq verilir, ona görə vaxt axtarışı onlara aid deyil.</p>
             </form>
         }
         else
         {
-        <nav class="search-panel type-nav" aria-label="Otaq növləri">
-            <div class="fld">
-                <label>Növ</label>
-                <div class="chip-group">
-                    @foreach (var t in typeChips)
-                    {
-                        var isOn = Model.Type == t.Value;
-                        <a class="chip-btn @(isOn ? "is-on" : "")" aria-current="@(isOn ? "page" : null)"
-                           href="@(t.Value.HasValue ? "/Rooms?type=" + t.Value.Value : "/Rooms")">@t.Label</a>
-                    }
+            <nav class="search-panel type-nav" aria-label="Otaq növləri">
+                <div class="fld">
+                    <label>Növ</label>
+                    <div class="chip-group">
+                        @foreach (var t in typeChips)
+                        {
+                            var isOn = Model.Type == t.Value;
+                            <a class="chip-btn @(isOn ? "is-on" : "")" aria-current="@(isOn ? "page" : null)"
+                               href="@(t.Value.HasValue ? "/Rooms?type=" + t.Value.Value : "/Rooms")">@t.Label</a>
+                        }
+                    </div>
                 </div>
-            </div>
-        </nav>
+            </nav>
         }
 
         @if (!Model.CoworkingOnly)
         {
-        <div asp-validation-summary="ModelOnly" class="rooms-alert"></div>
+            <div asp-validation-summary="ModelOnly" class="rooms-alert"></div>
             @if (!string.IsNullOrEmpty(Model.SearchError))
             {
                 <div class="rooms-alert" role="alert">@Model.SearchError</div>

@@ -15,5 +15,6 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetPublicRooms
         bool Descending = false,
         int Page = 1,
         int PageSize = 12,
-        long? FloorId = null) : IRequest<PagedResult<PublicRoomResponse>>;
+        long? FloorId = null,
+        List<long>? EquipmentIds = null) : IRequest<PagedResult<PublicRoomResponse>>;
 }

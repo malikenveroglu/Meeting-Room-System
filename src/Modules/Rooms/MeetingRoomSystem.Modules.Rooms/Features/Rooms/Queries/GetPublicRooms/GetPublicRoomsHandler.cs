@@ -27,6 +27,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetPublicRooms
                 Tier: request.Tier,
                 Type: request.Type,
                 FloorId: request.FloorId,
+                EquipmentIds: request.EquipmentIds,
                 ExcludeType: request.Type is null ? RoomType.Coworking : (RoomType?)null,
                 SortBy: request.SortBy,
                 Descending: request.Descending,
