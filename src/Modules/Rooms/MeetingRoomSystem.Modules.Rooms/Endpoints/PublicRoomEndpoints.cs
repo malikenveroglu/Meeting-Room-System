@@ -41,10 +41,12 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
             bool descending = false,
             int page = 1,
             int pageSize = 12,
-            long? floorId = null)
+            long? floorId = null,
+            long[]? equipmentIds = null)
         {
             var result = await mediator.Send(new GetPublicRoomsQuery(
-                search, minCapacity, maxCapacity, tier, type, sortBy, descending, page, pageSize, floorId));
+                search, minCapacity, maxCapacity, tier, type, sortBy, descending, page, pageSize, floorId,
+                equipmentIds?.ToList()));
             return Results.Ok(result);
         }
 

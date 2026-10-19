@@ -38,7 +38,6 @@ namespace MeetingRoomSystem.Web.Controllers
             var isAuth = User.Identity?.IsAuthenticated == true;
             model.IsAuthenticated = isAuth;
 
-            // Qeydiyyatsız ziyarətçilər yalnız növ üzrə baxır; tarix, tutum və mərtəbə filtrləri yalnız daxil olanlar üçündür.
             if (!isAuth)
             {
                 model.Date = null;
@@ -47,11 +46,13 @@ namespace MeetingRoomSystem.Web.Controllers
                 model.To = null;
                 model.MinCapacity = null;
                 model.FloorId = null;
+                model.EquipmentIds = new List<long>();
             }
+
+            model.EquipmentIds = model.EquipmentIds.Where(x => x > 0).Distinct().ToList();
 
             var prices = isAuth ? await GetPricesAsync(client) : new Dictionary<long, RoomDto>();
 
-            // Coworking otaq siyahısı deyil, ayrıca məlumat səhifəsidir.
             if (model.Type == RoomType.Coworking)
             {
                 model.CoworkingOnly = true;
@@ -60,6 +61,7 @@ namespace MeetingRoomSystem.Web.Controllers
             }
 
             model.Floors = isAuth ? await GetFloorsAsync(client) : new List<PublicFloorDto>();
+            model.Equipment = isAuth ? await GetEquipmentAsync(client) : new List<EquipmentDto>();
 
             DateTime? start = null, end = null;
             if (model.Date.HasValue || model.EndDate.HasValue || model.From.HasValue || model.To.HasValue)
@@ -79,7 +81,6 @@ namespace MeetingRoomSystem.Web.Controllers
                 }
                 else
                 {
-                    // Bitmə tarixi boşdursa başlama tarixi ilə eyni gün sayılır.
                     start = model.Date.Value.Date + model.From.Value;
                     end = (model.EndDate?.Date ?? model.Date.Value.Date) + model.To.Value;
                     var minutes = (end.Value - start.Value).TotalMinutes;
@@ -111,6 +112,7 @@ namespace MeetingRoomSystem.Web.Controllers
                 if (model.MinCapacity is > 0) url += $"&minCapacity={model.MinCapacity}";
                 if (model.FloorId is > 0) url += $"&floorId={model.FloorId}";
                 if (model.Type.HasValue) url += $"&roomType={model.Type.Value}";
+                foreach (var eqId in model.EquipmentIds) url += $"&equipmentIds={eqId}";
 
                 var response = await client.GetAsync(url);
                 if (response.IsSuccessStatusCode)
@@ -130,6 +132,7 @@ namespace MeetingRoomSystem.Web.Controllers
                 if (model.Type.HasValue) url += $"&type={model.Type.Value}";
                 if (model.MinCapacity is > 0) url += $"&minCapacity={model.MinCapacity}";
                 if (model.FloorId is > 0) url += $"&floorId={model.FloorId}";
+                foreach (var eqId in model.EquipmentIds) url += $"&equipmentIds={eqId}";
 
                 var response = await client.GetAsync(url);
                 if (response.IsSuccessStatusCode)
@@ -229,7 +232,6 @@ namespace MeetingRoomSystem.Web.Controllers
                 }
             }
 
-            // Məşğul saatlar cədvəli yalnız daxil olmuş istifadəçilər üçündür.
             if (vm.IsHourly && isAuth)
             {
                 var busyResponse = await client.GetAsync(
@@ -248,7 +250,6 @@ namespace MeetingRoomSystem.Web.Controllers
 
                     if (selEnd > selStart)
                     {
-                        // Cədvəl yalnız başlama gününü göstərir; çox günlü seçim gecə yarısında kəsilir.
                         var clipEnd = selEnd > day.AddDays(1) ? day.AddDays(1) : selEnd;
                         vm.Selected = TimelineBlock.Create(day, selStart, clipEnd);
 
@@ -258,7 +259,6 @@ namespace MeetingRoomSystem.Web.Controllers
                 }
             }
 
-            // Ofis: aylıq məşğulluq cədvəli (yalnız daxil olmuş istifadəçilər üçün).
             if (!vm.IsHourly && isAuth)
             {
                 var monthStart = new DateTime(day.Year, day.Month, 1);
@@ -418,6 +418,16 @@ namespace MeetingRoomSystem.Web.Controllers
 
             return await response.Content.ReadFromJsonAsync<List<PublicFloorDto>>(JsonOptions)
                    ?? new List<PublicFloorDto>();
+        }
+
+        private static async Task<List<EquipmentDto>> GetEquipmentAsync(HttpClient client)
+        {
+            var response = await client.GetAsync("api/equipment?pageSize=1000");
+            if (!response.IsSuccessStatusCode)
+                return new List<EquipmentDto>();
+
+            var paged = await response.Content.ReadFromJsonAsync<PagedResultDto<EquipmentDto>>(JsonOptions);
+            return paged?.Items.OrderBy(e => e.Name).ToList() ?? new List<EquipmentDto>();
         }
 
         private static async Task<Dictionary<long, RoomDto>> GetPricesAsync(HttpClient client)

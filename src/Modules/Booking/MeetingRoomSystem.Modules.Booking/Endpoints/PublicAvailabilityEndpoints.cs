@@ -31,7 +31,8 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
             DateTime endTime,
             int? minCapacity,
             long? floorId,
-            RoomType? roomType)
+            RoomType? roomType,
+            long[]? equipmentIds = null)
         {
             if (endTime <= startTime)
                 return Results.BadRequest(new { error = "Bitmə vaxtı başlanğıc vaxtından sonra olmalıdır." });
@@ -50,7 +51,7 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
                 return Results.Ok(new List<PublicRoomResponse>());
 
             var rooms = await mediator.Send(new GetAvailableRoomsQuery(
-                startTime, endTime, minCapacity, floorId, null, roomType));
+                startTime, endTime, minCapacity, floorId, equipmentIds?.ToList(), roomType));
 
             var result = rooms
                 .Where(r => BookingTypeRules.IsAllowed(r.Type, BookingType.Hourly))
