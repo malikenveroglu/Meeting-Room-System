@@ -1,43 +1,44 @@
-﻿@model MeetingRoomSystem.Web.Models.CoworkingVerifyDto
+﻿    @model MeetingRoomSystem.Web.Models.CoworkingVerifyDto
 
-@section Title {
-    Abunəlik yoxlanışı
-}
-
-@{
-    string heading, note, css;
-    switch (Model.State)
-    {
-        case "active": heading = "Giriş icazəlidir"; note = "Abunəlik aktivdir."; css = "ok"; break;
-        case "notStarted": heading = "Abunəlik hələ başlamayıb"; note = "Abunəlik göstərilən tarixdən etibarlı olacaq."; css = "wait"; break;
-        case "expired": heading = "Abunəliyin müddəti bitib"; note = "Bu QR artıq etibarlı deyil."; css = "bad"; break;
-        case "cancelled": heading = "Abunəlik etibarsızdır"; note = "Abunəlik ləğv edilib və ya ödənilməyib."; css = "bad"; break;
-        default: heading = "QR kod tanınmadı"; note = "Kod yanlışdır və ya zədələnib."; css = "bad"; break;
+    @section Title {
+        Abunəlik yoxlanışı
     }
-}
 
-<section class="detail-wrap detail">
-    <div class="container">
-        <div class="bkp-done qr-verify qr-@css">
-            <h1>@heading</h1>
-            <p class="bkp-done-lead">@note</p>
+    @{
+        string heading, note, css;
+        switch (Model.State)
+        {
+            case "active": heading = "Giriş icazəlidir"; note = "Abunəlik aktivdir."; css = "ok"; break;
+            case "notStarted": heading = "Abunəlik hələ başlamayıb"; note = "Abunəlik göstərilən tarixdən etibarlı olacaq."; css = "wait"; break;
+            case "expired": heading = "Abunəliyin müddəti bitib"; note = "Bu QR artıq etibarlı deyil."; css = "bad"; break;
+            case "frozen": heading = "Abunəlik dondurulub"; note = "Abunəlik müvəqqəti dondurulub, giriş icazəli deyil."; css = "wait"; break;
+            case "cancelled": heading = "Abunəlik etibarsızdır"; note = "Abunəlik ləğv edilib və ya ödənilməyib."; css = "bad"; break;
+            default: heading = "QR kod tanınmadı"; note = "Kod yanlışdır və ya zədələnib."; css = "bad"; break;
+        }
+    }
 
-            @if (Model.State != "invalid")
-            {
-                <ul class="bkp-facts bkp-done-facts">
-                    <li><span>Abunəçi</span><b>@Model.Holder</b></li>
-                    <li><span>Plan</span><b>@Model.Plan</b></li>
-                    <li><span>Müddət</span><b>@($"{Model.ValidFrom:dd.MM.yyyy} – {Model.ValidTo:dd.MM.yyyy}")</b></li>
-                </ul>
+    <section class="detail-wrap detail">
+        <div class="container">
+            <div class="bkp-done qr-verify qr-@css">
+                <h1>@heading</h1>
+                <p class="bkp-done-lead">@note</p>
 
-                @if (ViewContext.RouteData.Values["token"] is string qrToken)
+                @if (Model.State != "invalid")
                 {
-                    <div class="cw-qr">
-                        <img src="/Qr/@qrToken/image" width="220" height="220" alt="Giriş QR kodu" />
-                        <small>Girişdə bu QR-ı resepşnə göstərin.</small>
-                    </div>
+                    <ul class="bkp-facts bkp-done-facts">
+                        <li><span>Abunəçi</span><b>@Model.Holder</b></li>
+                        <li><span>Plan</span><b>@Model.Plan</b></li>
+                        <li><span>Müddət</span><b>@($"{Model.ValidFrom:dd.MM.yyyy} – {Model.ValidTo:dd.MM.yyyy}")</b></li>
+                    </ul>
+
+                    @if (ViewContext.RouteData.Values["token"] is string qrToken)
+                    {
+                        <div class="cw-qr">
+                            <img src="/Qr/@qrToken/image" width="220" height="220" alt="Giriş QR kodu" />
+                            <small>Girişdə bu QR-ı resepşnə göstərin.</small>
+                        </div>
+                    }
                 }
-            }
+            </div>
         </div>
-    </div>
-</section>
+    </section>

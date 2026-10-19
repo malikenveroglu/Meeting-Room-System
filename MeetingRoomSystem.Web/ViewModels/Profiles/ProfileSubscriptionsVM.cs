@@ -18,6 +18,7 @@ namespace MeetingRoomSystem.Web.ViewModels.Profiles
         public string State { get; set; } = "closed";
         public int Months { get; set; }
         public bool CanRenew { get; set; }
+        public bool CanFreeze { get; set; }
         public DateTime RenewStart { get; set; }
     }
 }
