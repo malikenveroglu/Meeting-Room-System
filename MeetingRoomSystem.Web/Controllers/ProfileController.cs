@@ -38,7 +38,6 @@ namespace MeetingRoomSystem.Web.Controllers
         private int FullRefundHours =>
             int.TryParse(_configuration["Payments:FullRefundHours"], out var v) && v >= 0 ? v : 24;
 
-        // ---------- İcmal ----------
 
         [HttpGet]
         public async Task<IActionResult> Index()
@@ -82,7 +81,6 @@ namespace MeetingRoomSystem.Web.Controllers
             return View(vm);
         }
 
-        // ---------- Bronlarım ----------
 
         [HttpGet("/MyBookings")]
         public IActionResult MyBookings() => RedirectToAction(nameof(Bookings));
@@ -162,7 +160,6 @@ namespace MeetingRoomSystem.Web.Controllers
                 ? LocalRedirect(returnUrl)
                 : RedirectToAction(nameof(Bookings));
 
-        // ---------- Abunəliklərim ----------
 
         [HttpGet]
         public async Task<IActionResult> Subscriptions()
@@ -196,6 +193,7 @@ namespace MeetingRoomSystem.Web.Controllers
 
                 item.State = b.Status switch
                 {
+                    BookingStatus.Confirmed when b.FrozenAt != null => "frozen",
                     BookingStatus.Pending => "pending",
                     BookingStatus.AwaitingPayment => "awaiting",
                     BookingStatus.Confirmed when b.EndTime <= vm.NowBaku => "ended",
@@ -204,20 +202,19 @@ namespace MeetingRoomSystem.Web.Controllers
                     _ => "closed",
                 };
 
-                if (b.Status == BookingStatus.Confirmed && paid && b.EndTime > vm.NowBaku)
+                if (b.Status == BookingStatus.Confirmed && paid && b.FrozenAt == null && b.EndTime > vm.NowBaku)
                 {
                     var qr = await GetJsonAsync<CoworkingQrDto>(client, $"api/coworking/subscriptions/{b.Id}/qr");
                     item.QrToken = qr?.Token;
                 }
 
-                // Yeniləmə: bitməyə 14 gündən az qalıb və ya bitib. Yeni abunəlik köhnənin bitdiyi gündən başlayır.
+                item.CanFreeze = item.State == "active" && b.EndTime.Date > vm.NowBaku.Date && b.FreezeCount < MaxFreezes;
                 item.CanRenew = item.State == "ended" || (item.State == "active" && b.EndTime - vm.NowBaku <= TimeSpan.FromDays(14));
                 item.RenewStart = b.EndTime.Date > vm.NowBaku.Date ? b.EndTime.Date : vm.NowBaku.Date;
 
                 vm.Items.Add(item);
             }
 
-            // Eyni müddəti təkrar yeniləmə təklifi verməmək üçün: artıq gələcək/gözləyən abunəliyi olan üçün düymə gizlənir.
             if (vm.Items.Any(i => i.State is "upcoming" or "awaiting" or "pending"))
                 foreach (var i in vm.Items) i.CanRenew = false;
 
@@ -231,7 +228,42 @@ namespace MeetingRoomSystem.Web.Controllers
             return View(vm);
         }
 
-        // ---------- Bildirişlər ----------
+        private const int MaxFreezes = 2;
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public Task<IActionResult> FreezeSubscription(long id) =>
+            SubscriptionActionAsync(id, "freeze", "Abunəlik donduruldu. Qalan günlər saxlanılır, yer digər istifadəçilər üçün açıldı.", "Abunəlik dondurula bilmədi.");
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public Task<IActionResult> UnfreezeSubscription(long id) =>
+            SubscriptionActionAsync(id, "unfreeze", "Abunəlik yenidən aktivdir. Yeni ödəniş tələb olunmur.", "Abunəlik aktiv edilə bilmədi.");
+
+        private async Task<IActionResult> SubscriptionActionAsync(long id, string action, string successText, string failText)
+        {
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+
+            HttpResponseMessage response;
+            try
+            {
+                response = await client.PostAsync($"api/coworking/subscriptions/{id}/{action}", null);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+            {
+                TempData["Error"] = ServerUnavailableMessage;
+                return RedirectToAction(nameof(Subscriptions));
+            }
+
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+                return RedirectToAction("Login", "Account");
+
+            if (response.IsSuccessStatusCode)
+                TempData["Success"] = successText;
+            else
+                TempData["Error"] = await TryReadErrorAsync(response) ?? failText;
+
+            return RedirectToAction(nameof(Subscriptions));
+        }
+
 
         [HttpGet]
         public async Task<IActionResult> Notifications(int page = 1, bool unreadOnly = false)
@@ -253,7 +285,6 @@ namespace MeetingRoomSystem.Web.Controllers
             return View(vm);
         }
 
-        // ---------- Ödənişlərim ----------
 
         [HttpGet]
         public async Task<IActionResult> Payments(PaymentState? status, DateTime? dateFrom, DateTime? dateTo, int page = 1)
@@ -279,7 +310,6 @@ namespace MeetingRoomSystem.Web.Controllers
             return View(vm);
         }
 
-        // ---------- Hesab ----------
 
         [HttpGet]
         public async Task<IActionResult> Account()
@@ -299,7 +329,6 @@ namespace MeetingRoomSystem.Web.Controllers
         {
             var client = _httpClientFactory.CreateClient("MeetingRoomApi");
 
-            // Başlıq (ad, e-poçt) həmişə serverdəki real məlumatdan doldurulur.
             var (user, failure) = await LoadUserAsync(client);
             if (failure != null) return failure;
 
@@ -381,7 +410,6 @@ namespace MeetingRoomSystem.Web.Controllers
             return RedirectToAction(nameof(Account));
         }
 
-        // ---------- köməkçilər ----------
 
         private async Task<(UserDto? User, IActionResult? Failure)> LoadUserAsync(HttpClient client)
         {

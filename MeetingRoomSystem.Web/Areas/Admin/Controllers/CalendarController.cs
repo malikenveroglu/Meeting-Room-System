@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MeetingRoomSystem.Web.Models;
+using MeetingRoomSystem.Web.Utilities;
 using MeetingRoomSystem.Web.Utilities.Enums;
 
 namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
@@ -48,6 +49,9 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 ? (await roomsResponse.Content.ReadFromJsonAsync<PagedResultDto<RoomDto>>(ApiJsonOptions))?.Items ?? new List<RoomDto>()
                 : new List<RoomDto>();
 
+            // Coworking təqvimdə göstərilmir: oradakı abunəliklər otağı "dolu" kimi göstərir, halbuki yer sayına görə idarə olunur.
+            rooms = rooms.Where(r => r.Type != RoomType.Coworking).ToList();
+
             ViewData["Rooms"] = rooms;
             ViewData["RoomId"] = roomId;
             return View();
@@ -90,6 +94,8 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 if (all.Count >= result.TotalCount)
                     break;
             }
+
+            all = all.Where(b => !BookingDisplay.IsCoworkingSubscription(b)).ToList();
 
             if (typeRoomIds != null)
                 all = all.Where(b => typeRoomIds.Contains(b.RoomId)).ToList();

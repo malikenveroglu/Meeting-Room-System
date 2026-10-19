@@ -11,16 +11,36 @@
 
 @section Styles {
     <style>
-        .fc .fc-event { cursor: pointer; }
-        .fc-event-cancelled { opacity: .75; }
-        .fc-event-cancelled .fc-event-title,
-        .fc-event-cancelled .fc-list-event-title a { text-decoration: line-through; }
-        .fc-event-pending { border-style: dashed !important; }
-        .cal-legend-dot {
-            width: .75rem; height: .75rem; border-radius: 50%;
-            display: inline-block; margin-right: .4rem; vertical-align: -1px;
+        .fc .fc-event {
+            cursor: pointer;
         }
-        .cal-legend-item.active { background-color: var(--bs-secondary-bg); border-color: var(--bs-secondary); }
+
+        .fc-event-cancelled {
+            opacity: .75;
+        }
+
+            .fc-event-cancelled .fc-event-title,
+            .fc-event-cancelled .fc-list-event-title a {
+                text-decoration: line-through;
+            }
+
+        .fc-event-pending {
+            border-style: dashed !important;
+        }
+
+        .cal-legend-dot {
+            width: .75rem;
+            height: .75rem;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: .4rem;
+            vertical-align: -1px;
+        }
+
+        .cal-legend-item.active {
+            background-color: var(--bs-secondary-bg);
+            border-color: var(--bs-secondary);
+        }
     </style>
 }
 
@@ -47,7 +67,7 @@
                 <label class="form-label" for="calType">Otaq növü</label>
                 <select id="calType" class="form-select">
                     <option value="">Bütün növlər</option>
-                    @foreach (var t in Enum.GetValues<MeetingRoomSystem.Web.Utilities.Enums.RoomType>())
+                    @foreach (var t in Enum.GetValues<MeetingRoomSystem.Web.Utilities.Enums.RoomType>().Where(x => x != MeetingRoomSystem.Web.Utilities.Enums.RoomType.Coworking))
                     {
                         <option value="@((int)t)">@t.Label()</option>
                     }

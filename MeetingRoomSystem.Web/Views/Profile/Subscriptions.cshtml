@@ -47,10 +47,12 @@
                 var canCancel = BookingDisplay.CanCancel(b, Model.NowBaku);
                 var awaiting = BookingDisplay.IsAwaitingPayment(b, DateTime.UtcNow);
                 var plan = b.Title.Replace(BookingDisplay.CoworkingTitlePrefix, "").TrimStart(' ', '·');
+                var badgeCss = it.State == "frozen" ? "off" : BookingDisplay.StatusCss(b.Status);
                 var stateText = it.State switch
                 {
                     "active" => "Aktiv",
                     "upcoming" => "Başlayacaq",
+                    "frozen" => "Dondurulub",
                     "awaiting" => "Ödəniş gözlənilir",
                     "pending" => "Təsdiq gözləyir",
                     "ended" => "Bitib",
@@ -60,7 +62,7 @@
                     <div class="pf-sub-main">
                         <div class="pf-sub-head">
                             <h3>Coworking · @plan</h3>
-                            <span class="pf-st @BookingDisplay.StatusCss(b.Status)">@stateText</span>
+                            <span class="pf-st @badgeCss">@stateText</span>
                         </div>
                         <ul class="pf-sub-facts">
                             <li><span>Müddət</span><b>@BookingDisplay.When(b)</b></li>
@@ -68,6 +70,10 @@
                             @if (pay != BookingPaymentStatus.NotRequired)
                             {
                                 <li><span>Ödəniş</span><b>@pay.Label()</b></li>
+                            }
+                            @if (it.State == "frozen")
+                            {
+                                <li><span>Qalan müddət</span><b>@(b.FrozenRemainingDays ?? 0) gün</b></li>
                             }
                         </ul>
                         @if (b.Status is BookingStatus.Rejected or BookingStatus.Cancelled && !string.IsNullOrWhiteSpace(b.RejectionReason))
@@ -78,6 +84,19 @@
                             @if (awaiting)
                             {
                                 <a class="btn btn-lantern btn-sm" asp-controller="Payment" asp-action="Checkout" asp-route-id="@b.Id">Ödənişə keç</a>
+                            }
+                            @if (it.CanFreeze)
+                            {
+                                <form method="post" asp-controller="Profile" asp-action="FreezeSubscription" asp-route-id="@b.Id"
+                                      data-confirm="Abunəliyi dondurmaq istədiyinizə əminsiniz? Qalan günlər saxlanılacaq, yer digər istifadəçilər üçün açılacaq. Yenidən aktiv etmək üçün boş yer olmalıdır. Dondurma hüququ: @(2 - b.FreezeCount) dəfə.">
+                                    <button type="submit" class="btn btn-wood btn-sm">Dondur</button>
+                                </form>
+                            }
+                            @if (it.State == "frozen")
+                            {
+                                <form method="post" asp-controller="Profile" asp-action="UnfreezeSubscription" asp-route-id="@b.Id">
+                                    <button type="submit" class="btn btn-lantern btn-sm">Aktiv et</button>
+                                </form>
                             }
                             @if (it.CanRenew)
                             {
@@ -94,7 +113,11 @@
                         </div>
                     </div>
 
-                    @if (!string.IsNullOrEmpty(it.QrToken))
+                    @if (it.State == "frozen")
+                    {
+                        <div class="pf-sub-qr"><small>Abunəlik dondurulub. QR aktiv ediləndən sonra yenidən görünəcək.</small></div>
+                    }
+                    else if (!string.IsNullOrEmpty(it.QrToken))
                     {
                         <a class="pf-sub-qr" href="/Qr/@it.QrToken" title="QR-ı böyüt">
                             <img src="/Qr/@it.QrToken/image" width="132" height="132" alt="Giriş QR kodu" loading="lazy" />
