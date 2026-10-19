@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using MeetingRoomSystem.Web.Models;
 using MeetingRoomSystem.Web.Utilities;
 using MeetingRoomSystem.Web.Utilities.Enums;
+using MeetingRoomSystem.Web.Utilities.Extensions;
 using MeetingRoomSystem.Web.Utilities.RateLimiting;
 using MeetingRoomSystem.Web.ViewModels.Profiles;
 
@@ -160,6 +161,150 @@ namespace MeetingRoomSystem.Web.Controllers
                 ? LocalRedirect(returnUrl)
                 : RedirectToAction(nameof(Bookings));
 
+
+        [HttpGet]
+        public async Task<IActionResult> Calendar()
+        {
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+
+            var (user, failure) = await LoadUserAsync(client);
+            if (failure != null) return failure;
+
+            var vm = new ProfileCalendarVM { FullRefundHours = FullRefundHours, NowBaku = BakuTime.Now };
+            vm.FillHeader(user!.Name, user.Surname, user.Email, user.Company, "calendar");
+            return View(vm);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> CalendarEvents(DateTime start, DateTime end, bool includeClosed = false)
+        {
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+            var all = new List<BookingDto>();
+
+            for (var page = 1; page <= CalendarMaxPages; page++)
+            {
+                var url = $"api/bookings/my?dateFrom={start:yyyy-MM-dd}&dateTo={end:yyyy-MM-dd}" +
+                          $"&sortAscending=true&page={page}&pageSize=100";
+
+                HttpResponseMessage response;
+                try
+                {
+                    response = await client.GetAsync(url);
+                }
+                catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+                {
+                    return StatusCode(503, new { error = ServerUnavailableMessage });
+                }
+
+                if (response.StatusCode == HttpStatusCode.Unauthorized)
+                    return StatusCode(401, new { error = "Sessiya başa çatıb. Yenidən daxil olun." });
+
+                if (!response.IsSuccessStatusCode)
+                    return StatusCode((int)response.StatusCode, new { error = "Bronlar yüklənmədi." });
+
+                var result = await response.Content.ReadFromJsonAsync<PagedResultDto<BookingDto>>(JsonOptions);
+                if (result == null || result.Items.Count == 0)
+                    break;
+
+                all.AddRange(result.Items);
+                if (all.Count >= result.TotalCount)
+                    break;
+            }
+
+            if (!includeClosed)
+                all = all.Where(b => b.Status is BookingStatus.Confirmed or BookingStatus.Pending or BookingStatus.AwaitingPayment).ToList();
+
+            var nowBaku = BakuTime.Now;
+            var utcNow = DateTime.UtcNow;
+            var calendarUrl = Url.Action(nameof(Calendar), "Profile") ?? "/Profile/Calendar";
+
+            var events = all.Select(b =>
+            {
+                var closed = b.Status is BookingStatus.Cancelled or BookingStatus.Rejected or BookingStatus.PaymentExpired;
+                var waiting = b.Status is BookingStatus.Pending or BookingStatus.AwaitingPayment;
+                var coworking = BookingDisplay.IsCoworkingSubscription(b);
+                var past = b.EndTime < nowBaku;
+                var pay = b.PaymentStatus ?? BookingPaymentStatus.NotRequired;
+                var change = b.Status == BookingStatus.Confirmed ? b.PendingChange : null;
+
+                var color = closed ? "#b8ad98"
+                          : coworking ? "#0f766e"
+                          : b.Status == BookingStatus.Pending ? "#d9a521"
+                          : b.Status == BookingStatus.AwaitingPayment ? "#2b6a99"
+                          : "#2f6b3a";
+
+                var classes = new List<string>();
+                if (closed) classes.Add("cal-ev-closed");
+                if (waiting) classes.Add("cal-ev-waiting");
+                if (past && !closed) classes.Add("cal-ev-past");
+
+                string? changeText = null;
+                if (change != null)
+                {
+                    changeText = (change.Status == BookingChangeStatus.AwaitingPayment
+                                     ? "Dəyişiklik təsdiqləndi, əlavə ödəniş gözlənilir"
+                                     : "Dəyişiklik sorğusu admin təsdiqini gözləyir")
+                                 + $": {change.RoomName}, {BookingDisplay.ChangeWhen(change, b.Type)} "
+                                 + $"({(change.Difference > 0 ? "+" : "")}{change.Difference:0.##} ₼)";
+                }
+
+                var canCancel = !coworking && BookingDisplay.CanCancel(b, nowBaku);
+
+                return new
+                {
+                    id = b.Id.ToString(),
+                    title = coworking ? b.Title : $"{b.RoomName}: {b.Title}",
+                    start = b.StartTime,
+                    end = b.EndTime,
+                    allDay = b.Type == BookingType.Monthly,
+                    backgroundColor = color,
+                    borderColor = color,
+                    textColor = b.Status == BookingStatus.Pending ? "#2b1a0e" : "#ffffff",
+                    classNames = classes.ToArray(),
+                    extendedProps = new
+                    {
+                        roomName = b.RoomName,
+                        bookingTitle = b.Title,
+                        status = b.Status.ToString(),
+                        statusLabel = b.Status.Label(),
+                        statusCss = BookingDisplay.StatusCss(b.Status),
+                        when = BookingDisplay.When(b),
+                        typeLabel = coworking ? "Coworking abunəliyi" : b.Type == BookingType.Hourly ? "Saatlıq" : "Aylıq",
+                        price = b.TotalPrice.ToString("0.##"),
+                        participants = b.Participants?.Count ?? 0,
+                        note = b.Note,
+                        reason = closed ? b.RejectionReason : null,
+                        paymentLabel = pay != BookingPaymentStatus.NotRequired ? pay.Label() : null,
+                        changeText,
+                        isCoworking = coworking,
+                        isClosed = closed,
+                        isPast = past,
+                        canPay = BookingDisplay.IsAwaitingPayment(b, utcNow),
+                        canPayChange = BookingDisplay.IsChangeAwaitingPayment(b, utcNow),
+                        canWithdraw = change != null,
+                        canEdit = BookingDisplay.CanEdit(b, nowBaku),
+                        canExtend = BookingDisplay.CanExtend(b, nowBaku),
+                        canCancel,
+                        canRebook = !coworking && (closed || (b.Status == BookingStatus.Confirmed && past)),
+                        cancelConfirm = canCancel ? BookingDisplay.CancelConfirm(b, nowBaku, FullRefundHours) : null,
+                        checkoutUrl = Url.Action("Checkout", "Payment", new { id = b.Id }),
+                        editUrl = Url.Action("Edit", "Booking", new { id = b.Id }),
+                        extendUrl = Url.Action("Extend", "Booking", new { id = b.Id }),
+                        withdrawUrl = Url.Action("WithdrawChange", "Booking", new { id = b.Id }),
+                        cancelUrl = Url.Action(nameof(CancelBooking), "Profile", new { id = b.Id }),
+                        rebookUrl = Url.Action("Create", "Booking", new { roomId = b.RoomId }),
+                        returnUrl = calendarUrl,
+                        subscriptionsUrl = Url.Action(nameof(Subscriptions), "Profile")
+                    }
+                };
+            }).ToList();
+
+            return Json(events, CalendarJsonOptions);
+        }
+
+        private const int CalendarMaxPages = 20;
+
+        private static readonly JsonSerializerOptions CalendarJsonOptions = new(JsonSerializerDefaults.Web);
 
         [HttpGet]
         public async Task<IActionResult> Subscriptions()
