@@ -286,6 +286,8 @@ else
                                 "pending" => "warning",
                                 "awaiting" => "info",
                                 "ended" => "light",
+                                "rejected" => "danger",
+                                "expired" => "dark",
                                 _ => "secondary",
                             };
                             var cancelWarning = b.OrganiserName + " adlı abunəçinin «" + b.Title + "» abunəliyi ləğv ediləcək."
@@ -314,6 +316,7 @@ else
                                     }
                                 </td>
                                 <td class="text-end text-nowrap">
+                                    @await Html.PartialAsync("_DetailsButton", b.Id)
                                     @if (r.CanApprove)
                                     {
                                         <form method="post" asp-area="Admin" asp-controller="Coworking" asp-action="Approve" class="d-inline">

@@ -99,7 +99,10 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             "pending" => "Təsdiq gözləyir",
             "awaiting" => "Ödəniş gözləyir",
             "ended" => "Bitib",
-            _ => "Ləğv/rədd",
+            "cancelled" => "Ləğv edilib",
+            "rejected" => "Rədd edilib",
+            "expired" => "Ödəniş vaxtı bitib",
+            _ => "Bağlı",
         };
 
         private static string StateOf(BookingDto b, DateTime now)
@@ -116,6 +119,9 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             {
                 BookingStatus.Pending => "pending",
                 BookingStatus.AwaitingPayment => "awaiting",
+                BookingStatus.Cancelled => "cancelled",
+                BookingStatus.Rejected => "rejected",
+                BookingStatus.PaymentExpired => "expired",
                 _ => "closed",
             };
         }
@@ -170,7 +176,9 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             vm.PendingCount = states.Values.Count(s => s == "pending");
             vm.AwaitingPaymentCount = states.Values.Count(s => s == "awaiting");
             vm.EndedCount = states.Values.Count(s => s == "ended");
-            vm.ClosedCount = states.Values.Count(s => s == "closed");
+            vm.CancelledCount = states.Values.Count(s => s == "cancelled");
+            vm.RejectedCount = states.Values.Count(s => s == "rejected");
+            vm.PaymentExpiredCount = states.Values.Count(s => s == "expired");
 
             vm.Filters = new List<CoworkingFilterVM>
             {
@@ -182,7 +190,9 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 new("pending", "Təsdiq gözləyir", vm.PendingCount),
                 new("awaiting", "Ödəniş gözləyir", vm.AwaitingPaymentCount),
                 new("ended", "Bitib", vm.EndedCount),
-                new("closed", "Ləğv/rədd", vm.ClosedCount),
+                new("cancelled", "Ləğv edilib", vm.CancelledCount),
+                new("rejected", "Rədd edilib", vm.RejectedCount),
+                new("expired", "Ödəniş vaxtı bitib", vm.PaymentExpiredCount),
             };
 
             // Doluluq (dondurulmuşlar yer tutmur)
@@ -205,7 +215,9 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 "pending" => all.Where(b => states[b.Id] == "pending"),
                 "awaiting" => all.Where(b => states[b.Id] == "awaiting"),
                 "ended" => all.Where(b => states[b.Id] == "ended"),
-                "closed" => all.Where(b => states[b.Id] == "closed"),
+                "cancelled" => all.Where(b => states[b.Id] == "cancelled"),
+                "rejected" => all.Where(b => states[b.Id] == "rejected"),
+                "expired" => all.Where(b => states[b.Id] == "expired"),
                 _ => all,
             };
 
