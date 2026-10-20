@@ -1,0 +1,290 @@
+﻿@using System.Text.Json
+@using MeetingRoomSystem.Web.Models
+@using MeetingRoomSystem.Web.Utilities.Enums
+@{
+    var chart = ViewData["Chart"] as string ?? "status";
+    var dashboard = ViewData["Dashboard"] as DashboardSummaryDto;
+    var dateFrom = ViewData["DateFrom"] as DateTime?;
+    var dateTo = ViewData["DateTo"] as DateTime?;
+    var groupBy = ViewData["GroupBy"] as RevenueGroupBy? ?? RevenueGroupBy.Day;
+
+    var stats = dashboard?.Summary;
+    var revenuePoints = dashboard?.RevenueTrend?.Points ?? new List<RevenuePointDto>();
+    var topRooms = dashboard?.TopRooms ?? new List<RoomPerformanceDto>();
+    var topOrganisers = dashboard?.TopOrganisers ?? new List<OrganiserPerformanceDto>();
+    var cancellationTrend = dashboard?.CancellationTrend ?? new List<CancellationPointDto>();
+    var roomCancellations = dashboard?.RoomCancellations ?? new List<RoomCancellationDto>();
+
+    var isTrend = chart == "revenue-trend" || chart == "cancellation-trend";
+
+    var title = chart switch
+    {
+        "status" => "Status bölgüsü",
+        "top-rooms" => "Ən çox bron edilən otaqlar",
+        "room-revenue" => "Otaqlar üzrə gəlir",
+        "revenue-trend" => "Gəlir trendi",
+        "cancellation-trend" => "Ləğv edilmə trendi",
+        "top-organisers" => "Ən aktiv təşkilatçılar",
+        _ => "Otaqlar üzrə ləğv edilmələr"
+    };
+
+    string Period(DateTime d) => groupBy switch
+    {
+        RevenueGroupBy.Month => d.ToString("MMMM yyyy"),
+        RevenueGroupBy.Week => $"{d:dd.MM.yyyy} həftəsi",
+        _ => d.ToString("dd.MM.yyyy")
+    };
+
+    string J(object value) => JsonSerializer.Serialize(value);
+
+    var labels = new List<string>();
+    var values = new List<decimal>();
+    var seriesName = "Bron sayı";
+    var chartType = "bar";
+
+    switch (chart)
+    {
+        case "status":
+            chartType = "doughnut";
+            labels = new List<string> { "Təsdiqlənib", "Ləğv edilib", "Gözləyir", "Ödəniş gözlənilir", "Ödəniş vaxtı bitib", "Rədd edilib" };
+            values = new List<decimal>
+            {
+                stats?.ConfirmedCount ?? 0, stats?.CancelledCount ?? 0, stats?.PendingCount ?? 0,
+                stats?.AwaitingPaymentCount ?? 0, stats?.PaymentExpiredCount ?? 0, stats?.RejectedCount ?? 0
+            };
+            break;
+        case "top-rooms":
+            labels = topRooms.Select(r => r.RoomName).ToList();
+            values = topRooms.Select(r => (decimal)r.BookingCount).ToList();
+            break;
+        case "room-revenue":
+            chartType = "doughnut";
+            seriesName = "Gəlir (₼)";
+            labels = topRooms.Select(r => r.RoomName).ToList();
+            values = topRooms.Select(r => r.TotalRevenue).ToList();
+            break;
+        case "revenue-trend":
+            chartType = "line";
+            seriesName = "Gəlir (₼)";
+            labels = revenuePoints.Select(p => Period(p.PeriodStart)).ToList();
+            values = revenuePoints.Select(p => p.Revenue).ToList();
+            break;
+        case "cancellation-trend":
+            chartType = "line";
+            seriesName = "Ləğv edilmə sayı";
+            labels = cancellationTrend.Select(p => Period(p.PeriodStart)).ToList();
+            values = cancellationTrend.Select(p => (decimal)p.CancelledCount).ToList();
+            break;
+        case "top-organisers":
+            labels = topOrganisers.Select(o => o.OrganiserName).ToList();
+            values = topOrganisers.Select(o => (decimal)o.BookingCount).ToList();
+            break;
+        default:
+            seriesName = "Ləğv edilmə sayı";
+            labels = roomCancellations.Select(r => r.RoomName).ToList();
+            values = roomCancellations.Select(r => (decimal)r.CancelledCount).ToList();
+            break;
+    }
+
+    var hasData = stats != null && values.Any(v => v != 0);
+    var total = values.Sum();
+    string Pct(decimal v) => total == 0 ? "0%" : (v * 100m / total).ToString("0.#") + "%";
+    var horizontal = chart == "top-rooms" || chart == "top-organisers";
+    var statusKeys = new[] { "Confirmed", "Cancelled", "Pending", "AwaitingPayment", "PaymentExpired", "Rejected" };
+}
+
+@section Title {
+    @title
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="mb-0">@title</h3>
+        <small class="text-muted">
+            @if (dateFrom.HasValue || dateTo.HasValue)
+            {
+                @:Seçilmiş dövr: @(dateFrom?.ToString("dd.MM.yyyy") ?? "…") – @(dateTo?.ToString("dd.MM.yyyy") ?? "…")
+            }
+            else
+            {
+                @:Tarix seçilməyib: bütün dövr üzrə məlumat göstərilir.
+            }
+        </small>
+    </div>
+    <a asp-area="Admin" asp-controller="Graphics" asp-action="Index" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Qrafiklər
+    </a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <input type="hidden" name="chart" value="@chart" />
+            <div class="col-md-3">
+                <label class="form-label">Tarixdən</label>
+                <input type="date" name="dateFrom" value="@(dateFrom?.ToString("yyyy-MM-dd"))" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Tarixədək</label>
+                <input type="date" name="dateTo" value="@(dateTo?.ToString("yyyy-MM-dd"))" class="form-control" />
+            </div>
+            @if (isTrend)
+            {
+                <div class="col-md-2">
+                    <label class="form-label">Qruplaşdırma</label>
+                    <select name="groupBy" class="form-select">
+                        <option value="Day" selected="@(groupBy == RevenueGroupBy.Day)">Gün</option>
+                        <option value="Week" selected="@(groupBy == RevenueGroupBy.Week)">Həftə</option>
+                        <option value="Month" selected="@(groupBy == RevenueGroupBy.Month)">Ay</option>
+                    </select>
+                </div>
+            }
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-outline-secondary">
+                    <i class="bi bi-search me-1"></i>Filtrlə
+                </button>
+                <a asp-area="Admin" asp-controller="Graphics" asp-action="Detail" asp-route-chart="@chart" class="btn btn-outline-danger">
+                    <i class="bi bi-x-lg me-1"></i>Təmizlə
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (stats == null)
+{
+    <div class="alert alert-warning">Məlumatlar yüklənərkən xəta baş verdi.</div>
+}
+else if (!hasData)
+{
+    <div class="alert alert-info">Seçilmiş dövr üçün məlumat yoxdur.</div>
+}
+else
+{
+    <div class="card mb-3">
+        <div class="card-body" style="height: 420px;">
+            <canvas id="detailChart"></canvas>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                @switch (chart)
+                {
+                    case "status":
+                        <thead><tr><th>Status</th><th>Say</th><th>Pay</th><th></th></tr></thead>
+                        <tbody>
+                            @for (var i = 0; i < labels.Count; i++)
+                            {
+                                <tr>
+                                    <td>@labels[i]</td>
+                                    <td>@values[i].ToString("0")</td>
+                                    <td>@Pct(values[i])</td>
+                                    <td class="text-end">
+                                        <a asp-area="Admin" asp-controller="Bookings" asp-action="AllBookings" asp-route-status="@statusKeys[i]" class="btn btn-sm btn-outline-secondary">Bronlara bax</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                        break;
+                    case "top-rooms":
+                        <thead><tr><th>#</th><th>Otaq</th><th>Bron sayı</th><th>Gəlir</th></tr></thead>
+                        <tbody>
+                            @for (var i = 0; i < topRooms.Count; i++)
+                            {
+                                <tr><td>@(i + 1)</td><td>@topRooms[i].RoomName</td><td>@topRooms[i].BookingCount</td><td>@topRooms[i].TotalRevenue.ToString("N2") ₼</td></tr>
+                            }
+                        </tbody>
+                        break;
+                    case "room-revenue":
+                        <thead><tr><th>#</th><th>Otaq</th><th>Gəlir</th><th>Pay</th><th>Bron sayı</th></tr></thead>
+                        <tbody>
+                            @for (var i = 0; i < topRooms.Count; i++)
+                            {
+                                <tr><td>@(i + 1)</td><td>@topRooms[i].RoomName</td><td>@topRooms[i].TotalRevenue.ToString("N2") ₼</td><td>@Pct(topRooms[i].TotalRevenue)</td><td>@topRooms[i].BookingCount</td></tr>
+                            }
+                        </tbody>
+                        break;
+                    case "revenue-trend":
+                        <thead><tr><th>Dövr</th><th>Bron sayı</th><th>Gəlir</th></tr></thead>
+                        <tbody>
+                            @foreach (var p in revenuePoints)
+                            {
+                                <tr><td>@Period(p.PeriodStart)</td><td>@p.BookingCount</td><td>@p.Revenue.ToString("N2") ₼</td></tr>
+                            }
+                        </tbody>
+                        <tfoot><tr class="fw-semibold"><td>Cəmi</td><td>@revenuePoints.Sum(p => p.BookingCount)</td><td>@revenuePoints.Sum(p => p.Revenue).ToString("N2") ₼</td></tr></tfoot>
+                        break;
+                    case "cancellation-trend":
+                        <thead><tr><th>Dövr</th><th>Ləğv edilmə sayı</th></tr></thead>
+                        <tbody>
+                            @foreach (var p in cancellationTrend)
+                            {
+                                <tr><td>@Period(p.PeriodStart)</td><td>@p.CancelledCount</td></tr>
+                            }
+                        </tbody>
+                        <tfoot><tr class="fw-semibold"><td>Cəmi</td><td>@cancellationTrend.Sum(p => p.CancelledCount)</td></tr></tfoot>
+                        break;
+                    case "top-organisers":
+                        <thead><tr><th>#</th><th>Təşkilatçı</th><th>Bron sayı</th><th>Ümumi məbləğ</th></tr></thead>
+                        <tbody>
+                            @for (var i = 0; i < topOrganisers.Count; i++)
+                            {
+                                <tr><td>@(i + 1)</td><td>@topOrganisers[i].OrganiserName</td><td>@topOrganisers[i].BookingCount</td><td>@topOrganisers[i].TotalSpent.ToString("N2") ₼</td></tr>
+                            }
+                        </tbody>
+                        break;
+                    default:
+                        <thead><tr><th>#</th><th>Otaq</th><th>Ləğv edilmə sayı</th></tr></thead>
+                        <tbody>
+                            @for (var i = 0; i < roomCancellations.Count; i++)
+                            {
+                                <tr><td>@(i + 1)</td><td>@roomCancellations[i].RoomName</td><td>@roomCancellations[i].CancelledCount</td></tr>
+                            }
+                        </tbody>
+                        break;
+                }
+            </table>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+
+    <script>
+        (function () {
+            var dark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+            Chart.defaults.color = dark ? '#adb5bd' : '#495057';
+            Chart.defaults.borderColor = dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.1)';
+            Chart.defaults.elements.arc.borderColor = dark ? '#212529' : '#ffffff';
+        })();
+
+        document.addEventListener('admin-theme-changed', function () { location.reload(); });
+
+        Chart.defaults.font.family = "'Source Sans 3', sans-serif";
+
+        var el = document.getElementById('detailChart');
+        if (el) {
+            var palette = ['#0d6efd', '#198754', '#ffc107', '#dc3545', '#6f42c1', '#20c997', '#fd7e14', '#6610f2'];
+            var type = '@chartType';
+            var chartKey = '@chart';
+            var colorByKey = { 'status': ['#198754', '#dc3545', '#ffc107', '#0dcaf0', '#6c757d', '#fd7e14'], 'cancellation-trend': '#dc3545', 'room-cancellations': '#dc3545', 'top-organisers': '#6f42c1' };
+            var fill = colorByKey[chartKey] || (type === 'doughnut' ? palette : '#0d6efd');
+            var dataset = { label: '@seriesName', data: @Html.Raw(J(values)), backgroundColor: fill };
+
+            if (type === 'line') {
+                dataset.borderColor = fill;
+                dataset.backgroundColor = chartKey === 'cancellation-trend' ? 'rgba(220,53,69,0.15)' : 'rgba(13,110,253,0.15)';
+                dataset.fill = true;
+                dataset.tension = 0.3;
+            }
+
+            var options = { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: type === 'doughnut', position: 'bottom' } } };
+            if (@(horizontal ? "true" : "false")) { options.indexAxis = 'y'; }
+
+            new Chart(el, { type: type, data: { labels: @Html.Raw(J(labels)), datasets: [dataset] }, options: options });
+        }
+    </script>
+}
