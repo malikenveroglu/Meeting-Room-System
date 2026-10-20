@@ -30,6 +30,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
             var bookings = await query
                 .Select(b => new
                 {
+                    b.Id,
                     b.RoomId,
                     b.RoomName,
                     b.OrganiserId,
@@ -64,7 +65,20 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
             var averageBookingPrice = revenueCount == 0 ? 0 : Math.Round(totalRevenue / revenueCount, 2);
 
             var awaiting = bookings.Where(b => b.Status == BookingStatus.AwaitingPayment).ToList();
-            var refunded = bookings.Where(b => b.PaymentStatus == BookingPaymentStatus.Refunded).ToList();
+            
+            var bookingIds = bookings.Select(b => b.Id).ToList();
+            var refundedByBooking = bookingIds.Count == 0
+                ? new Dictionary<long, decimal>()
+                : await _context.Payments
+                    .Where(p => bookingIds.Contains(p.BookingId) && p.RefundedAmount > 0)
+                    .GroupBy(p => p.BookingId)
+                    .Select(g => new { BookingId = g.Key, Amount = g.Sum(p => p.RefundedAmount ?? 0m) })
+                    .ToDictionaryAsync(x => x.BookingId, x => x.Amount, cancellationToken);
+
+            var refunded = bookings
+                .Where(b => b.PaymentStatus == BookingPaymentStatus.Refunded || refundedByBooking.ContainsKey(b.Id))
+                .ToList();
+            var refundedAmount = refunded.Sum(b => refundedByBooking.TryGetValue(b.Id, out var amt) ? amt : b.TotalPrice);
             var refundPending = bookings.Where(b => b.PaymentStatus == BookingPaymentStatus.RefundPending).ToList();
             var paymentExpiredCount = bookings.Count(b => b.Status == BookingStatus.PaymentExpired);
 
@@ -113,7 +127,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
                 mostBookedRoom, busiestFloor, topOrganiser, rejectedCount,
                 paymentExpiredCount,
                 awaiting.Count, awaiting.Sum(b => b.TotalPrice),
-                refunded.Count, refunded.Sum(b => b.TotalPrice),
+                refunded.Count, refundedAmount,
                 refundPending.Count, refundPending.Sum(b => b.TotalPrice),
                 forfeited.Count, forfeited.Sum(b => b.TotalPrice));
         }
