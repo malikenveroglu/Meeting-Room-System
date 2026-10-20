@@ -65,7 +65,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
             var averageBookingPrice = revenueCount == 0 ? 0 : Math.Round(totalRevenue / revenueCount, 2);
 
             var awaiting = bookings.Where(b => b.Status == BookingStatus.AwaitingPayment).ToList();
-            
+
             var bookingIds = bookings.Select(b => b.Id).ToList();
             var refundedByBooking = bookingIds.Count == 0
                 ? new Dictionary<long, decimal>()
@@ -119,6 +119,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
             }
 
             var rejectedCount = bookings.Count(b => b.Status == BookingStatus.Rejected);
+            var pendingCount = bookings.Count(b => b.Status == BookingStatus.Pending);
 
             return new BookingStatsResponse(
                 totalBookings, confirmedCount, cancelledCount, cancellationRate,
@@ -129,7 +130,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
                 awaiting.Count, awaiting.Sum(b => b.TotalPrice),
                 refunded.Count, refundedAmount,
                 refundPending.Count, refundPending.Sum(b => b.TotalPrice),
-                forfeited.Count, forfeited.Sum(b => b.TotalPrice));
+                forfeited.Count, forfeited.Sum(b => b.TotalPrice),
+                pendingCount);
         }
     }
 }
