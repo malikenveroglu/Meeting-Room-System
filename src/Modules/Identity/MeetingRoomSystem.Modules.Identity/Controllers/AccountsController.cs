@@ -100,7 +100,7 @@ namespace MeetingRoomSystem.Modules.Identity.Controllers
 
         [Authorize]
         [HttpPut("me/avatar")]
-        [RequestSizeLimit(3 * 1024 * 1024)]
+        [RequestSizeLimit(6 * 1024 * 1024)]
         public async Task<IActionResult> UploadMyAvatar(IFormFile photo)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);

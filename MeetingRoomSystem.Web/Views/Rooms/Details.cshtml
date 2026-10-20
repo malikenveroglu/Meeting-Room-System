@@ -155,6 +155,7 @@
                             </div>
                             <button type="submit" class="btn btn-outline-dark btn-sm">Göstər</button>
                             <span class="tl-hint">Kimin bron etdiyi göstərilmir, yalnız məşğul saatlar.</span>
+                            <button type="button" class="btn btn-lantern btn-sm" data-room-cal>Təqvimlə bax</button>
                         </form>
 
                         <div class="tl-strip" role="img" aria-label="Seçilmiş gün üzrə məşğul saatlar">
@@ -210,6 +211,7 @@
                             </div>
                             <button type="submit" class="btn btn-outline-dark btn-sm">Göstər</button>
                             <span class="tl-hint">Kimin icarəyə götürdüyü göstərilmir, yalnız məşğul günlər.</span>
+                            <button type="button" class="btn btn-lantern btn-sm" data-room-cal>Təqvimlə bax</button>
                         </form>
 
                         <div class="tl-strip" id="monthStrip" data-month-start="@mt.StartText" data-days="@mt.Days" role="img" aria-label="Seçilmiş ay üzrə məşğul günlər">
@@ -389,6 +391,11 @@
         <img class="lb-img" id="lbImg" alt="" />
         <span class="lb-count" id="lbCount"></span>
     </div>
+}
+
+@if (Model.IsAuthenticated)
+{
+    <partial name="_RoomCalendar" model="Model" />
 }
 
 @section Scripts {

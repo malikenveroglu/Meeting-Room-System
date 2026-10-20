@@ -5,7 +5,7 @@ namespace MeetingRoomSystem.Modules.Identity.Services.Implementations
 {
     internal static class AvatarStorage
     {
-        public const long MaxBytes = 2 * 1024 * 1024;
+        public const long MaxBytes = 5 * 1024 * 1024;
         private const string Folder = "avatars";
 
         public static async Task<string> SaveAsync(IFormFile file, IWebHostEnvironment env, CancellationToken ct)
@@ -13,7 +13,7 @@ namespace MeetingRoomSystem.Modules.Identity.Services.Implementations
             if (file.Length == 0)
                 throw new ArgumentException("Şəkil faylı boşdur.");
             if (file.Length > MaxBytes)
-                throw new ArgumentException("Şəkil 2 MB-dan böyük ola bilməz.");
+                throw new ArgumentException("Şəkil 5 MB-dan böyük ola bilməz.");
 
             await using var input = file.OpenReadStream();
             var header = new byte[12];

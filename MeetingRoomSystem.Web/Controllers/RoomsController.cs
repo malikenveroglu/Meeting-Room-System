@@ -49,8 +49,6 @@ namespace MeetingRoomSystem.Web.Controllers
                 model.EquipmentIds = new List<long>();
             }
 
-            model.EquipmentIds = model.EquipmentIds.Where(x => x > 0).Distinct().ToList();
-
             var prices = isAuth ? await GetPricesAsync(client) : new Dictionary<long, RoomDto>();
 
             if (model.Type == RoomType.Coworking)
@@ -62,6 +60,7 @@ namespace MeetingRoomSystem.Web.Controllers
 
             model.Floors = isAuth ? await GetFloorsAsync(client) : new List<PublicFloorDto>();
             model.Equipment = isAuth ? await GetEquipmentAsync(client) : new List<EquipmentDto>();
+            model.EquipmentIds = model.EquipmentIds?.Where(i => i > 0).Distinct().ToList() ?? new List<long>();
 
             DateTime? start = null, end = null;
             if (model.Date.HasValue || model.EndDate.HasValue || model.From.HasValue || model.To.HasValue)
@@ -179,6 +178,43 @@ namespace MeetingRoomSystem.Web.Controllers
             model.Coworking = cwPaged?.Items.FirstOrDefault();
             if (model.Coworking != null && prices.TryGetValue(model.Coworking.Id, out var cwPrice))
                 model.CoworkingPrice = cwPrice;
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> CalendarBusy(long id, DateTime start, DateTime end)
+        {
+            if (User.Identity?.IsAuthenticated != true)
+                return StatusCode(401, new { error = "Təqvimə baxmaq üçün daxil olun." });
+
+            var from = start.Date;
+            var days = Math.Clamp((int)Math.Ceiling((end - from).TotalDays), 1, 62);
+
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+
+            HttpResponseMessage response;
+            try
+            {
+                response = await client.GetAsync(
+                    $"api/public/rooms/{id}/busy?date={from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}&days={days}");
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+            {
+                return StatusCode(503, new { error = "Server hazırda əlçatan deyil." });
+            }
+
+            if (response.StatusCode == HttpStatusCode.NotFound)
+                return NotFound(new { error = "Otaq tapılmadı." });
+
+            if (!response.IsSuccessStatusCode)
+                return StatusCode((int)response.StatusCode, new { error = "Təqvim yüklənmədi." });
+
+            var availability = await response.Content.ReadFromJsonAsync<RoomAvailabilityDto>(JsonOptions);
+
+            var slots = (availability?.BusySlots ?? new List<BusySlotDto>())
+                .Select(s => new { start = s.Start, end = s.End })
+                .ToList();
+
+            return Json(slots);
         }
 
         [HttpGet]
@@ -422,12 +458,12 @@ namespace MeetingRoomSystem.Web.Controllers
 
         private static async Task<List<EquipmentDto>> GetEquipmentAsync(HttpClient client)
         {
-            var response = await client.GetAsync("api/equipment?pageSize=1000");
+            var response = await client.GetAsync("api/equipment?page=1&pageSize=1000");
             if (!response.IsSuccessStatusCode)
                 return new List<EquipmentDto>();
 
             var paged = await response.Content.ReadFromJsonAsync<PagedResultDto<EquipmentDto>>(JsonOptions);
-            return paged?.Items.OrderBy(e => e.Name).ToList() ?? new List<EquipmentDto>();
+            return paged?.Items ?? new List<EquipmentDto>();
         }
 
         private static async Task<Dictionary<long, RoomDto>> GetPricesAsync(HttpClient client)

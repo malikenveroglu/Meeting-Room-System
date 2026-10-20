@@ -33,7 +33,7 @@
                     <input type="file" name="avatar" id="avatarFile" accept="image/jpeg,image/png,image/webp" required />
                     <button type="submit" class="btn btn-wood btn-sm">Şəkli yüklə</button>
                 </form>
-                <small class="pf-sub">JPG, PNG və ya WebP, ən çoxu 2 MB. Kvadrat şəkil daha yaxşı görünür.</small>
+                <small class="pf-sub">JPG, PNG və ya WebP, ən çoxu 5 MB. Kvadrat şəkil daha yaxşı görünür.</small>
                 @if (!string.IsNullOrEmpty(avatar))
                 {
                     <form asp-controller="Profile" asp-action="RemoveAvatar" method="post"
@@ -146,8 +146,8 @@
             input.addEventListener('change', function () {
                 var f = input.files && input.files[0];
                 if (!f) return;
-                if (f.size > 2 * 1024 * 1024) {
-                    alert('Şəkil 2 MB-dan böyük ola bilməz.');
+                if (f.size > 5 * 1024 * 1024) {
+                    alert('Şəkil 5 MB-dan böyük ola bilməz.');
                     input.value = '';
                     return;
                 }
