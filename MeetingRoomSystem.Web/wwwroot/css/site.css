@@ -2742,6 +2742,7 @@ html {
         align-items: center;
         gap: 10px;
         background: var(--parchment);
+        color: var(--ink);
         padding: 10px 14px;
         border-radius: 14px;
         font-weight: 600;
