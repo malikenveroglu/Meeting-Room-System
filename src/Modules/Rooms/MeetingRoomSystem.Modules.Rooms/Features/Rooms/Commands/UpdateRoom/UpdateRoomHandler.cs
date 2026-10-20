@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using MeetingRoomSystem.Modules.Rooms.Data;
 using MeetingRoomSystem.Modules.Rooms.Entities;
 using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.CreateRoom;
+using MeetingRoomSystem.Shared.Contracts;
 using MeetingRoomSystem.Shared.Exceptions;
 
 namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.UpdateRoom
@@ -10,10 +11,12 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.UpdateRoom
     public class UpdateRoomHandler : IRequestHandler<UpdateRoomCommand, RoomResponse>
     {
         private readonly IRoomsDbContext _context;
+        private readonly IMediator _mediator;
 
-        public UpdateRoomHandler(IRoomsDbContext context)
+        public UpdateRoomHandler(IRoomsDbContext context, IMediator mediator)
         {
             _context = context;
+            _mediator = mediator;
         }
 
         public async Task<RoomResponse> Handle(UpdateRoomCommand request, CancellationToken cancellationToken)
@@ -46,6 +49,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.UpdateRoom
             if (equipmentCount != distinctEquipmentIds.Count)
                 throw new NotFoundException("Seçilmiş avadanlıqlardan biri və ya bir neçəsi tapılmadı.");
 
+            var oldName = room.Name;
             room.Name = request.Name;
             room.Capacity = request.Capacity;
             room.FloorId = request.FloorId;
@@ -58,6 +62,9 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.UpdateRoom
             }
 
             await _context.SaveChangesAsync(cancellationToken);
+
+            if (!string.Equals(oldName, room.Name, StringComparison.Ordinal))
+                await _mediator.Publish(new RoomRenamedNotification(room.Id, room.Name), cancellationToken);
 
             var equipmentNames = await _context.Equipment
                 .Where(e => distinctEquipmentIds.Contains(e.Id))

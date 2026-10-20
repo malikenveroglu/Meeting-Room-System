@@ -1,0 +1,284 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Rooms.RoomDetailsVM
+@using MeetingRoomSystem.Web.Utilities
+
+<dialog id="roomCalDialog" class="rc-dialog" aria-labelledby="rcTitle"
+        data-url="@Url.Action("CalendarBusy", "Rooms", new { id = Model.Room.Id })"
+        data-hourly="@(Model.IsHourly ? "1" : "0")"
+        data-today="@BakuTime.Today.ToString("yyyy-MM-dd")">
+    <div class="rc-head">
+        <h3 id="rcTitle">@Model.Room.Name: təqvim</h3>
+        <button type="button" class="rc-x" id="rcClose" aria-label="Bağla">&times;</button>
+    </div>
+    <p class="rc-hint">
+        Kimin bron etdiyi göstərilmir, yalnız məşğul vaxtlar.
+        @if (Model.IsHourly)
+        {
+            <text>Həftə və ya Gün görünüşündə boş vaxtı sürüşdürərək seçsəniz, bron formasına köçürülür.</text>
+        }
+    </p>
+    <div id="rcCal"></div>
+    <div class="rc-legend">
+        <span><i class="rc-free"></i>Boş</span>
+        <span><i class="rc-busy"></i>Məşğul</span>
+        <span id="rcErr" class="rc-err" hidden></span>
+    </div>
+</dialog>
+
+<style>
+    .rc-dialog {
+        width: min(560px, calc(100% - 32px));
+        max-height: calc(100% - 32px);
+        overflow: auto;
+        border: 1px solid #e6d9bb;
+        border-radius: 18px;
+        padding: 18px 20px 16px;
+        background: #fff;
+        color: var(--ink);
+        font-family: var(--font-body);
+    }
+
+        .rc-dialog::backdrop {
+            background: rgba(10, 20, 36, .55);
+        }
+
+    .rc-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+        .rc-head h3 {
+            margin: 0 0 6px;
+            font-size: 1.3rem;
+            color: var(--wood-dark);
+            overflow-wrap: anywhere;
+        }
+
+    .rc-x {
+        border: 0;
+        background: none;
+        font-size: 1.8rem;
+        line-height: 1;
+        cursor: pointer;
+        color: var(--muted-parchment);
+    }
+
+    .rc-hint {
+        margin: 0 0 12px;
+        font-size: .9rem;
+        color: var(--muted-parchment);
+    }
+
+    #rcCal {
+        --fc-border-color: #e6d9bb;
+        --fc-button-bg-color: var(--wood-dark);
+        --fc-button-border-color: var(--wood-dark);
+        --fc-button-hover-bg-color: #2B1A0E;
+        --fc-button-hover-border-color: #2B1A0E;
+        --fc-button-active-bg-color: var(--night);
+        --fc-button-active-border-color: var(--night);
+        --fc-today-bg-color: rgba(242, 193, 78, .18);
+        --fc-page-bg-color: #fff;
+        --fc-neutral-bg-color: var(--parchment-2);
+        font-size: .85rem;
+    }
+
+        #rcCal .fc-toolbar {
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        #rcCal .fc-toolbar-title {
+            font-family: var(--font-display);
+            color: var(--wood-dark);
+            font-size: 1.15rem;
+        }
+
+        #rcCal .fc-button {
+            font-family: var(--font-body);
+            text-transform: none;
+            border-radius: 999px;
+            padding: .25em .65em;
+        }
+
+        #rcCal .fc-event {
+            cursor: default;
+        }
+
+    .rc-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 18px;
+        margin-top: 10px;
+        font-size: .88rem;
+        color: var(--muted-parchment);
+    }
+
+        .rc-legend i {
+            display: inline-block;
+            width: .75rem;
+            height: .75rem;
+            border-radius: 3px;
+            margin-right: .4rem;
+            vertical-align: -1px;
+            border: 1px solid #c9b98f;
+        }
+
+    .rc-free {
+        background: #fff;
+    }
+
+    .rc-busy {
+        background: #c0392b;
+        border-color: #c0392b !important;
+    }
+
+    .rc-err {
+        color: #7a1f12;
+        font-weight: 700;
+    }
+</style>
+
+<script>
+    (function () {
+        'use strict';
+
+        var dlg = document.getElementById('roomCalDialog');
+        if (!dlg) return;
+
+        var buttons = document.querySelectorAll('[data-room-cal]');
+        var host = document.getElementById('rcCal');
+        var errBox = document.getElementById('rcErr');
+        var url = dlg.dataset.url;
+        var hourly = dlg.dataset.hourly === '1';
+        var today = dlg.dataset.today;
+        var cal = null;
+
+        document.getElementById('rcClose').addEventListener('click', function () { dlg.close(); });
+        dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+
+        function pad(n) { return String(n).padStart(2, '0'); }
+
+        function naive(d) {
+            return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+                'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+        }
+
+        function dateStr(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+        function timeStr(d) { return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+
+        function loadScript(src) {
+            return new Promise(function (resolve, reject) {
+                var s = document.createElement('script');
+                s.src = src;
+                s.onload = resolve;
+                s.onerror = reject;
+                document.head.appendChild(s);
+            });
+        }
+
+        var libReady = null;
+        function ensureLib() {
+            if (window.FullCalendar) return Promise.resolve();
+            if (!libReady) {
+                libReady = loadScript('https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js')
+                    .then(function () {
+                        return loadScript('https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/locales/az.global.min.js')
+                            .catch(function () { /* yerli dil olmasa da təqvim işləyir */ });
+                    });
+            }
+            return libReady;
+        }
+
+        function fillBookingForm(start, end) {
+            var map = {
+                bd: dateStr(start), bf: timeStr(start),
+                be: dateStr(end), bt: timeStr(end)
+            };
+            var ok = true;
+            Object.keys(map).forEach(function (id) {
+                var el = document.getElementById(id);
+                if (!el) { ok = false; return; }
+                el.value = map[id];
+                ['input', 'change'].forEach(function (ev) { el.dispatchEvent(new Event(ev, { bubbles: true })); });
+            });
+            if (!ok) return;
+            dlg.close();
+            var box = document.getElementById('bookBox');
+            if (box) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function build() {
+            if (cal) return;
+
+            cal = new FullCalendar.Calendar(host, {
+                locale: 'az',
+                timeZone: 'local',
+                firstDay: 1,
+                initialView: 'dayGridMonth',
+                height: 460,
+                validRange: { start: today },
+                nowIndicator: true,
+                navLinks: hourly,
+                dayMaxEvents: true,
+                allDaySlot: false,
+                slotDuration: '00:30:00',
+                slotLabelFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
+                eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
+                scrollTime: '08:00:00',
+                headerToolbar: hourly
+                    ? { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridDay' }
+                    : { left: 'prev,next today', center: 'title', right: '' },
+                buttonText: { today: 'Bu gün', month: 'Ay', week: 'Həftə', day: 'Gün' },
+                selectable: hourly,
+                selectMirror: true,
+                selectOverlap: false,
+                selectAllow: function (info) { return info.start > new Date() && !info.allDay; },
+
+                events: function (info, success, failure) {
+                    var params = new URLSearchParams({ start: naive(info.start), end: naive(info.end) });
+                    fetch(url + (url.indexOf('?') === -1 ? '?' : '&') + params.toString(), { headers: { 'Accept': 'application/json' } })
+                        .then(function (r) {
+                            if (!r.ok) throw new Error('HTTP ' + r.status);
+                            return r.json();
+                        })
+                        .then(function (slots) {
+                            errBox.hidden = true;
+                            success(slots.map(function (s) {
+                                return hourly
+                                    ? { title: 'Məşğul', start: s.start, end: s.end, color: '#c0392b' }
+                                    : { start: s.start, end: s.end, allDay: true, display: 'background', color: '#c0392b' };
+                            }));
+                        })
+                        .catch(function (err) {
+                            errBox.textContent = 'Təqvim yüklənmədi.';
+                            errBox.hidden = false;
+                            failure(err);
+                        });
+                },
+
+                select: function (info) {
+                    fillBookingForm(info.start, info.end);
+                    cal.unselect();
+                }
+            });
+
+            cal.render();
+        }
+
+        buttons.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                ensureLib().then(function () {
+                    dlg.showModal();
+                    build();
+                    cal.updateSize();
+                }).catch(function () {
+                    errBox.textContent = 'Təqvim yüklənmədi. İnternet bağlantısını yoxlayın.';
+                    errBox.hidden = false;
+                    dlg.showModal();
+                });
+            });
+        });
+    })();
+</script>

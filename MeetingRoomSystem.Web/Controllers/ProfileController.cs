@@ -514,7 +514,7 @@ namespace MeetingRoomSystem.Web.Controllers
             return RedirectToAction(nameof(Account));
         }
 
-        private const long MaxAvatarBytes = 2 * 1024 * 1024;
+        private const long MaxAvatarBytes = 5 * 1024 * 1024;
 
         private static readonly string[] AvatarContentTypes = { "image/jpeg", "image/png", "image/webp" };
 
@@ -531,7 +531,7 @@ namespace MeetingRoomSystem.Web.Controllers
 
             if (avatar.Length > MaxAvatarBytes)
             {
-                TempData["Error"] = "Şəkil 2 MB-dan böyük ola bilməz.";
+                TempData["Error"] = "Şəkil 5 MB-dan böyük ola bilməz.";
                 return RedirectToAction(nameof(Account));
             }
 
@@ -607,6 +607,7 @@ namespace MeetingRoomSystem.Web.Controllers
             return RedirectToAction(nameof(Account));
         }
 
+        // Cookie-dəki avatar claim-ini yeniləyir ki, başlıqda şəkil yenidən giriş etmədən dəyişsin.
         private async Task SetAvatarClaimAsync(string? url)
         {
             var auth = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
