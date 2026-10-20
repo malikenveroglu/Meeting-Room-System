@@ -21,6 +21,9 @@ namespace MeetingRoomSystem.Web.ViewModels.Admin.Coworking
         public int AwaitingPaymentCount { get; set; }
         public int EndedCount { get; set; }
         public int ClosedCount { get; set; }
+        public int CancelledCount { get; set; }
+        public int RejectedCount { get; set; }
+        public int PaymentExpiredCount { get; set; }
         public List<CoworkingFilterVM> Filters { get; set; } = new();
         public int OccupiedToday { get; set; }
         public List<OccupancyPointVM> Forecast { get; set; } = new();

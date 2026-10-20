@@ -69,10 +69,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 TempData["Error"] = "Bronlar yüklənərkən xəta baş verdi.";
             }
 
-            var roomsResponse = await client.GetAsync("api/rooms?pageSize=1000");
-            var rooms = roomsResponse.IsSuccessStatusCode
-                ? (await roomsResponse.Content.ReadFromJsonAsync<PagedResultDto<RoomDto>>(JsonOptions))?.Items ?? new()
-                : new List<RoomDto>();
+            var rooms = await LoadFilterRoomsAsync(client);
 
             var usersResponse = await client.GetAsync("api/accounts?pageSize=1000");
             var organisers = usersResponse.IsSuccessStatusCode
@@ -190,10 +187,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 TempData["Error"] = "Bronlar yüklənərkən xəta baş verdi.";
             }
 
-            var roomsResponse = await client.GetAsync("api/rooms?pageSize=1000");
-            var rooms = roomsResponse.IsSuccessStatusCode
-                ? (await roomsResponse.Content.ReadFromJsonAsync<PagedResultDto<RoomDto>>(JsonOptions))?.Items ?? new()
-                : new List<RoomDto>();
+            var rooms = await LoadFilterRoomsAsync(client);
 
             var usersResponse = await client.GetAsync("api/accounts?pageSize=1000");
             var organisers = usersResponse.IsSuccessStatusCode
@@ -246,10 +240,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 TempData["Error"] = "Gələcək bronlar yüklənərkən xəta baş verdi.";
             }
 
-            var roomsResponse = await client.GetAsync("api/rooms?pageSize=1000");
-            var rooms = roomsResponse.IsSuccessStatusCode
-                ? (await roomsResponse.Content.ReadFromJsonAsync<PagedResultDto<RoomDto>>(JsonOptions))?.Items ?? new()
-                : new List<RoomDto>();
+            var rooms = await LoadFilterRoomsAsync(client);
 
             var usersResponse = await client.GetAsync("api/accounts?pageSize=1000");
             var organisers = usersResponse.IsSuccessStatusCode
@@ -296,10 +287,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 TempData["Error"] = "Ləğv edilmiş bronlar yüklənərkən xəta baş verdi.";
             }
 
-            var roomsResponse = await client.GetAsync("api/rooms?pageSize=1000");
-            var rooms = roomsResponse.IsSuccessStatusCode
-                ? (await roomsResponse.Content.ReadFromJsonAsync<PagedResultDto<RoomDto>>(JsonOptions))?.Items ?? new()
-                : new List<RoomDto>();
+            var rooms = await LoadFilterRoomsAsync(client);
 
             var usersResponse = await client.GetAsync("api/accounts?pageSize=1000");
             var organisers = usersResponse.IsSuccessStatusCode
@@ -650,6 +638,25 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
 
             TempData["Success"] = "Bron uğurla yaradıldı.";
             return RedirectToAction(nameof(Index));
+        }
+
+        // Filtr siyahısı: "api/rooms" coworking otağını qaytarmır, amma abunəliklər bron cədvəllərində həmin otaq üzrə görünür.
+        private static async Task<List<RoomDto>> LoadFilterRoomsAsync(HttpClient client)
+        {
+            var rooms = new List<RoomDto>();
+
+            var roomsResponse = await client.GetAsync("api/rooms?pageSize=1000");
+            if (roomsResponse.IsSuccessStatusCode)
+                rooms = (await roomsResponse.Content.ReadFromJsonAsync<PagedResultDto<RoomDto>>(JsonOptions))?.Items ?? new List<RoomDto>();
+
+            var coworkingResponse = await client.GetAsync("api/rooms?type=Coworking&pageSize=10");
+            if (coworkingResponse.IsSuccessStatusCode)
+            {
+                var coworking = (await coworkingResponse.Content.ReadFromJsonAsync<PagedResultDto<RoomDto>>(JsonOptions))?.Items ?? new List<RoomDto>();
+                rooms.AddRange(coworking.Where(c => rooms.All(r => r.Id != c.Id)));
+            }
+
+            return rooms;
         }
 
         private async Task<List<RoomDto>> SearchAvailableRoomsAsync(BookingCreateVM model)
