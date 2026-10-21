@@ -175,6 +175,17 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
                 var awaitingApproval = booking.Status == BookingStatus.Pending;
                 var notifyAdmin = !request.IsAdmin && materialChange && awaitingApproval;
                 await _notifier.UpdatedAsync(booking, previous, request.IsAdmin, awaitingApproval, notifyAdmin);
+
+                if (!request.IsAdmin && !notifyAdmin && (titleChanged || participantsChanged))
+                {
+                    var parts = new List<string>();
+                    if (titleChanged)
+                        parts.Add($"Başlıq dəyişdi: «{previous.Title}» → «{booking.Title}».");
+                    if (participantsChanged)
+                        parts.Add($"İştirakçı siyahısı dəyişdi ({previous.Participants.Count} → {booking.Participants.Count} nəfər).");
+
+                    await _notifier.CustomerActionAsync(booking, "Müştəri bronun məlumatlarını dəyişdi", string.Join(" ", parts), previous);
+                }
             }
 
             return ToResponse(booking);

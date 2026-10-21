@@ -64,8 +64,12 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Payments
             }
 
             var reasons = new Dictionary<long, string>();
+            var topUpExpired = new HashSet<long>();
             foreach (var booking in stale)
             {
+                if (booking.ChangeStatus == BookingChangeStatus.AwaitingPayment)
+                    topUpExpired.Add(booking.Id);
+
                 reasons[booking.Id] = booking.ChangeStatus == BookingChangeStatus.AwaitingPayment
                     ? "Əlavə ödəniş müddətində edilmədi. Bron köhnə halında qalır."
                     : "Dəyişiklik sorğusunun vaxtı keçdi. Bron köhnə halında qalır.";
@@ -76,7 +80,12 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Payments
             await db.SaveChangesAsync(ct);
 
             foreach (var booking in stale)
+            {
                 await notifier.ChangeClosedAsync(booking, reasons[booking.Id]);
+
+                if (topUpExpired.Contains(booking.Id))
+                    await notifier.CustomerActionAsync(booking, "Əlavə ödəniş vaxtında edilmədi", reasons[booking.Id]);
+            }
 
             _logger.LogInformation("Müddəti bitən {Count} dəyişiklik sorğusu bağlandı.", stale.Count);
         }
