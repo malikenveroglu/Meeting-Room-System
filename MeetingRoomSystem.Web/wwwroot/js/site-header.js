@@ -16,10 +16,34 @@
             }
         }
 
+        var baseMin = end.getAttribute('min');
+
         end.addEventListener('input', function () { end.dataset.auto = '0'; });
         start.addEventListener('input', function () { sync(true); });
         if (!end.value) end.dataset.auto = '1';
         sync(false);
+
+        /* "Sahələri təmizlə" düyməsi (type="reset"): yalnız bir şey doldurulanda görünür */
+        var resets = [].slice.call(form.querySelectorAll('[data-reset]'));
+        if (resets.length) {
+            var showReset = function () {
+                var filled = [].slice.call(form.elements).some(function (el) {
+                    if (el.type === 'submit' || el.type === 'reset' || el.type === 'button') return false;
+                    return el.value !== '';
+                });
+                resets.forEach(function (b) { b.hidden = !filled; });
+            };
+            form.addEventListener('input', showReset);
+            form.addEventListener('change', showReset);
+            form.addEventListener('reset', function () {
+                setTimeout(function () {
+                    if (baseMin) end.min = baseMin; else end.removeAttribute('min');
+                    end.dataset.auto = '1';
+                    showReset();
+                }, 0);
+            });
+            showReset();
+        }
     });
 })();
 

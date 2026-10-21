@@ -22,6 +22,8 @@
     var cwPhotos = Model.Coworking?.Photos.OrderByDescending(p => p.IsMain).ToList() ?? new List<MeetingRoomSystem.Web.Models.PublicRoomPhotoDto>();
     var today = BakuTime.Today.ToString("yyyy-MM-dd");
     var returnUrl = Context.Request.Path.Value + Context.Request.QueryString.Value;
+    var anyFilter = Model.Type != null || Model.Date != null || Model.From != null || Model.EndDate != null
+        || Model.To != null || Model.MinCapacity != null || Model.FloorId != null || Model.EquipmentIds.Any();
 }
 
 <section class="page-head">
@@ -112,7 +114,13 @@
                         </div>
                     }
                 </div>
-                <p class="search-note">Saatlıq bron: minimum 30 dəqiqə, maksimum 24 saat. Ofislər aylıq verilir, ona görə vaxt axtarışı onlara aid deyil.</p>
+                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;margin-top:12px">
+                    <p class="search-note" style="margin:0">Saatlıq bron: minimum 30 dəqiqə, maksimum 24 saat. Ofislər aylıq verilir, ona görə vaxt axtarışı onlara aid deyil.</p>
+                    @if (anyFilter)
+                    {
+                        <a class="btn btn-wood btn-sm" asp-controller="Rooms" asp-action="Index" id="roomSearchReset">Filtrləri sıfırla</a>
+                    }
+                </div>
             </form>
         }
         else
