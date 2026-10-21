@@ -16,6 +16,8 @@ namespace MeetingRoomSystem.Web.Controllers
             Converters = { new JsonStringEnumConverter() }
         };
 
+        private const int PopularRoomsCount = 4;
+
         private readonly IHttpClientFactory _httpClientFactory;
 
         public HomeController(IHttpClientFactory httpClientFactory)
@@ -27,8 +29,7 @@ namespace MeetingRoomSystem.Web.Controllers
         {
             var vm = new HomeIndexVM();
 
-            if (User.Identity?.IsAuthenticated != true)
-                vm.TopRooms = await LoadTopRoomsAsync();
+            vm.TopRooms = await LoadTopRoomsAsync();
 
             return View(vm);
         }
@@ -39,7 +40,7 @@ namespace MeetingRoomSystem.Web.Controllers
             {
                 var client = _httpClientFactory.CreateClient("MeetingRoomApi");
 
-                var topResponse = await client.GetAsync("api/public/reviews/top?take=8&minReviews=1");
+                var topResponse = await client.GetAsync("api/public/reviews/top?take=20&minReviews=1");
                 if (!topResponse.IsSuccessStatusCode)
                     return new List<TopRoomVM>();
 
@@ -62,6 +63,9 @@ namespace MeetingRoomSystem.Web.Controllers
                 {
                     if (rooms.TryGetValue(rating.RoomId, out var room))
                         result.Add(new TopRoomVM(room, rating));
+
+                    if (result.Count == PopularRoomsCount)
+                        break;
                 }
                 return result;
             }

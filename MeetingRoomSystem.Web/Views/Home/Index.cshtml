@@ -128,46 +128,10 @@
     </div>
 </section>
 
-@if (isAuth)
+
+@if (Model.TopRooms.Count > 0)
 {
-    <section class="section section-tickets" id="tickets">
-        <div class="container">
-            <div class="tickets-head">
-                <div>
-                    <p class="eyebrow">Üst göyərtə</p>
-                    <h2 class="section-title">Görüş otaqları üçün biletlər</h2>
-                </div>
-                <a href="/Rooms" class="more">Bütün biletlərə bax →</a>
-            </div>
-            <div class="tickets">
-                @foreach (var t in samples)
-                {
-                    <article class="ticket">
-                        <div class="ticket-top">
-                            <span>BİLET № @t.No</span><span>@t.Floor.ToUpper()</span>
-                        </div>
-                        <h3>@t.Name</h3>
-                        <p class="ticket-info">@t.Info</p>
-                        <div class="ticket-tear" aria-hidden="true"></div>
-                        <div class="ticket-foot">
-                            @if (isAuth)
-                            {
-                                <span class="ticket-price">[QİYMƏT] <span class="cur">₼</span> / saat</span>
-                            }
-                            else
-                            {
-                                <a asp-controller="Account" asp-action="Login" class="ticket-hint">Qiyməti görmək üçün daxil olun</a>
-                            }
-                            <a href="/Rooms" class="btn btn-dark btn-sm">Bron et</a>
-                        </div>
-                    </article>
-                }
-            </div>
-        </div>
-    </section>
-}
-else if (Model.TopRooms.Count >= 3)
-{
+    <link rel="stylesheet" href="~/css/popular-rooms.css" asp-append-version="true" />
     <section class="section section-tickets" id="top-rooms">
         <div class="container">
             <div class="tickets-head">
@@ -178,16 +142,14 @@ else if (Model.TopRooms.Count >= 3)
                 <a href="/Rooms" class="more">Bütün otaqlara bax →</a>
             </div>
 
-            <div class="top-slider" id="topSlider">
-                <button type="button" class="ts-btn ts-prev" aria-label="Əvvəlki otaqlar">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
-                </button>
-                <div class="ts-track" tabindex="0">
-                    @foreach (var item in Model.TopRooms)
+            <div class="cf" id="popRooms" role="region" aria-roledescription="karusel" aria-label="Ən yüksək qiymətləndirilən otaqlar">
+                <div class="cf-stage">
+                    @for (var i = 0; i < Model.TopRooms.Count; i++)
                     {
+                        var item = Model.TopRooms[i];
                         var room = item.Room;
                         var photo = room.Photos.FirstOrDefault(p => p.IsMain) ?? room.Photos.FirstOrDefault();
-                        <a class="ts-card" asp-controller="Rooms" asp-action="Details" asp-route-id="@room.Id">
+                        <a class="cf-card" data-pos="@(i == 0 ? "0" : "2")" asp-controller="Rooms" asp-action="Details" asp-route-id="@room.Id">
                             <div class="room-photo">
                                 @if (photo != null)
                                 {
@@ -197,24 +159,34 @@ else if (Model.TopRooms.Count >= 3)
                                 {
                                     <div class="ph"><partial name="~/Views/Rooms/_TypeIcon.cshtml" model="room.Type" /></div>
                                 }
+                                <span class="cf-rank">#@(i + 1)</span>
                                 <span class="chip room-badge">@room.Type.Label()</span>
                             </div>
-                            <div class="ts-body">
+                            <div class="cf-body">
                                 <h3>@room.Name</h3>
                                 <div class="room-rating">
                                     <partial name="~/Views/Rooms/_Stars.cshtml" model="item.Rating.Average" />
                                     <b>@item.Rating.Average.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)</b>
                                     <span>(@item.Rating.Count rəy)</span>
                                 </div>
-                                <p class="ts-meta">@room.Capacity nəfər · @room.FloorName</p>
-                                <span class="ts-go">Ətraflı →</span>
+                                <p class="cf-meta">@room.Capacity nəfər · @room.FloorName</p>
+                                <span class="cf-go">Ətraflı →</span>
                             </div>
                         </a>
                     }
                 </div>
-                <button type="button" class="ts-btn ts-next" aria-label="Növbəti otaqlar">
+                <button type="button" class="cf-btn cf-prev" aria-label="Əvvəlki otaq">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+                </button>
+                <button type="button" class="cf-btn cf-next" aria-label="Növbəti otaq">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
                 </button>
+                <div class="cf-dots" role="group" aria-label="Otaq seçimi">
+                    @for (var i = 0; i < Model.TopRooms.Count; i++)
+                    {
+                        <button type="button" class="@(i == 0 ? "is-on" : "")" aria-label="@(i + 1). otaq"></button>
+                    }
+                </div>
             </div>
         </div>
     </section>
@@ -278,5 +250,5 @@ else if (Model.TopRooms.Count >= 3)
 
 @section Scripts {
     <script src="~/js/ark-decks.js" asp-append-version="true"></script>
-    <script src="~/js/top-slider.js" asp-append-version="true"></script>
+    <script src="~/js/popular-rooms.js" asp-append-version="true"></script>
 }
