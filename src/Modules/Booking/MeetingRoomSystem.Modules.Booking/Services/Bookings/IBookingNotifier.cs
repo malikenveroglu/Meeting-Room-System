@@ -20,6 +20,7 @@ namespace MeetingRoomSystem.Modules.Booking.Services
         Task ChangeAppliedAsync(BookingEntity booking, BookingSnapshot previous, decimal paidAmount);
         Task ChangeClosedAsync(BookingEntity booking, string reason);
         Task ChangeWithdrawnAsync(BookingEntity booking);
+        Task CustomerActionAsync(BookingEntity booking, string title, string details, BookingSnapshot? previous = null);
         Task PaymentRefundAsync(BookingEntity booking, PaymentRefundInfo refund);
         Task SubscriptionEndingAsync(BookingEntity booking, string renewPath);
         Task SubscriptionFrozenAsync(BookingEntity booking, bool byAdmin);

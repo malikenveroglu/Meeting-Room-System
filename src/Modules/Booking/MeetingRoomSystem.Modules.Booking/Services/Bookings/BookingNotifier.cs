@@ -209,10 +209,14 @@ namespace MeetingRoomSystem.Modules.Booking.Services
             var wanted = ChangeInfo(booking);
             var current = ToInfo(booking, withPrice: true);
 
-            await NotifyUserAsync(booking.OrganiserId, "Dəyişiklik sorğunuz göndərildi",
+            var isExt = booking.ChangeIsExtension;
+
+            await NotifyUserAsync(booking.OrganiserId, isExt ? "Uzatma sorğunuz göndərildi" : "Dəyişiklik sorğunuz göndərildi",
                 $"{booking.Title}. Admin təsdiqləyənə qədər bron köhnə halında qalır.", BookingUrl(booking));
-            await NotifyAdminsAsync("Ödənilmiş bron üçün dəyişiklik sorğusu",
-                $"{booking.OrganiserName}: {booking.RoomName} → {booking.ChangeRoomName}, {booking.Title}", AdminBookingsUrl);
+            await NotifyAdminsAsync(isExt ? "Ödənilmiş bron üçün uzatma sorğusu" : "Ödənilmiş bron üçün dəyişiklik sorğusu",
+                isExt
+                    ? $"{booking.OrganiserName}: {booking.RoomName}, {booking.Title}. Yeni bitmə: {booking.ChangeEndTime:dd.MM.yyyy HH:mm}"
+                    : $"{booking.OrganiserName}: {booking.RoomName} → {booking.ChangeRoomName}, {booking.Title}", AdminBookingsUrl);
 
             var user = await FindUserAsync(booking.OrganiserId);
             if (user != null)
@@ -224,8 +228,11 @@ namespace MeetingRoomSystem.Modules.Booking.Services
                     "Admin təsdiqləyənə qədər bronunuz köhnə vaxt və otaqla qüvvədə qalır. Qiymət fərqi varsa, təsdiqdən sonra bildiriləcək."));
 
             await SendToAdminAsync(to => EmailTemplates.BookingChangeNotice(
-                to, "ödənilmiş bron üçün dəyişiklik sorğusu", "Dəyişiklik sorğusu gözləyir",
-                $"<b>{WebUtility.HtmlEncode(booking.OrganiserName)}</b> ödənilmiş bronun vaxtını və ya otağını dəyişmək istəyir. Bron təsdiqinizə qədər köhnə halında qalır.",
+                to, isExt ? "ödənilmiş bron üçün uzatma sorğusu" : "ödənilmiş bron üçün dəyişiklik sorğusu",
+                isExt ? "Uzatma sorğusu gözləyir" : "Dəyişiklik sorğusu gözləyir",
+                isExt
+                    ? $"<b>{WebUtility.HtmlEncode(booking.OrganiserName)}</b> ödənilmiş bronu uzatmaq istəyir. Bron təsdiqinizə qədər köhnə halında qalır."
+                    : $"<b>{WebUtility.HtmlEncode(booking.OrganiserName)}</b> ödənilmiş bronun vaxtını və ya otağını dəyişmək istəyir. Bron təsdiqinizə qədər köhnə halında qalır.",
                 current, wanted, null, "Sorğulara bax", AdminUrl));
         });
 
@@ -289,6 +296,19 @@ namespace MeetingRoomSystem.Modules.Booking.Services
                 $"{booking.OrganiserName}: {booking.RoomName}, {booking.Title}", AdminBookingsUrl);
         });
 
+        public Task CustomerActionAsync(BookingEntity booking, string title, string details, BookingSnapshot? previous = null) => RunAsync(async () =>
+        {
+            await NotifyAdminsAsync(title, $"{booking.OrganiserName}: {booking.RoomName}, {booking.Title}. {details}", AdminBookingsUrl);
+
+            var current = ToInfo(booking, withPrice: true);
+            var before = previous == null ? null : ToInfo(previous);
+
+            await SendToAdminAsync(to => EmailTemplates.BookingChangeNotice(
+                to, title, title,
+                $"<b>{WebUtility.HtmlEncode(booking.OrganiserName)}</b>: {WebUtility.HtmlEncode(details)}",
+                before, current, null, "Bronlara bax", AdminUrl));
+        });
+
         private static BookingEmailInfo ChangeInfo(BookingEntity b) =>
             BuildInfo(b.ChangeRoomName ?? b.RoomName, b.ChangeStartTime ?? b.StartTime, b.ChangeEndTime ?? b.EndTime,
                 b.Title, b.Participants, b.ChangePrice ?? b.TotalPrice, withPrice: true);
@@ -303,6 +323,11 @@ namespace MeetingRoomSystem.Modules.Booking.Services
                     : refund.Outcome == PaymentRefundOutcome.Forfeited ? "Ödəniş geri qaytarılmır" : "Geri ödəniş işlənir",
                     $"{booking.Title}" + (refund.Outcome == PaymentRefundOutcome.Refunded ? $", {refund.Amount.ToString("0.##", CultureInfo.InvariantCulture)} ₼" : ""),
                     "/Profile/Payments");
+
+            if (refund.Outcome == PaymentRefundOutcome.Pending)
+                await NotifyAdminsAsync("Geri ödəniş alınmadı",
+                    $"{booking.OrganiserName}: {booking.Title}, {refund.Amount.ToString("0.##", CultureInfo.InvariantCulture)} ₼. Geri ödənişi əl ilə yoxlayın.",
+                    AdminBookingsUrl);
 
             if (refund.Outcome == PaymentRefundOutcome.None) return;
 

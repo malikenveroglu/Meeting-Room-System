@@ -109,6 +109,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.ExtendBoo
             await tx.CommitAsync(cancellationToken);
 
             await _notifier.UpdatedAsync(booking, previous, false, false, false);
+            await _notifier.CustomerActionAsync(booking, "Müştəri bronu uzatdı",
+                $"Bitmə vaxtı {oldEnd:dd.MM.yyyy HH:mm} → {booking.EndTime:dd.MM.yyyy HH:mm}.", previous);
             return ToResponse(booking);
         }
 
