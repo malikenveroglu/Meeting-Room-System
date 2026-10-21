@@ -79,6 +79,18 @@ namespace MeetingRoomSystem.Modules.Booking.Migrations
                     b.Property<int?>("FrozenRemainingDays")
                         .HasColumnType("int");
 
+                    b.Property<string>("LastAction")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("LastActorName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("LastActorType")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("LastChangedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime?>("LastExtendedAt")
                         .HasColumnType("datetime2");
 
@@ -151,6 +163,47 @@ namespace MeetingRoomSystem.Modules.Booking.Migrations
                     b.HasIndex("RoomId", "StartTime", "EndTime");
 
                     b.ToTable("Bookings", "Booking");
+                });
+
+            modelBuilder.Entity("MeetingRoomSystem.Modules.Booking.Entities.BookingHistory", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ActorId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("ActorName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("ActorType")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("BookingId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Details")
+                        .HasMaxLength(1500)
+                        .HasColumnType("nvarchar(1500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookingId", "At");
+
+                    b.ToTable("BookingHistory", "Booking");
                 });
 
             modelBuilder.Entity("MeetingRoomSystem.Modules.Booking.Entities.Notification", b =>
@@ -339,6 +392,15 @@ namespace MeetingRoomSystem.Modules.Booking.Migrations
                     b.HasIndex("RoomId", "IsHidden");
 
                     b.ToTable("RoomReviews", "Booking");
+                });
+
+            modelBuilder.Entity("MeetingRoomSystem.Modules.Booking.Entities.BookingHistory", b =>
+                {
+                    b.HasOne("MeetingRoomSystem.Modules.Booking.Entities.Booking", null)
+                        .WithMany()
+                        .HasForeignKey("BookingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("MeetingRoomSystem.Modules.Booking.Entities.Payment", b =>

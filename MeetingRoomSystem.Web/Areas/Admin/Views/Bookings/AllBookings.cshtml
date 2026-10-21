@@ -159,6 +159,7 @@
                             <td>
                                 <span class="badge @b.Status.BadgeClass()">@b.Status.Label()</span>
                                 @await Html.PartialAsync("~/Areas/Admin/Views/Bookings/_PaymentBadge.cshtml", b)
+                                @await Html.PartialAsync("~/Areas/Admin/Views/Bookings/_LastChange.cshtml", b)
                                 @if (b.Status is BookingStatus.Rejected or BookingStatus.Cancelled && !string.IsNullOrWhiteSpace(b.RejectionReason))
                                 {
                                     <div class="small text-muted mt-1">@b.RejectionReason</div>

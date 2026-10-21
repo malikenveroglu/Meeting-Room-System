@@ -164,7 +164,7 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Payments
                 await _context.SaveChangesAsync(cancellationToken);
 
                 await _notifier.CustomerActionAsync(booking, "Müştəri ödənişi ləğv etdi",
-                    "Ödəniş uğursuz oldu və ya ləğv edildi, bron ləğv olundu, otaq azad edildi.");
+                    "Ödəniş uğursuz oldu və ya ləğv edildi, bron ləğv olundu, otaq azad edildi.", recordHistory: true);
             }
 
             return new PaymentCompleteResult(payment.Id, payment.BookingId, payment.Status);

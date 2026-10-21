@@ -1,0 +1,47 @@
+﻿@model List<MeetingRoomSystem.Web.Models.BookingHistoryDto>
+@using MeetingRoomSystem.Web.Utilities.Enums
+@{
+    var forAdmin = ViewData["ForAdmin"] as bool? ?? false;
+    var tz = TimeZoneInfo.FindSystemTimeZoneById("Asia/Baku");
+    string Who(MeetingRoomSystem.Web.Models.BookingHistoryDto h) => h.ActorType switch
+    {
+        BookingActorType.Admin => forAdmin && !string.IsNullOrWhiteSpace(h.ActorName) ? $"Admin · {h.ActorName}" : "Admin",
+        BookingActorType.Customer => forAdmin ? (string.IsNullOrWhiteSpace(h.ActorName) ? "Müştəri" : $"Müştəri · {h.ActorName}") : "Siz",
+        _ => "Sistem"
+    };
+    string Css(BookingActorType t) => t switch { BookingActorType.Admin => "bh-admin", BookingActorType.Customer => "bh-cust", _ => "bh-sys" };
+}
+<style>
+    .bh-list { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 2px solid rgba(128,128,128,.35); }
+    .bh-item { position: relative; padding: 0 0 14px 14px; }
+    .bh-item::before { content: ""; position: absolute; left: -22px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: #888; }
+    .bh-item.bh-admin::before { background: #0d6efd; }
+    .bh-item.bh-cust::before { background: #198754; }
+    .bh-top { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+    .bh-act { font-weight: 600; }
+    .bh-meta { font-size: .8rem; opacity: .75; }
+    .bh-det { margin: 4px 0 0; font-size: .85rem; white-space: pre-line; opacity: .9; }
+</style>
+@if (Model.Count == 0)
+{
+    <p class="bh-meta mb-0">Bu bron üçün qeydə alınmış hərəkət yoxdur.</p>
+}
+else
+{
+    <ol class="bh-list">
+        @foreach (var h in Enumerable.Reverse(Model))
+        {
+            var at = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(h.At, DateTimeKind.Utc), tz);
+            <li class="bh-item @Css(h.ActorType)">
+                <div class="bh-top">
+                    <span class="bh-act">@h.Action</span>
+                    <span class="bh-meta">@Who(h) · @at.ToString("dd.MM.yyyy HH:mm")</span>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(h.Details))
+                {
+                    <p class="bh-det">@h.Details</p>
+                }
+            </li>
+        }
+    </ol>
+}

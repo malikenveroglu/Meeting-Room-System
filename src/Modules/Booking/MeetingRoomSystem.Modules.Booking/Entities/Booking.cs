@@ -33,5 +33,9 @@
         public decimal? OriginalTotalPrice { get; set; }
         public int ExtensionCount { get; set; }
         public DateTime? LastExtendedAt { get; set; }
+        public BookingActorType? LastActorType { get; set; }
+        public string? LastActorName { get; set; }
+        public string? LastAction { get; set; }
+        public DateTime? LastChangedAt { get; set; }
     }
 }

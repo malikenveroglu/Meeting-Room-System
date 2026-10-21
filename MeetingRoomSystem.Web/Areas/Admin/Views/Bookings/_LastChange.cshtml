@@ -1,0 +1,13 @@
+﻿@model MeetingRoomSystem.Web.Models.BookingDto
+@using MeetingRoomSystem.Web.Utilities.Enums
+@if (Model.LastChange is { } lc)
+{
+    var at = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(lc.At, DateTimeKind.Utc), TimeZoneInfo.FindSystemTimeZoneById("Asia/Baku"));
+    var who = lc.Actor switch
+    {
+        BookingActorType.Admin => string.IsNullOrWhiteSpace(lc.ActorName) ? "Admin" : $"Admin · {lc.ActorName}",
+        BookingActorType.Customer => string.IsNullOrWhiteSpace(lc.ActorName) ? "Müştəri" : $"Müştəri · {lc.ActorName}",
+        _ => "Sistem"
+    };
+    <div class="small text-muted mt-1" title="Son hərəkət">@lc.Action<br />@who · @at.ToString("dd.MM HH:mm")</div>
+}

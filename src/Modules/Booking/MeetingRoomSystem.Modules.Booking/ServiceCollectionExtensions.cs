@@ -23,6 +23,8 @@ namespace MeetingRoomSystem.Modules.Booking
 
             services.AddScoped<IBookingsDbContext>(sp => sp.GetRequiredService<BookingsDbContext>());
 
+            services.AddHttpContextAccessor();
+            services.AddScoped<IBookingAudit, BookingAudit>();
             services.AddScoped<IBookingNotifier, BookingNotifier>();
 
             services.AddSingleton<ICoworkingQrService, CoworkingQrService>();
