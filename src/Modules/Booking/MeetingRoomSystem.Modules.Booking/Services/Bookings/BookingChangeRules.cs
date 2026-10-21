@@ -5,7 +5,7 @@ namespace MeetingRoomSystem.Modules.Booking.Services
     public static class BookingChangeRules
     {
         public static void Set(
-            BookingEntity booking, long roomId, string roomName, DateTime start, DateTime end, decimal price)
+            BookingEntity booking, long roomId, string roomName, DateTime start, DateTime end, decimal price, bool isExtension = false)
         {
             booking.ChangeStatus = Entities.BookingChangeStatus.Requested;
             booking.ChangeRoomId = roomId;
@@ -15,6 +15,7 @@ namespace MeetingRoomSystem.Modules.Booking.Services
             booking.ChangePrice = price;
             booking.ChangeRequestedAt = DateTime.UtcNow;
             booking.ChangeDueAt = null;
+            booking.ChangeIsExtension = isExtension;
             booking.UpdatedAt = DateTime.UtcNow;
         }
 
@@ -28,11 +29,23 @@ namespace MeetingRoomSystem.Modules.Booking.Services
             booking.ChangePrice = null;
             booking.ChangeRequestedAt = null;
             booking.ChangeDueAt = null;
+            booking.ChangeIsExtension = false;
             booking.UpdatedAt = DateTime.UtcNow;
+        }
+
+        public static void RecordExtension(BookingEntity booking)
+        {
+            booking.OriginalEndTime ??= booking.EndTime;
+            booking.OriginalTotalPrice ??= booking.TotalPrice;
+            booking.ExtensionCount++;
+            booking.LastExtendedAt = DateTime.UtcNow;
         }
 
         public static void Apply(BookingEntity booking, bool keepCurrentPrice)
         {
+            if (booking.ChangeIsExtension)
+                RecordExtension(booking);
+
             booking.RoomId = booking.ChangeRoomId ?? booking.RoomId;
             booking.RoomName = booking.ChangeRoomName ?? booking.RoomName;
             booking.StartTime = booking.ChangeStartTime ?? booking.StartTime;

@@ -28,5 +28,10 @@
         public decimal? ChangePrice { get; set; }
         public DateTime? ChangeRequestedAt { get; set; }
         public DateTime? ChangeDueAt { get; set; }
+        public bool ChangeIsExtension { get; set; }
+        public DateTime? OriginalEndTime { get; set; }
+        public decimal? OriginalTotalPrice { get; set; }
+        public int ExtensionCount { get; set; }
+        public DateTime? LastExtendedAt { get; set; }
     }
 }

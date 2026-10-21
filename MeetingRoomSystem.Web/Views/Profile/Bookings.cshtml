@@ -86,7 +86,15 @@
                         var awaiting = BookingDisplay.IsAwaitingPayment(b, utcNow);
                         var pay = b.PaymentStatus ?? BookingPaymentStatus.NotRequired;
                         <tr>
-                            <td>@BookingDisplay.When(b)</td>
+                            <td>
+                                @BookingDisplay.When(b)
+                                @if (BookingDisplay.ExtensionInfo(b) is { } extInfo)
+                                {
+                                    <small class="pf-sub" title="@extInfo">
+                                        <b>Uzadılıb</b> · əvvəl: <s>@BookingDisplay.ExtensionOldEnd(b)</s> ⓘ
+                                    </small>
+                                }
+                            </td>
                             <td>@b.RoomName</td>
                             <td>@b.Title</td>
                             <td class="num">@b.TotalPrice.ToString("0.##") ₼</td>
@@ -103,7 +111,7 @@
                                 @if (b.PendingChange is { } chg && b.Status == BookingStatus.Confirmed)
                                 {
                                     <small class="pf-sub">
-                                        @(chg.Status == BookingChangeStatus.AwaitingPayment ? "Dəyişiklik təsdiqləndi, əlavə ödəniş gözlənilir" : "Dəyişiklik sorğusu admin təsdiqini gözləyir"):
+                                        @(chg.IsExtension ? "Uzatma" : "Dəyişiklik")@(chg.Status == BookingChangeStatus.AwaitingPayment ? " təsdiqləndi, əlavə ödəniş gözlənilir" : " sorğusu admin təsdiqini gözləyir"):
                                         @chg.RoomName, @BookingDisplay.ChangeWhen(chg, b.Type)
                                         (@(chg.Difference > 0 ? "+" : "")@chg.Difference.ToString("0.##") ₼)
                                     </small>

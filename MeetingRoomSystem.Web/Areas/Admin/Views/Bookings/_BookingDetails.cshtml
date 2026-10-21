@@ -97,6 +97,21 @@ else if (b.Status == BookingStatus.Cancelled && !string.IsNullOrWhiteSpace(b.Rej
     <dd class="col-8">@b.StartTime.ToString("dd.MM.yyyy HH:mm")</dd>
     <dt class="col-4">Bitmə</dt>
     <dd class="col-8">@b.EndTime.ToString("dd.MM.yyyy HH:mm")</dd>
+    @if (b.Extension is { } ext)
+    {
+        <dt class="col-4">Uzadılıb</dt>
+        <dd class="col-8">
+            <span class="badge text-bg-info">@ext.Count dəfə</span>
+            <div class="small text-muted mt-1">
+                Əvvəlki bitmə: <s>@ext.OriginalEndTime.ToString("dd.MM.yyyy HH:mm")</s> → @b.EndTime.ToString("dd.MM.yyyy HH:mm")<br />
+                Əvvəlki məbləğ: <s>@ext.OriginalPrice.ToString("N2") ₼</s> → @b.TotalPrice.ToString("N2") ₼
+                @if (ext.LastExtendedAt.HasValue)
+                {
+                    <br /><text>Son uzatma: @TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(ext.LastExtendedAt.Value, DateTimeKind.Utc), TimeZoneInfo.FindSystemTimeZoneById("Asia/Baku")).ToString("dd.MM.yyyy HH:mm")</text>
+                }
+            </div>
+        </dd>
+    }
     <dt class="col-4">Müddət</dt>
     <dd class="col-8">@durationText</dd>
     <dt class="col-4">Bron tipi</dt>

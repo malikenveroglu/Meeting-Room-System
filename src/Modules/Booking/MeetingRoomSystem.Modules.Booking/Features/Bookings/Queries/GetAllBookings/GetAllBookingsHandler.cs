@@ -63,7 +63,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetAllBook
                 b.Title, b.StartTime, b.EndTime, b.Participants, b.Status,
                 b.Type, b.TotalPrice, b.RejectionReason, Note: b.Note, PaymentStatus: b.PaymentStatus, PaymentDueAt: b.PaymentDueAt,
                 FrozenAt: b.FrozenAt, FrozenRemainingDays: b.FrozenRemainingDays, FreezeCount: b.FreezeCount,
-                PendingChange: BookingChangeDto.From(b))).ToList();
+                PendingChange: BookingChangeDto.From(b), Extension: BookingExtensionDto.From(b))).ToList();
 
             return new PagedResult<BookingResponse>(items, page, pageSize, totalCount);
         }

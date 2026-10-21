@@ -349,7 +349,7 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Payments
                 b.EndTime > newStart,
                 cancellationToken);
 
-            if (taken || newStart <= BakuClock.Now)
+            if (taken || (booking.ChangeIsExtension ? booking.EndTime <= BakuClock.Now : newStart <= BakuClock.Now))
             {
                 payment.Status = PaymentState.Failed;
                 payment.FailureReason = "Seçilmiş vaxt/otaq bu arada tutuldu.";
@@ -375,4 +375,3 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Payments
         }
     }
 }
-    
