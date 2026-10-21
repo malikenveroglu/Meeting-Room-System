@@ -77,8 +77,12 @@ namespace MeetingRoomSystem.Web.Controllers
 
         [IgnoreAntiforgeryToken]
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-        public IActionResult Error()
+        public IActionResult Error(int? code)
         {
+            ViewData["StatusCode"] = code;
+            if (code is >= 400 and < 600)
+                Response.StatusCode = code.Value;
+
             var exception = HttpContext.Features.Get<IExceptionHandlerFeature>()?.Error;
             ViewData["ApiUnavailable"] = exception is HttpRequestException or TaskCanceledException;
             return View();

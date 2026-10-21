@@ -2,6 +2,9 @@
     Layout = "_Layout";
     var requestId = System.Diagnostics.Activity.Current?.Id ?? Context.TraceIdentifier;
     var apiUnavailable = ViewData["ApiUnavailable"] as bool? ?? false;
+    var statusCode = ViewData["StatusCode"] as int?;
+    var notFound = statusCode == 404;
+    var forbidden = statusCode == 403;
 }
 
 @section Title {
@@ -9,7 +12,17 @@
 }
 
 <div class="text-center" style="padding: 3rem 1rem;">
-    @if (apiUnavailable)
+    @if (notFound)
+    {
+        <h1>Səhifə tapılmadı</h1>
+        <p>Axtardığınız ünvan mövcud deyil və ya köçürülüb.</p>
+    }
+    else if (forbidden)
+    {
+        <h1>Giriş icazəsi yoxdur</h1>
+        <p>Bu səhifəyə baxmaq üçün icazəniz yoxdur.</p>
+    }
+    else if (apiUnavailable)
     {
         <h1>Server əlçatan deyil</h1>
         <p>Server hazırda cavab vermir. Bir neçə dəqiqə sonra yenidən cəhd edin.</p>
@@ -19,6 +32,6 @@
         <h1>Xəta baş verdi</h1>
         <p>Sorğunuz emal olunarkən gözlənilməz xəta baş verdi. Bir az sonra yenidən cəhd edin.</p>
     }
-    <p><small>Sorğu ID: <code>@requestId</code></small></p>
+    <p><small>@(statusCode.HasValue ? "Kod: " + statusCode + " · " : "")Sorğu ID: <code>@requestId</code></small></p>
     <a asp-controller="Home" asp-action="Index">Ana səhifəyə qayıt</a>
 </div>
