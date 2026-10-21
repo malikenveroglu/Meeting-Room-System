@@ -35,7 +35,11 @@ namespace MeetingRoomSystem.Modules.Booking.Services
             var newStart = booking.ChangeStartTime ?? booking.StartTime;
             var newEnd = booking.ChangeEndTime ?? booking.EndTime;
 
-            if (booking.StartTime <= bakuNow || newStart <= bakuNow)
+            var expired = booking.ChangeIsExtension
+                ? booking.EndTime <= bakuNow
+                : booking.StartTime <= bakuNow || newStart <= bakuNow;
+
+            if (expired)
                 throw new ConflictException("Sorğunun vaxtı keçib, təsdiqlənə bilməz. Sorğunu rədd edin.");
 
             var targetRoomId = booking.ChangeRoomId ?? booking.RoomId;
@@ -75,7 +79,6 @@ namespace MeetingRoomSystem.Modules.Booking.Services
                 ? await _payments.RefundDifferenceAsync(booking, -diff, refundable, cancellationToken)
                 : new PaymentRefundInfo(PaymentRefundOutcome.None, 0m);
 
-            // Fərq qaytarılmayıbsa bronun qiyməti ödənilən məbləğ olaraq qalır.
             var keepPrice = diff < 0m && refund.Outcome == PaymentRefundOutcome.Forfeited;
             BookingChangeRules.Apply(booking, keepPrice);
 
@@ -141,6 +144,6 @@ namespace MeetingRoomSystem.Modules.Booking.Services
             b.Title, b.StartTime, b.EndTime, b.Participants, b.Status,
             b.Type, b.TotalPrice, b.RejectionReason, b.CreatedAt, b.Note,
             b.PaymentStatus, b.PaymentDueAt, b.FrozenAt, b.FrozenRemainingDays, b.FreezeCount,
-            BookingChangeDto.From(b));
+            BookingChangeDto.From(b), BookingExtensionDto.From(b));
     }
 }

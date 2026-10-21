@@ -51,6 +51,8 @@ namespace MeetingRoomSystem.Modules.Booking.Data.Configurations
 
             builder.Property(b => b.ChangePrice).HasColumnType("decimal(10,2)");
 
+            builder.Property(b => b.OriginalTotalPrice).HasColumnType("decimal(10,2)");
+
             builder.Property(b => b.Participants)
                 .HasConversion(
                     v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),

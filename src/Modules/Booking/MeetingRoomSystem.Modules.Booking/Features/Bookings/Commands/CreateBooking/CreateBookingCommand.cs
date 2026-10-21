@@ -46,7 +46,24 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
         DateTime? FrozenAt = null,
         int? FrozenRemainingDays = null,
         int FreezeCount = 0,
-        BookingChangeDto? PendingChange = null);
+        BookingChangeDto? PendingChange = null,
+        BookingExtensionDto? Extension = null);
+
+    public record BookingExtensionDto(
+        DateTime OriginalEndTime,
+        decimal OriginalPrice,
+        int Count,
+        DateTime? LastExtendedAt)
+    {
+        public static BookingExtensionDto? From(Entities.Booking b) =>
+            b.ExtensionCount <= 0 || b.OriginalEndTime == null
+                ? null
+                : new BookingExtensionDto(
+                    b.OriginalEndTime.Value,
+                    b.OriginalTotalPrice ?? b.TotalPrice,
+                    b.ExtensionCount,
+                    b.LastExtendedAt);
+    }
 
     public record BookingChangeDto(
         BookingChangeStatus Status,
@@ -57,7 +74,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
         decimal NewPrice,
         decimal Difference,
         DateTime RequestedAt,
-        DateTime? DueAt)
+        DateTime? DueAt,
+        bool IsExtension = false)
     {
         public static BookingChangeDto? From(Entities.Booking b) =>
             b.ChangeStatus == null || b.ChangeStartTime == null || b.ChangeEndTime == null
@@ -71,6 +89,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
                     b.ChangePrice ?? b.TotalPrice,
                     (b.ChangePrice ?? b.TotalPrice) - b.TotalPrice,
                     b.ChangeRequestedAt ?? b.CreatedAt,
-                    b.ChangeDueAt);
+                    b.ChangeDueAt,
+                    b.ChangeIsExtension);
     }
 }

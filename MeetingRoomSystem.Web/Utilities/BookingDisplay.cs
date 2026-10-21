@@ -26,7 +26,21 @@ namespace MeetingRoomSystem.Web.Utilities
             b.Type == BookingType.Monthly && b.Title.StartsWith(CoworkingTitlePrefix, StringComparison.Ordinal);
 
         public static bool CanExtend(BookingDto b, DateTime nowBaku) =>
-            b.Status == BookingStatus.Confirmed && b.EndTime > nowBaku && !IsCoworkingSubscription(b);
+            b.Status == BookingStatus.Confirmed && b.EndTime > nowBaku && !IsCoworkingSubscription(b)
+            && b.FrozenAt == null && b.PendingChange == null;
+
+        public static string ExtensionEnd(BookingDto b, DateTime end) =>
+            b.Type == BookingType.Monthly ? end.AddDays(-1).ToString("dd.MM.yyyy") : end.ToString("dd.MM.yyyy HH:mm");
+
+        public static string? ExtensionOldEnd(BookingDto b) =>
+            b.Extension is { } e ? ExtensionEnd(b, e.OriginalEndTime) : null;
+
+        public static string? ExtensionInfo(BookingDto b)
+        {
+            if (b.Extension is not { } e) return null;
+            return $"Uzadılıb ({e.Count} dəfə). Bitmə: {ExtensionEnd(b, e.OriginalEndTime)} → {ExtensionEnd(b, b.EndTime)}. " +
+                   $"Məbləğ: {e.OriginalPrice:0.##} ₼ → {b.TotalPrice:0.##} ₼.";
+        }
 
         public const int EditCutoffHours = 1;
 

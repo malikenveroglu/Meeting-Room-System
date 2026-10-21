@@ -23,7 +23,14 @@ namespace MeetingRoomSystem.Web.Models
         DateTime? FrozenAt = null,
         int? FrozenRemainingDays = null,
         int FreezeCount = 0,
-        BookingChangeDto? PendingChange = null);
+        BookingChangeDto? PendingChange = null,
+        BookingExtensionDto? Extension = null);
+
+    public record BookingExtensionDto(
+        DateTime OriginalEndTime,
+        decimal OriginalPrice,
+        int Count,
+        DateTime? LastExtendedAt);
 
     public record BookingChangeDto(
         BookingChangeStatus Status,
@@ -34,5 +41,6 @@ namespace MeetingRoomSystem.Web.Models
         decimal NewPrice,
         decimal Difference,
         DateTime RequestedAt,
-        DateTime? DueAt);
+        DateTime? DueAt,
+        bool IsExtension = false);
 }

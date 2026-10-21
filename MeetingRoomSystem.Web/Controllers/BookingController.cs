@@ -219,8 +219,11 @@ namespace MeetingRoomSystem.Web.Controllers
                 return View("Extend", vm);
             }
 
-            var created = await response.Content.ReadFromJsonAsync<BookingDto>(JsonOptions);
-            return RedirectToAction(nameof(Sent), new { id = created?.Id ?? 0 });
+            var extended = await response.Content.ReadFromJsonAsync<BookingDto>(JsonOptions);
+            TempData["Success"] = extended?.PendingChange is { IsExtension: true }
+                ? "Uzatma sorğunuz admin təsdiqinə göndərildi. Təsdiqlənənə və əlavə ödəniş edilənə qədər bronunuz cari vaxtla qüvvədə qalır."
+                : "Bron uzadıldı.";
+            return RedirectToAction("Bookings", "Profile");
         }
 
         [HttpGet]
@@ -615,9 +618,9 @@ namespace MeetingRoomSystem.Web.Controllers
                     error = $"Ofis uzatması minimum {MinMonthlyDays} gün olmalıdır.";
                     return false;
                 }
-                if (days > MaxMonthlyDays)
+                if ((newEnd - m.Booking.StartTime).TotalDays > MaxMonthlyDays)
                 {
-                    error = $"Ofis uzatması maksimum {MaxMonthlyDays} gün ola bilər.";
+                    error = $"Bronun ümumi müddəti (uzatma daxil) maksimum {MaxMonthlyDays} gün ola bilər.";
                     return false;
                 }
                 return true;
@@ -637,17 +640,16 @@ namespace MeetingRoomSystem.Web.Controllers
             }
 
             var minutes = (newEnd - origEnd).TotalMinutes;
+            if ((newEnd - m.Booking.StartTime).TotalMinutes > MaxHourlyMinutes)
+            {
+                error = "Saatlıq bronun ümumi müddəti (uzatma daxil) maksimum 24 saat ola bilər.";
+                return false;
+            }
             if (minutes < MinHourlyMinutes)
             {
                 error = $"Minimum uzatma müddəti {MinHourlyMinutes} dəqiqədir.";
                 return false;
             }
-            if (minutes > MaxHourlyMinutes)
-            {
-                error = "Saatlıq uzatma maksimum 24 saat ola bilər.";
-                return false;
-            }
-
             return true;
         }
 

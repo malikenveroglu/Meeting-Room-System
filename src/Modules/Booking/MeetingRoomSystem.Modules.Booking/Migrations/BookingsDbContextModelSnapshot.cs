@@ -37,6 +37,9 @@ namespace MeetingRoomSystem.Modules.Booking.Migrations
                     b.Property<DateTime?>("ChangeEndTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<bool>("ChangeIsExtension")
+                        .HasColumnType("bit");
+
                     b.Property<decimal?>("ChangePrice")
                         .HasColumnType("decimal(10,2)");
 
@@ -64,6 +67,9 @@ namespace MeetingRoomSystem.Modules.Booking.Migrations
                     b.Property<DateTime>("EndTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("ExtensionCount")
+                        .HasColumnType("int");
+
                     b.Property<int>("FreezeCount")
                         .HasColumnType("int");
 
@@ -72,6 +78,9 @@ namespace MeetingRoomSystem.Modules.Booking.Migrations
 
                     b.Property<int?>("FrozenRemainingDays")
                         .HasColumnType("int");
+
+                    b.Property<DateTime?>("LastExtendedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("Note")
                         .HasMaxLength(500)
@@ -86,6 +95,12 @@ namespace MeetingRoomSystem.Modules.Booking.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("OriginalEndTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("OriginalTotalPrice")
+                        .HasColumnType("decimal(10,2)");
 
                     b.Property<string>("Participants")
                         .IsRequired()

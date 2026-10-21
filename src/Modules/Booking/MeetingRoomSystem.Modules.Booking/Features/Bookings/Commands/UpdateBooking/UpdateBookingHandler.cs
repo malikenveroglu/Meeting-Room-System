@@ -186,6 +186,6 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
             booking.Type, booking.TotalPrice, Note: booking.Note, PaymentStatus: booking.PaymentStatus,
             PaymentDueAt: booking.PaymentDueAt, CreatedAt: booking.CreatedAt,
             FrozenAt: booking.FrozenAt, FrozenRemainingDays: booking.FrozenRemainingDays,
-            FreezeCount: booking.FreezeCount, PendingChange: BookingChangeDto.From(booking));
+            FreezeCount: booking.FreezeCount, PendingChange: BookingChangeDto.From(booking), Extension: BookingExtensionDto.From(booking));
     }
 }
