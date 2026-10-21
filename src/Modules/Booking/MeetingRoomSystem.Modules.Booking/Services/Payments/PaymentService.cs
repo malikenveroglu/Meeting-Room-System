@@ -154,8 +154,14 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Payments
             }
             else
             {
+                // Müştəri ödənişi ləğv etdi / uğursuz oldu: sorğu bağlanır, otaq azad olur, link deaktiv olur.
                 payment.Status = PaymentState.Failed;
-                payment.FailureReason = "Ödəniş uğursuz oldu (demo).";
+                payment.FailureReason = "Ödəniş uğursuz oldu və ya ləğv edildi (demo).";
+
+                booking.Status = BookingStatus.Cancelled;
+                booking.PaymentDueAt = null;
+                booking.RejectionReason = "Müştəri ödənişi ləğv etdi.";
+                booking.UpdatedAt = DateTime.UtcNow;
                 await _context.SaveChangesAsync(cancellationToken);
             }
 
@@ -329,8 +335,10 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Payments
             if (!success)
             {
                 payment.Status = PaymentState.Failed;
-                payment.FailureReason = "Ödəniş uğursuz oldu (demo).";
+                payment.FailureReason = "Əlavə ödəniş uğursuz oldu və ya ləğv edildi (demo).";
+                BookingChangeRules.Clear(booking);
                 await _context.SaveChangesAsync(cancellationToken);
+                await _notifier.ChangeClosedAsync(booking, "Əlavə ödəniş ləğv edildi. Bron köhnə halında qalır.");
                 return new PaymentCompleteResult(payment.Id, payment.BookingId, payment.Status);
             }
 

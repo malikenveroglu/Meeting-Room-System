@@ -107,8 +107,8 @@ namespace MeetingRoomSystem.Web.Controllers
             if (result?.Status == "Paid")
                 return RedirectToAction("Sent", "Booking", new { id = bookingId });
 
-            TempData["PayError"] = "Ödəniş uğursuz oldu. İstəsəniz yenidən cəhd edə bilərsiniz.";
-            return RedirectToAction(nameof(Checkout), new { id = bookingId });
+            TempData["PayError"] = "Ödəniş uğursuz oldu və ya ləğv edildi. Sorğu bağlandı, ödəniş linki deaktiv edildi. Lazım olsa yeni sorğu göndərə bilərsiniz.";
+            return RedirectToAction("Sent", "Booking", new { id = bookingId });
         }
 
         private static async Task<string?> TryReadErrorAsync(HttpResponseMessage response)
