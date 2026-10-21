@@ -348,12 +348,18 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             if (userResponse.IsSuccessStatusCode)
                 organiser = await userResponse.Content.ReadFromJsonAsync<UserDto>(JsonOptions);
 
+            var history = new List<BookingHistoryDto>();
+            var historyResponse = await client.GetAsync($"api/bookings/{id}/history");
+            if (historyResponse.IsSuccessStatusCode)
+                history = await historyResponse.Content.ReadFromJsonAsync<List<BookingHistoryDto>>(JsonOptions) ?? new();
+
             return PartialView("_BookingDetails", new BookingDetailsVM
             {
                 Booking = booking,
                 Room = room,
                 Organiser = organiser,
-                Company = organiser?.Company
+                Company = organiser?.Company,
+                History = history
             });
         }
 

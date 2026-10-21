@@ -8,5 +8,6 @@ namespace MeetingRoomSystem.Web.ViewModels.Admin.Bookings
         public RoomDto? Room { get; set; }
         public UserDto? Organiser { get; set; }
         public string? Company { get; set; }
+        public List<BookingHistoryDto> History { get; set; } = new();
     }
 }

@@ -227,6 +227,18 @@ namespace MeetingRoomSystem.Web.Controllers
         }
 
         [HttpGet]
+        public async Task<IActionResult> History(long id)
+        {
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+            var response = await client.GetAsync($"api/bookings/{id}/history");
+            if (!response.IsSuccessStatusCode)
+                return NotFound();
+
+            var items = await response.Content.ReadFromJsonAsync<List<BookingHistoryDto>>(JsonOptions) ?? new();
+            return PartialView("_History", items);
+        }
+
+        [HttpGet]
         public async Task<IActionResult> Sent(long id)
         {
             var client = _httpClientFactory.CreateClient("MeetingRoomApi");

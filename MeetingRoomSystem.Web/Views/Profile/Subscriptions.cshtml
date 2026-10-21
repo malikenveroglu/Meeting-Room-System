@@ -81,6 +81,7 @@
                             <p class="pf-sub">Səbəb: @b.RejectionReason</p>
                         }
                         <div class="pf-sub-actions">
+                            <button type="button" class="pf-link-btn" data-history="@b.Id">Tarixçə</button>
                             @if (awaiting)
                             {
                                 <a class="btn btn-lantern btn-sm" asp-controller="Payment" asp-action="Checkout" asp-route-id="@b.Id">Ödənişə keç</a>
@@ -135,3 +136,5 @@
 @section Scripts {
     <script src="~/js/profile.js" asp-append-version="true"></script>
 }
+
+@await Html.PartialAsync("_HistoryDialog")

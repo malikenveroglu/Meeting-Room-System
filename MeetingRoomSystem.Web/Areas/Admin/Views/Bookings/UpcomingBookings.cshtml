@@ -104,7 +104,10 @@
                             <td>@b.OrganiserName</td>
                             <td>@b.StartTime.ToString("dd.MM.yyyy")</td>
                             <td>@b.StartTime.ToString("HH:mm") – @b.EndTime.ToString("HH:mm")</td>
-                            <td><span class="badge text-bg-success">Təsdiqlənib</span></td>
+                            <td>
+                                <span class="badge text-bg-success">Təsdiqlənib</span>
+                                @await Html.PartialAsync("~/Areas/Admin/Views/Bookings/_LastChange.cshtml", b)
+                            </td>
                             <td class="text-end">@await Html.PartialAsync("_DetailsButton", b.Id)</td>
                         </tr>
                     }

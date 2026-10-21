@@ -24,7 +24,8 @@ namespace MeetingRoomSystem.Web.Models
         int? FrozenRemainingDays = null,
         int FreezeCount = 0,
         BookingChangeDto? PendingChange = null,
-        BookingExtensionDto? Extension = null);
+        BookingExtensionDto? Extension = null,
+        BookingLastChangeDto? LastChange = null);
 
     public record BookingExtensionDto(
         DateTime OriginalEndTime,

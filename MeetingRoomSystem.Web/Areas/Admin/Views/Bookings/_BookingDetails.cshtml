@@ -139,3 +139,6 @@ else
         }
     </div>
 }
+
+<h6 class="text-muted text-uppercase small mt-4">Tarixçə</h6>
+@await Html.PartialAsync("~/Views/Shared/_BookingHistory.cshtml", Model.History, new ViewDataDictionary(ViewData) { { "ForAdmin", true } })

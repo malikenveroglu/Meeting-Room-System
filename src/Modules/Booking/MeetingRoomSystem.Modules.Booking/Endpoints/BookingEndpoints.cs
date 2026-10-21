@@ -16,6 +16,7 @@ using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetMyBookings;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBookingsByDate;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetAllBookings;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBookingById;
+using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBookingHistory;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBookingEditOptions;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetCustomerStats;
 using MeetingRoomSystem.Modules.Booking.Entities;
@@ -69,6 +70,8 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
                 });
 
             group.MapGet("/{id:long}/edit-options", GetBookingEditOptions).RequireAuthorization();
+
+            group.MapGet("/{id:long}/history", GetBookingHistory).RequireAuthorization();
 
             group.MapGet("/{id}", GetBookingById).RequireAuthorization();
 
@@ -172,6 +175,15 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
         private static async Task<IResult> GetBookingsByDate(IMediator mediator, DateTime date)
         {
             var result = await mediator.Send(new GetBookingsByDateQuery(date));
+            return Results.Ok(result);
+        }
+
+        private static async Task<IResult> GetBookingHistory(long id, ClaimsPrincipal user, IMediator mediator)
+        {
+            var currentUserId = user.FindFirstValue(ClaimTypes.NameIdentifier)!;
+            var isAdmin = user.IsInRole("Admin");
+
+            var result = await mediator.Send(new GetBookingHistoryQuery(id, currentUserId, isAdmin));
             return Results.Ok(result);
         }
 

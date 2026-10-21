@@ -47,7 +47,20 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
         int? FrozenRemainingDays = null,
         int FreezeCount = 0,
         BookingChangeDto? PendingChange = null,
-        BookingExtensionDto? Extension = null);
+        BookingExtensionDto? Extension = null,
+        BookingLastChangeDto? LastChange = null);
+
+    public record BookingLastChangeDto(
+        BookingActorType Actor,
+        string? ActorName,
+        string Action,
+        DateTime At)
+    {
+        public static BookingLastChangeDto? From(Entities.Booking b) =>
+            b.LastChangedAt == null || b.LastActorType == null || string.IsNullOrEmpty(b.LastAction)
+                ? null
+                : new BookingLastChangeDto(b.LastActorType.Value, b.LastActorName, b.LastAction, b.LastChangedAt.Value);
+    }
 
     public record BookingExtensionDto(
         DateTime OriginalEndTime,

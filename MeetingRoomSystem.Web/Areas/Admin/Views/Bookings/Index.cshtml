@@ -329,6 +329,7 @@
                             <td>
                                 <span class="badge @b.Status.BadgeClass()">@b.Status.Label()</span>
                                 @await Html.PartialAsync("~/Areas/Admin/Views/Bookings/_PaymentBadge.cshtml", b)
+                                @await Html.PartialAsync("~/Areas/Admin/Views/Bookings/_LastChange.cshtml", b)
                             </td>
                             <td class="text-end">
                                 @await Html.PartialAsync("_DetailsButton", b.Id)
@@ -446,6 +447,7 @@
                             <td>
                                 <span class="badge @b.Status.BadgeClass()">@b.Status.Label()</span>
                                 @await Html.PartialAsync("~/Areas/Admin/Views/Bookings/_PaymentBadge.cshtml", b)
+                                @await Html.PartialAsync("~/Areas/Admin/Views/Bookings/_LastChange.cshtml", b)
                             </td>
                             <td class="text-end">@await Html.PartialAsync("_DetailsButton", b.Id)</td>
                         </tr>
