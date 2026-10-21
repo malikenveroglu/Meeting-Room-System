@@ -21,6 +21,7 @@
     var isHomeActive = path == "/" || path.Equals("/Home", StringComparison.OrdinalIgnoreCase)
                        || path.StartsWith("/Home/Index", StringComparison.OrdinalIgnoreCase)
                        || path.StartsWith("/Schemes", StringComparison.OrdinalIgnoreCase)
+                       || path.StartsWith("/Waves", StringComparison.OrdinalIgnoreCase)
                        || path.StartsWith("/About", StringComparison.OrdinalIgnoreCase);
 
     var today = BakuTime.Today.ToString("yyyy-MM-dd");
@@ -167,6 +168,10 @@
                             <span class="hd-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 14h20c-1 4-4 6-8 6H8c-3 0-5-2-6-6z" /><path d="M6 14V9h9v5M10 9V6" /></svg></span>
                             <span><b>Gəmi sxemləri</b><em>Kəsiklər, planlar və 3D model</em></span>
                         </a>
+                        <a href="/Waves">
+                            <span class="hd-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9c2.5-3 4.5-3 7 0s4.5 3 7 0 3-2.5 6-1M2 15c2.5-3 4.5-3 7 0s4.5 3 7 0 3-2.5 6-1" /></svg></span>
+                            <span><b>Dalğaları yoxla</b><em>Nuhun gəmisi oyunu</em></span>
+                        </a>
                     </div>
                 </li>
 
@@ -254,6 +259,7 @@
         <div class="hd-m-row"><a href="/Rooms?type=Coworking">Coworking</a></div>
         <div class="hd-m-row"><a asp-controller="About" asp-action="Index">Haqqımızda</a></div>
         <div class="hd-m-row"><a href="/Schemes">Gəmi sxemləri</a></div>
+        <div class="hd-m-row"><a href="/Waves">Dalğaları yoxla</a></div>
         <div class="hd-m-row"><a asp-controller="Contact" asp-action="Index">Əlaqə</a></div>
 
         <div class="hd-m-cta">
