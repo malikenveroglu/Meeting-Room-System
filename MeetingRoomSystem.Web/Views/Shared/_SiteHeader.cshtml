@@ -54,6 +54,11 @@
         }
         else
         {
+            <style>
+                .hd-reset { width: 26px; height: 26px; flex: none; border: 0; border-radius: 50%; background: transparent; color: var(--muted-dark); font-size: 1.15rem; line-height: 1; cursor: pointer; margin-left: 2px; }
+                .hd-reset:hover { color: var(--parchment); background: rgba(241, 230, 207, .14); }
+                .hd-reset[hidden] { display: none; }
+            </style>
             <form class="hd-search" method="get" action="/Rooms" role="search" aria-label="Otaq axtarışı" data-date-range>
                 <label class="hd-sf">
                     <small>Növ</small>
@@ -75,6 +80,7 @@
                     <small>Nəfər</small>
                     <input type="number" name="minCapacity" min="1" max="500" placeholder="—" />
                 </label>
+                <button type="reset" class="hd-reset" data-reset hidden title="Sahələri təmizlə" aria-label="Sahələri təmizlə">&times;</button>
                 <button type="submit" class="hd-go" aria-label="Axtar">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
                 </button>
@@ -230,6 +236,7 @@
                     <input type="number" name="minCapacity" min="1" max="500" placeholder="Nəfər" aria-label="Nəfər" />
                     <button type="submit" class="btn btn-lantern btn-sm">Axtar</button>
                 </div>
+                <button type="reset" class="pf-link-btn" data-reset hidden>Sahələri təmizlə</button>
             </form>
         }
 
