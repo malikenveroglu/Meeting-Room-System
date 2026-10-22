@@ -102,7 +102,10 @@
             <p class="ab-cta">
                 <a class="btn btn-lantern" href="/Rooms">Otaqlara bax</a>
                 <a class="btn btn-outline" asp-controller="Contact" asp-action="Index">Əlaqə</a>
-                <a class="btn btn-outline" asp-controller="Schemes" asp-action="Index">Gəmi sxemləri</a>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a class="btn btn-outline" asp-controller="Schemes" asp-action="Index">Gəmi sxemləri</a>
+                }
             </p>
         </div>
     </section>

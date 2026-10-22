@@ -1,0 +1,135 @@
+﻿@model IReadOnlyList<MeetingRoomSystem.Web.Utilities.RuleSection>
+
+@section Title {
+    Qaydalar
+}
+
+@{
+    var roman = new[] { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" };
+    var first = Model[0];
+}
+
+<link rel="stylesheet" href="~/css/rules.css" asp-append-version="true" />
+
+<section class="page-head rl-head">
+    <div class="hero-stars" aria-hidden="true"></div>
+    <div class="hero-rain" aria-hidden="true"></div>
+    <div class="container">
+        <p class="eyebrow">Qaydalar</p>
+        <h1>Gəmidə <em>qayda-qanun</em></h1>
+        <p>Bron, coworking, ödəniş və ləğv qaydalarını bir yerdə toplamışıq. Hər bölməni ayrıca tabda oxuya bilərsiniz.</p>
+    </div>
+</section>
+
+<div class="rl-tabbar">
+    <div class="container">
+        <div class="rl-tabs" role="tablist" aria-label="Qaydalar bölmələri" id="rlTabs">
+            @for (var i = 0; i < Model.Count; i++)
+            {
+                var s = Model[i];
+                <button type="button" class="rl-tab" role="tab" id="tab-@s.Id" data-id="@s.Id" data-quote="@s.Quote" data-title="@s.Label"
+                        aria-controls="panel-@s.Id" aria-selected="@(i == 0 ? "true" : "false")" tabindex="@(i == 0 ? 0 : -1)">
+                    @s.Label
+                </button>
+            }
+        </div>
+    </div>
+</div>
+
+<section class="rl-stage">
+    <div class="container">
+        <div class="rl-stagewrap">
+            <div class="rl-elderbox" id="rlElder">
+                <svg class="rl-elder" viewBox="0 0 280 340" role="img" aria-label="Ağ saqqallı ağsaqqal əlində çubuqla qaydaları izah edir">
+                    <defs>
+                        <linearGradient id="rl-robe" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9db2c6" /><stop offset="1" stop-color="#4b6178" /></linearGradient>
+                        <linearGradient id="rl-cloak" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a5230" /><stop offset="1" stop-color="#4a2f1b" /></linearGradient>
+                        <radialGradient id="rl-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe29a" stop-opacity=".85" /><stop offset="1" stop-color="#ffcf6b" stop-opacity="0" /></radialGradient>
+                        <linearGradient id="rl-deck" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5a32" /><stop offset="1" stop-color="#3b2312" /></linearGradient>
+                    </defs>
+                    <!-- göyərtə -->
+                    <path d="M0 318h280v22H0z" fill="url(#rl-deck)" />
+                    <path d="M0 318h280" stroke="#d7a24a" stroke-width="3" opacity=".6" />
+                    <path d="M40 318v22M110 318v22M180 318v22M250 318v22" stroke="#2a170a" stroke-width="2" opacity=".5" />
+                    <!-- çubuq -->
+                    <path d="M214 70 L220 322" stroke="#5a3a1f" stroke-width="8" stroke-linecap="round" />
+                    <path d="M214 70 q-14 -26 8 -34 q18 -4 14 16" fill="none" stroke="#5a3a1f" stroke-width="7" stroke-linecap="round" />
+                    <!-- fənər -->
+                    <circle class="rl-lamp" cx="224" cy="176" r="46" fill="url(#rl-glow)" />
+                    <path d="M224 150v14" stroke="#2a170a" stroke-width="2" />
+                    <rect x="216" y="164" width="16" height="24" rx="3" fill="#ffe08a" stroke="#2a170a" stroke-width="2" />
+                    <path d="M216 176h16" stroke="#2a170a" stroke-width="1.5" />
+                    <!-- plaş -->
+                    <path d="M96 132 Q60 200 52 322 L112 322 L124 150Z" fill="url(#rl-cloak)" opacity=".95" />
+                    <!-- xirqə -->
+                    <path d="M92 134 Q140 112 188 134 L222 322 L58 322Z" fill="url(#rl-robe)" />
+                    <path d="M120 140 Q140 200 132 322" stroke="rgba(30,45,64,.35)" stroke-width="3" fill="none" />
+                    <path d="M160 140 Q158 210 170 322" stroke="rgba(30,45,64,.28)" stroke-width="3" fill="none" />
+                    <rect x="96" y="208" width="88" height="10" rx="4" fill="#d7a24a" />
+                    <path d="M138 208v36" stroke="#d7a24a" stroke-width="5" stroke-linecap="round" />
+                    <!-- sağ qol, çubuğu tutur -->
+                    <path d="M178 142 Q206 150 214 188" fill="none" stroke="#7d93a9" stroke-width="18" stroke-linecap="round" />
+                    <circle cx="215" cy="196" r="9" fill="#e2b992" />
+                    <!-- sol qol, işarə edir -->
+                    <path d="M100 144 Q66 160 56 120" fill="none" stroke="#7d93a9" stroke-width="18" stroke-linecap="round" />
+                    <circle cx="55" cy="108" r="10" fill="#e2b992" />
+                    <path d="M49 98 l-2 -10 M55 97 l0 -12 M61 98 l3 -10" stroke="#e2b992" stroke-width="4" stroke-linecap="round" />
+                    <!-- baş -->
+                    <path d="M100 96 Q96 56 140 54 Q184 56 180 96 Q186 130 160 150 L120 150 Q94 130 100 96Z" fill="#f4f4ef" />
+                    <circle cx="140" cy="94" r="31" fill="#e2b992" />
+                    <path d="M108 80 Q112 54 140 52 Q168 54 172 80 Q160 66 140 66 Q120 66 108 80Z" fill="#f7f7f2" />
+                    <!-- saqqal -->
+                    <g class="rl-beard">
+                        <path d="M110 104 Q104 150 122 196 Q132 230 140 236 Q148 230 158 196 Q176 150 170 104 Q156 124 140 122 Q124 124 110 104Z" fill="#fbfbf7" />
+                        <path d="M126 150 Q130 190 138 216 M154 150 Q150 190 142 216 M140 132 V222" stroke="#d9dcd6" stroke-width="2" fill="none" stroke-linecap="round" />
+                    </g>
+                    <!-- bığ, üz -->
+                    <path d="M118 108 Q130 100 140 108 Q150 100 162 108 Q150 116 140 112 Q130 116 118 108Z" fill="#fbfbf7" />
+                    <path d="M126 86 q6 -3 12 0 M146 86 q6 -3 12 0" stroke="#f7f7f2" stroke-width="5" stroke-linecap="round" fill="none" />
+                    <circle cx="132" cy="92" r="2.4" fill="#2a170a" />
+                    <circle cx="152" cy="92" r="2.4" fill="#2a170a" />
+                    <path d="M141 94 q-3 8 2 10" stroke="#c99a72" stroke-width="2" fill="none" stroke-linecap="round" />
+                </svg>
+            </div>
+            <div class="rl-scroll" id="rlScroll" aria-live="polite">
+                <span class="rl-tail"></span>
+                <p class="rl-who">Ağsaqqal deyir ki</p>
+                <h2 id="rlTitle">@first.Label</h2>
+                <q id="rlQuote">“@first.Quote”</q>
+            </div>
+        </div>
+
+        @for (var i = 0; i < Model.Count; i++)
+        {
+            var s = Model[i];
+            <div class="rl-panel" role="tabpanel" id="panel-@s.Id" aria-labelledby="tab-@s.Id" hidden="@(i != 0)">
+                <div class="rl-tablets">
+                    @for (var r = 0; r < s.Rules.Count; r++)
+                    {
+                        <article class="rl-tablet" style="animation-delay:@(r * 70)ms">
+                            <span class="rl-no">@roman[Math.Min(r, roman.Length - 1)]</span>
+                            <h3>@s.Rules[r].Title</h3>
+                            <p>@s.Rules[r].Text</p>
+                        </article>
+                    }
+                </div>
+                <p class="rl-note"><b>Vacib.</b> @s.Note</p>
+            </div>
+        }
+
+        <div class="rl-contact">
+            <b>Hələ də aydın deyil?</b>
+            <span>Komandamız köməyə hazırdır.</span>
+            <a class="btn btn-lantern" asp-controller="Contact" asp-action="Index">Bizimlə əlaqə</a>
+        </div>
+    </div>
+
+    <div class="rl-sea" aria-hidden="true">
+        <svg viewBox="0 0 1200 90" preserveAspectRatio="none"><path d="M0 40 q75 -34 150 0 t150 0 t150 0 t150 0 t150 0 t150 0 t150 0 t150 0 V90 H0Z" fill="#14405A" /></svg>
+        <svg viewBox="0 0 1200 90" preserveAspectRatio="none"><path d="M0 52 q75 -30 150 0 t150 0 t150 0 t150 0 t150 0 t150 0 t150 0 t150 0 V90 H0Z" fill="#0F2F46" /></svg>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/rules.js" asp-append-version="true"></script>
+}
