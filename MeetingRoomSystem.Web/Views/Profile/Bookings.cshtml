@@ -111,7 +111,7 @@
                                 @if (b.PendingChange is { } chg && b.Status == BookingStatus.Confirmed)
                                 {
                                     <small class="pf-sub">
-                                        @(chg.IsExtension ? "Uzatma" : "Dəyişiklik")@(chg.Status == BookingChangeStatus.AwaitingPayment ? " təsdiqləndi, əlavə ödəniş gözlənilir" : " sorğusu admin təsdiqini gözləyir"):
+                                        @(chg.PlanMonths != null ? "Plan yüksəltmə" : chg.IsExtension ? "Uzatma" : "Dəyişiklik")@(chg.Status == BookingChangeStatus.AwaitingPayment ? " təsdiqləndi, əlavə ödəniş gözlənilir" : " sorğusu admin təsdiqini gözləyir"):
                                         @chg.RoomName, @BookingDisplay.ChangeWhen(chg, b.Type)
                                         (@(chg.Difference > 0 ? "+" : "")@chg.Difference.ToString("0.##") ₼)
                                     </small>

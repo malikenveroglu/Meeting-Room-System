@@ -8,6 +8,7 @@ using MeetingRoomSystem.Modules.Booking.Features.Coworking.Commands.FreezeSubscr
 using MeetingRoomSystem.Modules.Booking.Features.Coworking.Commands.ResendSubscriptionQr;
 using MeetingRoomSystem.Modules.Booking.Features.Coworking.Commands.SubscribeCoworking;
 using MeetingRoomSystem.Modules.Booking.Features.Coworking.Commands.UnfreezeSubscription;
+using MeetingRoomSystem.Modules.Booking.Features.Coworking.Commands.UpgradeSubscription;
 using MeetingRoomSystem.Modules.Booking.Features.Coworking.Queries.GetCoworkingQr;
 using MeetingRoomSystem.Modules.Booking.Features.Coworking.Queries.VerifyCoworkingQr;
 using MeetingRoomSystem.Modules.Identity.Features.Users.Queries.GetUserById;
@@ -24,6 +25,7 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
             group.MapGet("/subscriptions/{bookingId:long}/qr", GetQr).RequireAuthorization();
             group.MapPost("/subscriptions/{bookingId:long}/freeze", Freeze).RequireAuthorization();
             group.MapPost("/subscriptions/{bookingId:long}/unfreeze", Unfreeze).RequireAuthorization();
+            group.MapPost("/subscriptions/{bookingId:long}/upgrade", Upgrade).RequireAuthorization();
             group.MapPost("/admin/subscribe", AdminSubscribe)
                 .RequireAuthorization(p => p.RequireRole("Admin"));
             group.MapPost("/subscriptions/{bookingId:long}/resend-qr", ResendQr)
@@ -56,6 +58,13 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
         {
             var userId = user.FindFirstValue(ClaimTypes.NameIdentifier)!;
             var result = await mediator.Send(new UnfreezeSubscriptionCommand(bookingId, userId, user.IsInRole("Admin")));
+            return Results.Ok(result);
+        }
+
+        private static async Task<IResult> Upgrade(long bookingId, UpgradeSubscriptionRequest request, ClaimsPrincipal user, IMediator mediator)
+        {
+            var userId = user.FindFirstValue(ClaimTypes.NameIdentifier)!;
+            var result = await mediator.Send(new UpgradeSubscriptionCommand(bookingId, request.Months, userId));
             return Results.Ok(result);
         }
 

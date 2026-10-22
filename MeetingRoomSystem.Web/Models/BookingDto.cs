@@ -43,5 +43,6 @@ namespace MeetingRoomSystem.Web.Models
         decimal Difference,
         DateTime RequestedAt,
         DateTime? DueAt,
-        bool IsExtension = false);
+        bool IsExtension = false,
+        int? PlanMonths = null);
 }

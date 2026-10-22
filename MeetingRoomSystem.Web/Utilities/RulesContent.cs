@@ -31,6 +31,7 @@
                 new("QR ilə giriş", "Ödənişdən sonra QR kod e-poçtunuza göndərilir və “Abunəliklərim” səhifəsində də görünür. Girişdə onu göstərin."),
                 new("Dondurma hüququ", "Abunəliyi ən çox 2 dəfə dondura bilərsiniz. Qalan günlər itmir, saxlanılır."),
                 new("Yenidən aktiv etmək", "Dondurulmuş abunəliyi aktiv etmək üçün həmin tarixdə boş yer olmalıdır."),
+                new("Planı yüksəltmək", "Abunəlik bitməyibsə, istənilən vaxt 6 və ya 12 aylıq plana keçə bilərsiniz. Sorğu admin təsdiqindən sonra yalnız qiymət fərqi ödənilir, bitmə tarixi başlanğıcdan yeni planın müddəti qədər hesablanır. Planı azaltmaq mümkün deyil."),
                 new("Yeniləmə", "Abunəlik bitməzdən əvvəl sizə xatırlatma göndərilir, bir kliklə yeniləyə bilərsiniz.")
             }),
         new(

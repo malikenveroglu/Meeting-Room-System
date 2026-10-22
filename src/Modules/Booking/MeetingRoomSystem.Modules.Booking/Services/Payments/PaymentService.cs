@@ -1,9 +1,11 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using MediatR;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using MeetingRoomSystem.Modules.Booking.Data;
 using MeetingRoomSystem.Modules.Booking.Entities;
 using MeetingRoomSystem.Modules.Booking.Services;
+using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetRoomById;
 using MeetingRoomSystem.Shared.Exceptions;
 using BookingEntity = MeetingRoomSystem.Modules.Booking.Entities.Booking;
 
@@ -16,14 +18,17 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Payments
         private readonly IBookingNotifier _notifier;
         private readonly IConfiguration _configuration;
         private readonly ILogger<PaymentService> _logger;
+        private readonly IMediator _mediator;
 
         public PaymentService(
             IBookingsDbContext context,
             IPaymentProvider provider,
             IBookingNotifier notifier,
             IConfiguration configuration,
-            ILogger<PaymentService> logger)
+            ILogger<PaymentService> logger,
+            IMediator mediator)
         {
+            _mediator = mediator;
             _context = context;
             _provider = provider;
             _notifier = notifier;
@@ -352,14 +357,33 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Payments
 
             await using var tx = await _context.BeginAsync(targetRoomId, cancellationToken);
 
-            var taken = await _context.Bookings.AnyAsync(b =>
-                b.Id != booking.Id &&
-                b.RoomId == targetRoomId &&
-                (b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.AwaitingPayment) &&
-                b.FrozenAt == null &&
-                b.StartTime < newEnd &&
-                b.EndTime > newStart,
-                cancellationToken);
+            bool taken;
+            if (CoworkingSubscriptions.IsSubscription(booking))
+            {
+                var room = await _mediator.Send(new GetRoomByIdQuery(targetRoomId), cancellationToken);
+                var holding = await _context.Bookings.CountAsync(b =>
+                    b.Id != booking.Id &&
+                    b.RoomId == targetRoomId &&
+                    b.Type == BookingType.Monthly &&
+                    b.Title.StartsWith(CoworkingSubscriptions.TitlePrefix) &&
+                    (b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.AwaitingPayment) &&
+                    b.FrozenAt == null &&
+                    b.StartTime < newEnd &&
+                    b.EndTime > booking.EndTime,
+                    cancellationToken);
+                taken = holding >= room.Capacity;
+            }
+            else
+            {
+                taken = await _context.Bookings.AnyAsync(b =>
+                    b.Id != booking.Id &&
+                    b.RoomId == targetRoomId &&
+                    (b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.AwaitingPayment) &&
+                    b.FrozenAt == null &&
+                    b.StartTime < newEnd &&
+                    b.EndTime > newStart,
+                    cancellationToken);
+            }
 
             if (taken || (booking.ChangeIsExtension ? booking.EndTime <= BakuClock.Now : newStart <= BakuClock.Now))
             {

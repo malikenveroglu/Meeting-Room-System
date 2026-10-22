@@ -5,7 +5,7 @@ namespace MeetingRoomSystem.Modules.Booking.Services
     public static class BookingChangeRules
     {
         public static void Set(
-            BookingEntity booking, long roomId, string roomName, DateTime start, DateTime end, decimal price, bool isExtension = false)
+            BookingEntity booking, long roomId, string roomName, DateTime start, DateTime end, decimal price, bool isExtension = false, int? planMonths = null)
         {
             booking.ChangeStatus = Entities.BookingChangeStatus.Requested;
             booking.ChangeRoomId = roomId;
@@ -16,6 +16,7 @@ namespace MeetingRoomSystem.Modules.Booking.Services
             booking.ChangeRequestedAt = DateTime.UtcNow;
             booking.ChangeDueAt = null;
             booking.ChangeIsExtension = isExtension;
+            booking.ChangePlanMonths = planMonths;
             booking.UpdatedAt = DateTime.UtcNow;
         }
 
@@ -30,6 +31,7 @@ namespace MeetingRoomSystem.Modules.Booking.Services
             booking.ChangeRequestedAt = null;
             booking.ChangeDueAt = null;
             booking.ChangeIsExtension = false;
+            booking.ChangePlanMonths = null;
             booking.UpdatedAt = DateTime.UtcNow;
         }
 
@@ -53,6 +55,11 @@ namespace MeetingRoomSystem.Modules.Booking.Services
 
             if (!keepCurrentPrice)
                 booking.TotalPrice = booking.ChangePrice ?? booking.TotalPrice;
+
+            if (booking.ChangePlanMonths is int months
+                && Entities.CoworkingSubscriptions.IsSubscription(booking)
+                && Entities.CoworkingSubscriptions.Find(months) is { } plan)
+                booking.Title = Entities.CoworkingSubscriptions.BuildTitle(plan);
 
             Clear(booking);
         }

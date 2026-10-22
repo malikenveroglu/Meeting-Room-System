@@ -17,6 +17,9 @@
 
         public static CoworkingPlan? Find(int months) => Plans.FirstOrDefault(p => p.Months == months);
 
+        public static CoworkingPlan? PlanOf(Booking booking) =>
+            Plans.FirstOrDefault(p => BuildTitle(p) == booking.Title);
+
         public static string BuildTitle(CoworkingPlan plan) => $"{TitlePrefix} · {plan.Label}";
 
         public static bool IsSubscription(Booking booking) =>

@@ -88,7 +88,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
         decimal Difference,
         DateTime RequestedAt,
         DateTime? DueAt,
-        bool IsExtension = false)
+        bool IsExtension = false,
+        int? PlanMonths = null)
     {
         public static BookingChangeDto? From(Entities.Booking b) =>
             b.ChangeStatus == null || b.ChangeStartTime == null || b.ChangeEndTime == null
@@ -103,6 +104,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
                     (b.ChangePrice ?? b.TotalPrice) - b.TotalPrice,
                     b.ChangeRequestedAt ?? b.CreatedAt,
                     b.ChangeDueAt,
-                    b.ChangeIsExtension);
+                    b.ChangeIsExtension,
+                    b.ChangePlanMonths);
     }
 }

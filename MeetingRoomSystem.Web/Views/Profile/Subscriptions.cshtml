@@ -76,6 +76,13 @@
                                 <li><span>Qalan müddət</span><b>@(b.FrozenRemainingDays ?? 0) gün</b></li>
                             }
                         </ul>
+                        @if (b.PendingChange is { } chg && b.Status == BookingStatus.Confirmed)
+                        {
+                            <p class="pf-sub">
+                                Plan yüksəltmə@(chg.Status == BookingChangeStatus.AwaitingPayment ? " təsdiqləndi, fərqin ödənişi gözlənilir" : " sorğusu admin təsdiqini gözləyir"):
+                                @(chg.PlanMonths is int pm ? pm + " ay, " : "")@chg.EndTime.ToString("dd.MM.yyyy") tarixinədək (+@chg.Difference.ToString("0.##") ₼)
+                            </p>
+                        }
                         @if (b.Status is BookingStatus.Rejected or BookingStatus.Cancelled && !string.IsNullOrWhiteSpace(b.RejectionReason))
                         {
                             <p class="pf-sub">Səbəb: @b.RejectionReason</p>
@@ -102,6 +109,26 @@
                             @if (it.CanRenew)
                             {
                                 <a class="btn btn-wood btn-sm" asp-controller="Coworking" asp-action="Subscribe" asp-route-plan="@it.Months" asp-route-start="@it.RenewStart.ToString("yyyy-MM-dd")">Yenilə</a>
+                            }
+                            @if (BookingDisplay.IsChangeAwaitingPayment(b, DateTime.UtcNow))
+                            {
+                                <a class="btn btn-lantern btn-sm" asp-controller="Payment" asp-action="Checkout" asp-route-id="@b.Id">Fərqi ödə</a>
+                            }
+                            @if (b.PendingChange != null && b.Status == BookingStatus.Confirmed)
+                            {
+                                <form method="post" asp-controller="Booking" asp-action="WithdrawChange" asp-route-id="@b.Id"
+                                      data-confirm="Plan yüksəltmə sorğusunu geri çəkmək istədiyinizə əminsiniz? Abunəliyiniz cari planla davam edəcək.">
+                                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                    <button type="submit" class="pf-link-btn">Sorğunu geri çək</button>
+                                </form>
+                            }
+                            @foreach (var opt in it.UpgradeOptions)
+                            {
+                                <form method="post" asp-controller="Profile" asp-action="UpgradeSubscription" asp-route-id="@b.Id"
+                                      data-confirm="Abunəliyi @opt.Title planına yüksəltmək istəyirsiniz? Sorğu admin təsdiqinə gedəcək, təsdiqdən sonra yalnız @opt.Difference.ToString("0.##") ₼ fərqi ödəyəcəksiniz. Bitmə tarixi başlanğıcdan @opt.Months ay hesablanacaq.">
+                                    <input type="hidden" name="months" value="@opt.Months" />
+                                    <button type="submit" class="btn btn-wood btn-sm">@opt.Months aya yüksəlt (+@opt.Difference.ToString("0.##") ₼)</button>
+                                </form>
                             }
                             @if (canCancel)
                             {
@@ -130,7 +157,7 @@
         </div>
     }
 
-    <p class="pf-note">Abunəlik admin təsdiqindən sonra 15 dəqiqə ərzində ödənilməlidir. Ödənilmiş abunəliyi başlamasına @Model.FullRefundHours saatdan çox qalıb ləğv etsəniz, məbləğ tam qaytarılır. Başlamış abunəliyi yalnız admin ləğv edə bilər.</p>
+    <p class="pf-note">Abunəlik admin təsdiqindən sonra 15 dəqiqə ərzində ödənilməlidir. Ödənilmiş abunəliyi başlamasına @Model.FullRefundHours saatdan çox qalıb ləğv etsəniz, məbləğ tam qaytarılır. Başlamış abunəliyi yalnız admin ləğv edə bilər. Abunəlik bitməyibsə, istənilən vaxt 6 və ya 12 aylıq plana yüksəldə bilərsiniz: yalnız qiymət fərqi ödənilir.</p>
 </div>
 
 @section Scripts {

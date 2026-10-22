@@ -14,6 +14,7 @@ using MeetingRoomSystem.Web.Utilities.Enums;
 using MeetingRoomSystem.Web.Utilities.Extensions;
 using MeetingRoomSystem.Web.Utilities.RateLimiting;
 using MeetingRoomSystem.Web.ViewModels.Profiles;
+using MeetingRoomSystem.Web.ViewModels.Rooms;
 
 namespace MeetingRoomSystem.Web.Controllers
 {
@@ -360,6 +361,16 @@ namespace MeetingRoomSystem.Web.Controllers
                 item.CanRenew = item.State == "ended" || (item.State == "active" && b.EndTime - vm.NowBaku <= TimeSpan.FromDays(14));
                 item.RenewStart = b.EndTime.Date > vm.NowBaku.Date ? b.EndTime.Date : vm.NowBaku.Date;
 
+                // Plan yüksəltmə: ödənilmiş, bitməmiş, dondurulmamış və gözləyən sorğusu olmayan abunəlik.
+                if (b.Status == BookingStatus.Confirmed && paid && b.FrozenAt == null
+                    && b.EndTime > vm.NowBaku && b.PendingChange == null)
+                {
+                    item.UpgradeOptions = RoomsIndexVM.CoworkingPlans
+                        .Where(p => p.Months > item.Months && p.Price > b.TotalPrice)
+                        .Select(p => new SubscriptionUpgradeOption(p.Months, p.Title, p.Price, p.Price - b.TotalPrice))
+                        .ToList();
+                }
+
                 vm.Items.Add(item);
             }
 
@@ -377,6 +388,33 @@ namespace MeetingRoomSystem.Web.Controllers
         }
 
         private const int MaxFreezes = 2;
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> UpgradeSubscription(long id, int months)
+        {
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+
+            HttpResponseMessage response;
+            try
+            {
+                response = await client.PostAsJsonAsync($"api/coworking/subscriptions/{id}/upgrade", new { Months = months });
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+            {
+                TempData["Error"] = ServerUnavailableMessage;
+                return RedirectToAction(nameof(Subscriptions));
+            }
+
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+                return RedirectToAction("Login", "Account");
+
+            if (response.IsSuccessStatusCode)
+                TempData["Success"] = "Plan yüksəltmə sorğunuz admin təsdiqinə göndərildi. Təsdiqdən sonra yalnız qiymət fərqini ödəyəcəksiniz; o vaxta qədər abunəliyiniz cari planla davam edir.";
+            else
+                TempData["Error"] = await TryReadErrorAsync(response) ?? "Plan yüksəldilə bilmədi.";
+
+            return RedirectToAction(nameof(Subscriptions));
+        }
 
         [HttpPost, ValidateAntiForgeryToken]
         public Task<IActionResult> FreezeSubscription(long id) =>
