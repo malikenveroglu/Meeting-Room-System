@@ -29,7 +29,9 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
         decimal RefundPendingAmount = 0,
         int ForfeitedCount = 0,
         decimal ForfeitedAmount = 0,
-        int PendingCount = 0);
+        int PendingCount = 0,
+        int PendingChangeRefundCount = 0,
+        decimal PendingChangeRefundAmount = 0);
 
     public record RoomStat(string RoomName, int BookingCount);
     public record FloorStat(string FloorName, int BookingCount);

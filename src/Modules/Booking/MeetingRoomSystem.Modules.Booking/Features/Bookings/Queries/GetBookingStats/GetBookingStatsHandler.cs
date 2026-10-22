@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using MeetingRoomSystem.Modules.Booking.Data;
 using MeetingRoomSystem.Modules.Booking.Entities;
+using MeetingRoomSystem.Modules.Booking.Services.Payments;
 using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetAllRooms;
 
 namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBookingStats
@@ -10,11 +11,13 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
     {
         private readonly IBookingsDbContext _context;
         private readonly IMediator _mediator;
+        private readonly IPaymentService _payments;
 
-        public GetBookingStatsHandler(IBookingsDbContext context, IMediator mediator)
+        public GetBookingStatsHandler(IBookingsDbContext context, IMediator mediator, IPaymentService payments)
         {
             _context = context;
             _mediator = mediator;
+            _payments = payments;
         }
 
         public async Task<BookingStatsResponse> Handle(GetBookingStatsQuery request, CancellationToken cancellationToken)
@@ -82,6 +85,25 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
             var refundPending = bookings.Where(b => b.PaymentStatus == BookingPaymentStatus.RefundPending).ToList();
             var paymentExpiredCount = bookings.Count(b => b.Status == BookingStatus.PaymentExpired);
 
+            var changeQuery = _context.Bookings
+                .AsNoTracking()
+                .Where(b => b.ChangeStatus == BookingChangeStatus.Requested
+                        && b.Status == BookingStatus.Confirmed
+                        && b.PaymentStatus == BookingPaymentStatus.Paid
+                        && b.ChangePrice != null
+                        && b.ChangePrice < b.TotalPrice);
+
+            if (request.From.HasValue)
+                changeQuery = changeQuery.Where(b => b.StartTime >= request.From.Value);
+
+            if (request.To.HasValue)
+                changeQuery = changeQuery.Where(b => b.StartTime <= request.To.Value);
+
+            var pendingChangeRefunds = (await changeQuery.ToListAsync(cancellationToken))
+                .Where(b => _payments.IsChangeDifferenceRefundable(b))
+                .ToList();
+            var pendingChangeRefundAmount = pendingChangeRefunds.Sum(b => b.TotalPrice - (b.ChangePrice ?? b.TotalPrice));
+
             RoomStat? mostBookedRoom = null;
             if (confirmed.Count > 0)
             {
@@ -131,7 +153,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
                 refunded.Count, refundedAmount,
                 refundPending.Count, refundPending.Sum(b => b.TotalPrice),
                 forfeited.Count, forfeited.Sum(b => b.TotalPrice),
-                pendingCount);
+                pendingCount,
+                pendingChangeRefunds.Count, pendingChangeRefundAmount);
         }
     }
 }

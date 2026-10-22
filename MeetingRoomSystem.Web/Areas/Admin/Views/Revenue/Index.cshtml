@@ -1,12 +1,24 @@
 ﻿@using MeetingRoomSystem.Web.Models
 @using MeetingRoomSystem.Web.Utilities.Enums
+@using MeetingRoomSystem.Web.Utilities.Extensions
 @{
     var dateFrom = ViewData["DateFrom"] as DateTime?;
     var dateTo = ViewData["DateTo"] as DateTime?;
     var groupBy = ViewData["GroupBy"] as RevenueGroupBy? ?? RevenueGroupBy.Day;
     var stats = ViewData["Stats"] as BookingStatsDto;
     var trend = ViewData["RevenueTrend"] as RevenueTrendDto;
+    var detail = ViewData["Detail"] as string;
+    var details = ViewData["DetailData"] as RevenueDetailsDto;
+    Func<string?, string> DetailUrl = key => key == null
+        ? Url.Action("Index", "Revenue", new { area = "Admin", dateFrom = dateFrom?.ToString("yyyy-MM-dd"), dateTo = dateTo?.ToString("yyyy-MM-dd"), groupBy })!
+        : Url.Action("Index", "Revenue", new { area = "Admin", dateFrom = dateFrom?.ToString("yyyy-MM-dd"), dateTo = dateTo?.ToString("yyyy-MM-dd"), groupBy, detail = key })! + "#details";
 }
+
+<style>
+    .rev-card { transition: border-color .15s, box-shadow .15s; cursor: pointer; }
+    .rev-card:hover { border-color: var(--bs-primary); box-shadow: 0 0 0 1px var(--bs-primary); }
+    #details, #trend { scroll-margin-top: 70px; }
+</style>
 
 @section Title {
     Gəlir
@@ -62,81 +74,188 @@ else
 {
     <div class="row g-3 mb-3">
         <div class="col-6 col-md-3">
-            <div class="card text-center h-100">
-                <div class="card-body">
-                    <div class="text-muted small">Ümumi gəlir</div>
-                    <div class="fs-4 fw-bold">@trend.TotalRevenue.ToString("N0") ₼</div>
+            <a href="@DetailUrl("revenue")" class="text-decoration-none text-reset d-block h-100">
+                <div class="card text-center h-100 rev-card@(detail == "revenue" ? " border-primary" : "")">
+                    <div class="card-body">
+                        <div class="text-muted small">Ümumi gəlir</div>
+                        <div class="fs-4 fw-bold">@trend.TotalRevenue.ToString("N0") ₼</div>
+                    </div>
                 </div>
-            </div>
+            </a>
         </div>
         <div class="col-6 col-md-3">
-            <div class="card text-center h-100">
-                <div class="card-body">
-                    <div class="text-muted small">Orta bron qiyməti</div>
-                    <div class="fs-4 fw-bold">@stats.AverageBookingPrice.ToString("N0") ₼</div>
+            <a href="@DetailUrl("revenue")" class="text-decoration-none text-reset d-block h-100">
+                <div class="card text-center h-100 rev-card@(detail == "revenue" ? " border-primary" : "")">
+                    <div class="card-body">
+                        <div class="text-muted small">Orta bron qiyməti</div>
+                        <div class="fs-4 fw-bold">@stats.AverageBookingPrice.ToString("N0") ₼</div>
+                    </div>
                 </div>
-            </div>
+            </a>
         </div>
         <div class="col-6 col-md-3">
-            <div class="card text-center h-100">
-                <div class="card-body">
-                    <div class="text-muted small">Təsdiqlənmiş bron sayı</div>
-                    <div class="fs-4 fw-bold">@stats.ConfirmedCount</div>
+            <a href="@DetailUrl("confirmed")" class="text-decoration-none text-reset d-block h-100">
+                <div class="card text-center h-100 rev-card@(detail == "confirmed" ? " border-primary" : "")">
+                    <div class="card-body">
+                        <div class="text-muted small">Təsdiqlənmiş bron sayı</div>
+                        <div class="fs-4 fw-bold">@stats.ConfirmedCount</div>
+                    </div>
                 </div>
-            </div>
+            </a>
         </div>
         <div class="col-6 col-md-3">
-            <div class="card text-center h-100">
-                <div class="card-body">
-                    <div class="text-muted small">Dövr sayı</div>
-                    <div class="fs-4 fw-bold">@trend.Points.Count</div>
+            <a href="#trend" class="text-decoration-none text-reset d-block h-100">
+                <div class="card text-center h-100 rev-card">
+                    <div class="card-body">
+                        <div class="text-muted small">Dövr sayı</div>
+                        <div class="fs-4 fw-bold">@trend.Points.Count</div>
+                    </div>
                 </div>
-            </div>
+            </a>
         </div>
     </div>
 
     <div class="row g-3 mb-3">
         <div class="col-6 col-md-3">
-            <div class="card text-center h-100">
-                <div class="card-body">
-                    <div class="text-muted small">Geri qaytarılıb</div>
-                    <div class="fs-5 fw-bold">@stats.RefundedAmount.ToString("N0") ₼</div>
-                    <small class="text-muted">@stats.RefundedCount bron (tam və qismən geri qaytarılan məbləğlər gəlirə aid deyil)</small>
+            <a href="@DetailUrl("refunded")" class="text-decoration-none text-reset d-block h-100">
+                <div class="card text-center h-100 rev-card@(detail == "refunded" ? " border-primary" : "")">
+                    <div class="card-body">
+                        <div class="text-muted small">Geri qaytarılıb</div>
+                        <div class="fs-5 fw-bold">@stats.RefundedAmount.ToString("N0") ₼</div>
+                        <small class="text-muted">@stats.RefundedCount bron (tam və qismən geri qaytarılan məbləğlər gəlirə aid deyil)</small>
+                    </div>
                 </div>
-            </div>
+            </a>
         </div>
         <div class="col-6 col-md-3">
-            <div class="card text-center h-100">
-                <div class="card-body">
-                    <div class="text-muted small">Geri ödəniş gözləyir</div>
-                    <div class="fs-5 fw-bold @(stats.RefundPendingCount > 0 ? "text-danger" : "")">@stats.RefundPendingAmount.ToString("N0") ₼</div>
-                    <small class="text-muted">@stats.RefundPendingCount bron</small>
+            <a href="@DetailUrl("refund-pending")" class="text-decoration-none text-reset d-block h-100">
+                <div class="card text-center h-100 rev-card@(detail == "refund-pending" ? " border-primary" : "")">
+                    <div class="card-body">
+                        <div class="text-muted small">Geri ödəniş gözləyir</div>
+                        <div class="fs-5 fw-bold @(stats.RefundPendingCount > 0 ? "text-danger" : "")">@stats.RefundPendingAmount.ToString("N0") ₼</div>
+                        <small class="text-muted">@stats.RefundPendingCount bron</small>
+                    </div>
                 </div>
-            </div>
+            </a>
         </div>
         <div class="col-6 col-md-3">
-            <div class="card text-center h-100">
-                <div class="card-body">
-                    <div class="text-muted small">Gec ləğv (geri verilmir)</div>
-                    <div class="fs-5 fw-bold">@stats.ForfeitedAmount.ToString("N0") ₼</div>
-                    <small class="text-muted">@stats.ForfeitedCount bron (gəlirə daxildir)</small>
+            <a href="@DetailUrl("forfeited")" class="text-decoration-none text-reset d-block h-100">
+                <div class="card text-center h-100 rev-card@(detail == "forfeited" ? " border-primary" : "")">
+                    <div class="card-body">
+                        <div class="text-muted small">Gec ləğv (geri verilmir)</div>
+                        <div class="fs-5 fw-bold">@stats.ForfeitedAmount.ToString("N0") ₼</div>
+                        <small class="text-muted">@stats.ForfeitedCount bron (gəlirə daxildir)</small>
+                    </div>
                 </div>
-            </div>
+            </a>
         </div>
         <div class="col-6 col-md-3">
-            <div class="card text-center h-100">
-                <div class="card-body">
-                    <div class="text-muted small">Ödəniş gözləyir</div>
-                    <div class="fs-5 fw-bold">@stats.AwaitingPaymentAmount.ToString("N0") ₼</div>
-                    <small class="text-muted">@stats.AwaitingPaymentCount bron · vaxtı bitən: @stats.PaymentExpiredCount</small>
+            <a href="@DetailUrl("awaiting")" class="text-decoration-none text-reset d-block h-100">
+                <div class="card text-center h-100 rev-card@(detail == "awaiting" ? " border-primary" : "")">
+                    <div class="card-body">
+                        <div class="text-muted small">Ödəniş gözləyir</div>
+                        <div class="fs-5 fw-bold">@stats.AwaitingPaymentAmount.ToString("N0") ₼</div>
+                        <small class="text-muted">@stats.AwaitingPaymentCount bron · vaxtı bitən: @stats.PaymentExpiredCount</small>
+                    </div>
                 </div>
-            </div>
+            </a>
         </div>
     </div>
 
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-md-3">
+            <a href="@DetailUrl("change-refund")" class="text-decoration-none text-reset d-block h-100">
+                <div class="card text-center h-100 rev-card@(detail == "change-refund" ? " border-primary" : "")">
+                    <div class="card-body">
+                        <div class="text-muted small">Gözlənilən geri ödəniş</div>
+                        <div class="fs-5 fw-bold @(stats.PendingChangeRefundCount > 0 ? "text-info" : "")">@stats.PendingChangeRefundAmount.ToString("N0") ₼</div>
+                        <small class="text-muted">@stats.PendingChangeRefundCount dəyişiklik sorğusu təsdiq gözləyir (təsdiqdən sonra müştəriyə qaytarılacaq, hələ gəlirdən çıxılmayıb)</small>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    @if (detail != null)
+    {
+        <div class="card mb-3 border-primary" id="details">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span class="fw-semibold">@ViewData["DetailTitle"]</span>
+                <a href="@DetailUrl(null)" class="btn btn-sm btn-outline-secondary">Bağla</a>
+            </div>
+            <div class="card-body">
+                <p class="text-muted small mb-2">@ViewData["DetailNote"]</p>
+                @if (details == null)
+                {
+                    <div class="alert alert-warning mb-0">Detallar yüklənərkən xəta baş verdi.</div>
+                }
+                else
+                {
+                    <div class="mb-2"><strong>@details.TotalCount</strong> bron · cəmi <strong>@details.TotalAmount.ToString("N2") ₼</strong></div>
+                    @if (details.Truncated)
+                    {
+                        <div class="alert alert-info py-1 small">Siyahıda yalnız ən son 500 bron göstərilir. Tarix filtri ilə daraldın.</div>
+                    }
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm mb-0 align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Bron</th>
+                                    <th>Təşkilatçı</th>
+                                    <th>Başlıq / otaq</th>
+                                    <th>Vaxt</th>
+                                    <th>Status</th>
+                                    <th>Ödəniş</th>
+                                    <th class="text-end">Bron qiyməti</th>
+                                    <th class="text-end">@ViewData["DetailAmountLabel"]</th>
+                                    <th>Qeyd</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (details.Items.Count == 0)
+                                {
+                                    <tr><td colspan="9" class="text-center text-muted py-3">Bu kart üçün bron yoxdur.</td></tr>
+                                }
+                                else
+                                {
+                                    @foreach (var r in details.Items)
+                                    {
+                                        <tr>
+                                            <td>#@r.BookingId</td>
+                                            <td>@r.OrganiserName</td>
+                                            <td>@r.Title<br /><small class="text-muted">@r.RoomName</small></td>
+                                            <td class="text-nowrap">
+                                                @(r.Type == BookingType.Monthly
+                                                    ? $"{r.StartTime:dd.MM.yyyy} – {r.EndTime.AddDays(-1):dd.MM.yyyy}"
+                                                    : r.StartTime.Date == r.EndTime.Date
+                                                        ? $"{r.StartTime:dd.MM.yyyy HH:mm} – {r.EndTime:HH:mm}"
+                                                        : $"{r.StartTime:dd.MM.yyyy HH:mm} – {r.EndTime:dd.MM.yyyy HH:mm}")
+                                            </td>
+                                            <td>@r.Status.Label()</td>
+                                            <td>@r.PaymentStatus.Label()</td>
+                                            <td class="text-end">@r.TotalPrice.ToString("N2") ₼</td>
+                                            <td class="text-end fw-semibold">@r.Amount.ToString("N2") ₼</td>
+                                            <td>
+                                                @r.Info
+                                                @if (r.EventAt.HasValue)
+                                                {
+                                                    <small class="text-muted d-block">@MeetingRoomSystem.Web.Utilities.BookingDisplay.UtcToBaku(r.EventAt.Value).ToString("dd.MM.yyyy HH:mm")</small>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
     @await Html.PartialAsync("_ExportButtons", new MeetingRoomSystem.Web.ViewModels.Admin.ExportButtonsVM("Revenue"))
 
-    <div class="card">
+    <div class="card" id="trend">
         <div class="card-header fw-semibold">
             <i class="bi bi-graph-up me-1"></i>Gəlir trendi
         </div>
