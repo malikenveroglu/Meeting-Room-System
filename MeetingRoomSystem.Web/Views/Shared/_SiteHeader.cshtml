@@ -22,6 +22,7 @@
                        || path.StartsWith("/Home/Index", StringComparison.OrdinalIgnoreCase)
                        || path.StartsWith("/Schemes", StringComparison.OrdinalIgnoreCase)
                        || path.StartsWith("/Waves", StringComparison.OrdinalIgnoreCase)
+                       || path.StartsWith("/Rules", StringComparison.OrdinalIgnoreCase)
                        || path.StartsWith("/About", StringComparison.OrdinalIgnoreCase);
 
     var today = BakuTime.Today.ToString("yyyy-MM-dd");
@@ -164,14 +165,21 @@
                             <span class="hd-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v.01M12 11v6" /></svg></span>
                             <span><b>Haqqımızda</b><em>Ark Business Center kimdir</em></span>
                         </a>
-                        <a href="/Schemes">
-                            <span class="hd-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 14h20c-1 4-4 6-8 6H8c-3 0-5-2-6-6z" /><path d="M6 14V9h9v5M10 9V6" /></svg></span>
-                            <span><b>Gəmi sxemləri</b><em>Kəsiklər, planlar və 3D model</em></span>
-                        </a>
-                        <a href="/Waves">
-                            <span class="hd-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9c2.5-3 4.5-3 7 0s4.5 3 7 0 3-2.5 6-1M2 15c2.5-3 4.5-3 7 0s4.5 3 7 0 3-2.5 6-1" /></svg></span>
-                            <span><b>Dalğaları yoxla</b><em>Nuhun gəmisi oyunu</em></span>
-                        </a>
+                        @if (isAuth)
+                        {
+                            <a href="/Rules">
+                                <span class="hd-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10a1 1 0 0 1 1 1v16l-3-2-3 2-3-2-3 2V4a1 1 0 0 1 1-1z" /><path d="M9.5 8h5M9.5 12h5" /></svg></span>
+                                <span><b>Qaydalar</b><em>Bron, ödəniş və ləğv şərtləri</em></span>
+                            </a>
+                            <a href="/Schemes">
+                                <span class="hd-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 14h20c-1 4-4 6-8 6H8c-3 0-5-2-6-6z" /><path d="M6 14V9h9v5M10 9V6" /></svg></span>
+                                <span><b>Gəmi sxemləri</b><em>Kəsiklər, planlar və 3D model</em></span>
+                            </a>
+                            <a href="/Waves">
+                                <span class="hd-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9c2.5-3 4.5-3 7 0s4.5 3 7 0 3-2.5 6-1M2 15c2.5-3 4.5-3 7 0s4.5 3 7 0 3-2.5 6-1" /></svg></span>
+                                <span><b>Dalğaları yoxla</b><em>Nuhun gəmisi oyunu</em></span>
+                            </a>
+                        }
                     </div>
                 </li>
 
@@ -258,8 +266,12 @@
         </div>
         <div class="hd-m-row"><a href="/Rooms?type=Coworking">Coworking</a></div>
         <div class="hd-m-row"><a asp-controller="About" asp-action="Index">Haqqımızda</a></div>
-        <div class="hd-m-row"><a href="/Schemes">Gəmi sxemləri</a></div>
-        <div class="hd-m-row"><a href="/Waves">Dalğaları yoxla</a></div>
+        @if (isAuth)
+        {
+            <div class="hd-m-row"><a href="/Rules">Qaydalar</a></div>
+            <div class="hd-m-row"><a href="/Schemes">Gəmi sxemləri</a></div>
+            <div class="hd-m-row"><a href="/Waves">Dalğaları yoxla</a></div>
+        }
         <div class="hd-m-row"><a asp-controller="Contact" asp-action="Index">Əlaqə</a></div>
 
         <div class="hd-m-cta">
