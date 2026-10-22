@@ -15,7 +15,8 @@ namespace MeetingRoomSystem.Web.Models
         DateTime CreatedAt,
         DateTime? PaidAt,
         DateTime? RefundedAt,
-        decimal? RefundedAmount);
+        decimal? RefundedAmount,
+        string? FailureReason = null);
 
     public record MyPaymentsDto(
         List<PaymentListItemDto> Items,
@@ -23,8 +24,12 @@ namespace MeetingRoomSystem.Web.Models
         int PageSize,
         int TotalCount,
         decimal TotalPaid,
-        decimal TotalRefunded)
+        decimal TotalRefunded,
+        decimal TotalCharged = 0m,
+        decimal RefundPending = 0m,
+        int OperationCount = 0)
     {
+        public decimal TotalNet => TotalCharged - TotalRefunded;
         public int TotalPages => TotalCount == 0 ? 0 : (int)Math.Ceiling(TotalCount / (double)PageSize);
     }
 }

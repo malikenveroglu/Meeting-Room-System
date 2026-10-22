@@ -24,7 +24,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Payments.Queries.GetMyPayme
         DateTime CreatedAt,
         DateTime? PaidAt,
         DateTime? RefundedAt,
-        decimal? RefundedAmount);
+        decimal? RefundedAmount,
+        string? FailureReason = null);
 
     public record MyPaymentsResponse(
         List<PaymentListItem> Items,
@@ -32,7 +33,10 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Payments.Queries.GetMyPayme
         int PageSize,
         int TotalCount,
         decimal TotalPaid,
-        decimal TotalRefunded)
+        decimal TotalRefunded,
+        decimal TotalCharged = 0m,
+        decimal RefundPending = 0m,
+        int OperationCount = 0)
     {
         public int TotalPages => TotalCount == 0 ? 0 : (int)Math.Ceiling(TotalCount / (double)PageSize);
     }

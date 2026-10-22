@@ -27,7 +27,7 @@
     <div class="pf-stats">
         <div class="pf-stat"><span>Gələcək bronlar</span><b>@Model.UpcomingCount</b><small>@(Model.AwaitingCount > 0 ? $"{Model.AwaitingCount} ödəniş gözləyir" : "Ödəniş gözləyən yoxdur")</small></div>
         <div class="pf-stat"><span>Bu ay ödənilib</span><b>@Model.PaidThisMonth.ToString("0.##") ₼</b><small>@Model.PaidThisMonthCount əməliyyat</small></div>
-        @if (Model.Upcoming.FirstOrDefault() is { } next)
+        @if (Model.NextBooking is { } next)
         {
             <div class="pf-stat pf-stat-wide"><span>Növbəti bron</span><b>@next.StartTime.ToString("dd.MM.yyyy")</b><small>@next.StartTime.ToString("HH:mm") · @next.RoomName</small></div>
         }
@@ -36,6 +36,23 @@
             <div class="pf-stat pf-stat-wide"><span>Növbəti bron</span><b>Yoxdur</b><small>Yeni bron üçün otaqlara baxın</small></div>
         }
     </div>
+
+    @if (Model.Ongoing.Count > 0)
+    {
+        <div class="pf-card" style="margin-bottom:20px">
+            <div class="pf-card-h"><h2>Hazırda aktiv</h2><a asp-action="Bookings">Hamısına bax</a></div>
+            <div class="pf-tl">
+                @foreach (var b in Model.Ongoing)
+                {
+                    <div class="pf-tl-i">
+                        <div class="pf-tl-d">@((b.Type == BookingType.Monthly ? b.EndTime.AddDays(-1) : b.EndTime).ToString("dd.MM"))<small>tarixədək</small></div>
+                        <div class="pf-tl-t"><b>@b.Title</b><span>@b.RoomName · @BookingDisplay.When(b)</span></div>
+                        <span class="pf-st @BookingDisplay.StatusCss(b.Status)">@b.Status.Label()</span>
+                    </div>
+                }
+            </div>
+        </div>
+    }
 
     <div class="pf-cols">
         <div class="pf-card">
@@ -50,7 +67,7 @@
                     @foreach (var b in Model.Upcoming)
                     {
                         <div class="pf-tl-i">
-                            <div class="pf-tl-d">@b.StartTime.ToString("dd.MM")<small>@b.StartTime.ToString("HH:mm")–@b.EndTime.ToString("HH:mm")</small></div>
+                            <div class="pf-tl-d">@b.StartTime.ToString("dd.MM")<small>@(b.Type == BookingType.Monthly ? "aylıq" : b.StartTime.ToString("HH:mm") + "–" + b.EndTime.ToString("HH:mm"))</small></div>
                             <div class="pf-tl-t"><b>@b.Title</b><span>@b.RoomName · @b.TotalPrice.ToString("0.##") ₼</span></div>
                             <span class="pf-st @BookingDisplay.StatusCss(b.Status)">@b.Status.Label()</span>
                         </div>

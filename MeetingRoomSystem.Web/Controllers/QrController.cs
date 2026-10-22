@@ -32,7 +32,7 @@ namespace MeetingRoomSystem.Web.Controllers
         }
 
         [HttpGet("/Qr/{token}/image")]
-        public async Task<IActionResult> Image(string token)
+        public async Task<IActionResult> Image(string token, bool download = false)
         {
             var result = await LoadAsync(token);
             if (result == null || result.State == "invalid")
@@ -42,7 +42,14 @@ namespace MeetingRoomSystem.Web.Controllers
 
             using var generator = new QRCodeGenerator();
             using var data = generator.CreateQrCode(url, QRCodeGenerator.ECCLevel.M);
-            var png = new PngByteQRCode(data).GetGraphic(10);
+
+            var png = new PngByteQRCode(data).GetGraphic(download ? 20 : 10);
+
+            if (download)
+            {
+                Response.Headers["Cache-Control"] = "no-store";
+                return File(png, "image/png", "coworking-qr.png");
+            }
 
             Response.Headers["Cache-Control"] = "public, max-age=3600";
             return File(png, "image/png");

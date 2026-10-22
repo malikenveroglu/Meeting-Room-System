@@ -5,6 +5,8 @@ namespace MeetingRoomSystem.Web.ViewModels.Profiles
     public class ProfileOverviewVM : ProfileTabVM
     {
         public List<BookingDto> Upcoming { get; set; } = new();
+        public BookingDto? NextBooking { get; set; }
+        public List<BookingDto> Ongoing { get; set; } = new();
         public BookingDto? AwaitingPayment { get; set; }
         public int AwaitingSeconds { get; set; }
         public int UpcomingCount { get; set; }

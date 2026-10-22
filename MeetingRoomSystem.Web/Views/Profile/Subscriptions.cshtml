@@ -147,10 +147,13 @@
                     }
                     else if (!string.IsNullOrEmpty(it.QrToken))
                     {
-                        <a class="pf-sub-qr" href="/Qr/@it.QrToken" title="QR-ı böyüt">
-                            <img src="/Qr/@it.QrToken/image" width="132" height="132" alt="Giriş QR kodu" loading="lazy" />
-                            <small>@(it.State == "upcoming" ? "Başlama tarixindən etibarlıdır" : "Girişdə göstərin")</small>
-                        </a>
+                        <div class="pf-sub-qr">
+                            <a href="/Qr/@it.QrToken" title="QR-ı böyüt" style="display:grid;justify-items:center;gap:6px;color:inherit;text-decoration:none">
+                                <img src="/Qr/@it.QrToken/image" width="132" height="132" alt="Giriş QR kodu" loading="lazy" />
+                                <small>@(it.State == "upcoming" ? "Başlama tarixindən etibarlıdır" : "Girişdə göstərin")</small>
+                            </a>
+                            <a class="btn btn-wood btn-sm" href="/Qr/@it.QrToken/image?download=true" download="coworking-qr.png">QR yüklə</a>
+                        </div>
                     }
                 </article>
             }

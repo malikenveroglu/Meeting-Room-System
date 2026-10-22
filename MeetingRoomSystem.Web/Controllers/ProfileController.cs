@@ -63,8 +63,38 @@ namespace MeetingRoomSystem.Web.Controllers
                 .OrderBy(b => b.StartTime)
                 .ToList();
 
-            vm.UpcomingCount = active.Count;
-            vm.Upcoming = active.Take(5).ToList();
+            // Təsdiqlənmiş və ödənişi tamamlanmış (və ya ödəniş tələb olunmayan) bronlar; coworking abunəliyi bura aid deyil.
+            var settled = active
+                .Where(b => b.Status == BookingStatus.Confirmed
+                         && ((b.PaymentStatus ?? BookingPaymentStatus.NotRequired) == BookingPaymentStatus.Paid
+                             || (b.PaymentStatus ?? BookingPaymentStatus.NotRequired) == BookingPaymentStatus.NotRequired)
+                         && !BookingDisplay.IsCoworkingSubscription(b))
+                .ToList();
+
+            // Gələcək/yaxınlaşan: hələ başlamayanlar, başlama tarixi bugünə ən yaxın olandan başlayaraq (saatlıq və aylıq, ofis daxil).
+            var future = settled.Where(b => b.StartTime > vm.NowBaku).OrderBy(b => b.StartTime).ToList();
+            vm.UpcomingCount = future.Count;
+            vm.Upcoming = future.Take(5).ToList();
+
+            // «Hazırda aktiv»: bu gün bronun tarix aralığına düşən təsdiqlənmiş və ödənilmiş bronlar
+            // (davam edən saatlıq bron, aylıq ofis və coworking abunəliyi; dondurulmuş abunəlik daxil deyil).
+            vm.Ongoing = active
+                .Where(b => b.Status == BookingStatus.Confirmed
+                         && ((b.PaymentStatus ?? BookingPaymentStatus.NotRequired) == BookingPaymentStatus.Paid
+                             || (b.PaymentStatus ?? BookingPaymentStatus.NotRequired) == BookingPaymentStatus.NotRequired)
+                         && b.FrozenAt == null
+                         && b.StartTime <= vm.NowBaku && b.EndTime > vm.NowBaku)
+                .OrderBy(b => b.EndTime)
+                .ToList();
+
+            // «Növbəti bron»: ofis və coworking istisna olmaqla, başlama tarixi ən yaxın olan.
+            var rooms = await GetJsonAsync<PagedResultDto<RoomDto>>(client, "api/rooms?page=1&pageSize=1000");
+            var roomTypes = (rooms?.Items ?? new List<RoomDto>()).ToDictionary(r => r.Id, r => r.Type);
+            bool IsOffice(BookingDto b) => roomTypes.TryGetValue(b.RoomId, out var type)
+                ? type == RoomType.Office
+                : b.Type == BookingType.Monthly;
+            vm.NextBooking = future.FirstOrDefault(b => !IsOffice(b));
+
             vm.AwaitingCount = active.Count(b => b.Status == BookingStatus.AwaitingPayment);
 
             vm.AwaitingPayment = active
@@ -492,6 +522,39 @@ namespace MeetingRoomSystem.Web.Controllers
 
             vm.Result = await GetJsonAsync<MyPaymentsDto>(client, "api/payments/my?" + string.Join("&", qs))
                         ?? new MyPaymentsDto(new List<PaymentListItemDto>(), page, PageSize, 0, 0, 0);
+
+            // Ödəniş gözləyənlər filtrdən və səhifələmədən asılı deyil: onlar tarixçə yox, görüləcək işdir.
+            var utcNow = DateTime.UtcNow;
+            var holds = await GetJsonAsync<PagedResultDto<BookingDto>>(
+                client, "api/bookings/my?status=AwaitingPayment&page=1&pageSize=50");
+            foreach (var b in holds?.Items ?? new List<BookingDto>())
+            {
+                if (!BookingDisplay.IsAwaitingPayment(b, utcNow)) continue;
+                vm.Awaiting.Add(new AwaitingPaymentItemVM
+                {
+                    Booking = b,
+                    Amount = b.TotalPrice,
+                    Seconds = BookingDisplay.SecondsLeft(b, utcNow),
+                });
+            }
+
+            var confirmed = await GetJsonAsync<PagedResultDto<BookingDto>>(
+                client, "api/bookings/my?status=Confirmed&upcomingOnly=true&page=1&pageSize=100");
+            foreach (var b in confirmed?.Items ?? new List<BookingDto>())
+            {
+                if (!BookingDisplay.IsChangeAwaitingPayment(b, utcNow) || b.PendingChange?.DueAt == null) continue;
+                var c = b.PendingChange;
+                var due = DateTime.SpecifyKind(c.DueAt!.Value, DateTimeKind.Utc);
+                vm.Awaiting.Add(new AwaitingPaymentItemVM
+                {
+                    Booking = b,
+                    IsTopUp = true,
+                    Amount = c.Difference,
+                    Seconds = (int)Math.Max(0, (due - utcNow).TotalSeconds),
+                });
+            }
+
+            vm.Awaiting = vm.Awaiting.OrderBy(a => a.Seconds).ToList();
 
             return View(vm);
         }

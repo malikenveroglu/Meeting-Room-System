@@ -54,6 +54,21 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Payments.Queries.GetMyPayme
                 .Where(x => x.Payment.Status == PaymentState.Refunded || x.Payment.RefundedAmount > 0)
                 .SumAsync(x => (decimal?)(x.Payment.RefundedAmount ?? x.Payment.Amount), cancellationToken) ?? 0m;
 
+            var totalCharged = await query
+                .Where(x => x.Payment.Status == PaymentState.Paid
+                         || x.Payment.Status == PaymentState.Refunded
+                         || x.Payment.Status == PaymentState.RefundFailed)
+                .SumAsync(x => (decimal?)x.Payment.Amount, cancellationToken) ?? 0m;
+
+            var operationCount = await query
+                .CountAsync(x => x.Payment.Status == PaymentState.Paid
+                              || x.Payment.Status == PaymentState.Refunded
+                              || x.Payment.Status == PaymentState.RefundFailed, cancellationToken);
+
+            var refundPending = await query
+                .Where(x => x.Payment.Status == PaymentState.RefundFailed)
+                .SumAsync(x => (decimal?)(x.Payment.Amount - (x.Payment.RefundedAmount ?? 0m)), cancellationToken) ?? 0m;
+
             var rows = await query
                 .OrderByDescending(x => x.Payment.CreatedAt)
                 .ThenByDescending(x => x.Payment.Id)
@@ -65,10 +80,11 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Payments.Queries.GetMyPayme
                 x.Payment.Id, x.Booking.Id, x.Booking.Title, x.Booking.RoomName,
                 x.Booking.StartTime, x.Booking.EndTime,
                 x.Payment.Amount, x.Payment.Currency, x.Payment.Status,
-                x.Payment.CreatedAt, x.Payment.PaidAt, x.Payment.RefundedAt, x.Payment.RefundedAmount))
+                x.Payment.CreatedAt, x.Payment.PaidAt, x.Payment.RefundedAt, x.Payment.RefundedAmount,
+                x.Payment.FailureReason))
                 .ToList();
 
-            return new MyPaymentsResponse(items, page, pageSize, totalCount, totalPaid, totalRefunded);
+            return new MyPaymentsResponse(items, page, pageSize, totalCount, totalPaid, totalRefunded, totalCharged, refundPending, operationCount);
         }
     }
 }
