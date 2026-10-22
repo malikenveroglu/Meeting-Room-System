@@ -25,8 +25,26 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             _httpClientFactory = httpClientFactory;
         }
 
+        private static readonly Dictionary<string, (string Kind, string Title, string AmountLabel, string Note)> Details = new()
+        {
+            ["revenue"] = ("Revenue", "Ümumi gəlirə daxil olan bronlar", "Gəlir",
+                "Gəlir = təsdiqlənmiş bronlar + gec ləğv edilmiş (pul geri verilməyən) bronlar. Orta bron qiyməti = ümumi gəlir ÷ bu siyahıdakı bron sayı."),
+            ["confirmed"] = ("Confirmed", "Təsdiqlənmiş bronlar", "Məbləğ",
+                "Statusu «Təsdiqlənib» olan bronlar."),
+            ["refunded"] = ("Refunded", "Geri qaytarılan bronlar", "Qaytarılan",
+                "Ləğvdən və ya vaxt/otaq dəyişikliyindən müştəriyə faktiki qaytarılmış məbləğ. Bu məbləğlər gəlirə aid deyil."),
+            ["refund-pending"] = ("RefundPending", "Geri ödənişi gözləyən bronlar", "Qaytarılmalı",
+                "Geri ödənişi icra olunmayan (ödəniş sistemi uğursuz olan) bronlar. Müştəriyə qaytarılmalıdır."),
+            ["forfeited"] = ("Forfeited", "Gec ləğv edilən bronlar", "Gəlir",
+                "Gec ləğv edilmiş bronlar: pul geri verilmir və gəlirə daxildir."),
+            ["awaiting"] = ("Awaiting", "Ödənişi gözlənilən bronlar", "Məbləğ",
+                "Admin təsdiqləyib, ödənişi gözlənilən (15 dəqiqəlik müddəti bitməyən) bronlar. Vaxtı bitənlər siyahıya daxil deyil."),
+            ["change-refund"] = ("ChangeRefund", "Gözlənilən geri ödəniş (təsdiq gözləyən sorğular)", "Qaytarılacaq",
+                "Admin təsdiqini gözləyən və qiyməti azaldan sorğular. Təsdiq olunarsa fərq müştəriyə qaytarılacaq."),
+        };
+
         [HttpGet]
-        public async Task<IActionResult> Index(DateTime? dateFrom, DateTime? dateTo, RevenueGroupBy groupBy = RevenueGroupBy.Day)
+        public async Task<IActionResult> Index(DateTime? dateFrom, DateTime? dateTo, RevenueGroupBy groupBy = RevenueGroupBy.Day, string? detail = null)
         {
             var client = _httpClientFactory.CreateClient("MeetingRoomApi");
 
@@ -38,6 +56,22 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             var dashboard = response.IsSuccessStatusCode
                 ? await response.Content.ReadFromJsonAsync<DashboardSummaryDto>(JsonOptions)
                 : null;
+
+            if (detail != null && Details.TryGetValue(detail, out var d))
+            {
+                var detailUrl = $"api/analytics/revenue-details?kind={d.Kind}";
+                if (dateFrom.HasValue) detailUrl += $"&from={Uri.EscapeDataString(dateFrom.Value.ToString("o"))}";
+                if (dateTo.HasValue) detailUrl += $"&to={Uri.EscapeDataString(dateTo.Value.ToEndOfDayParam())}";
+
+                var detailResponse = await client.GetAsync(detailUrl);
+                ViewData["Detail"] = detail;
+                ViewData["DetailTitle"] = d.Title;
+                ViewData["DetailAmountLabel"] = d.AmountLabel;
+                ViewData["DetailNote"] = d.Note;
+                ViewData["DetailData"] = detailResponse.IsSuccessStatusCode
+                    ? await detailResponse.Content.ReadFromJsonAsync<RevenueDetailsDto>(JsonOptions)
+                    : null;
+            }
 
             ViewData["DateFrom"] = dateFrom;
             ViewData["DateTo"] = dateTo;

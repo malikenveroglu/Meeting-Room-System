@@ -27,7 +27,9 @@
         decimal RefundPendingAmount = 0,
         int ForfeitedCount = 0,
         decimal ForfeitedAmount = 0,
-        int PendingCount = 0);
+        int PendingCount = 0,
+        int PendingChangeRefundCount = 0,
+        decimal PendingChangeRefundAmount = 0);
 
     public record RevenuePointDto(DateTime PeriodStart, int BookingCount, decimal Revenue);
     public record RevenueTrendDto(List<RevenuePointDto> Points, decimal TotalRevenue);
