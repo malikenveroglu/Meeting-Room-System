@@ -1,4 +1,5 @@
 ﻿using MeetingRoomSystem.Web.Models;
+using MeetingRoomSystem.Web.Utilities.Enums;
 using MeetingRoomSystem.Web.Utilities.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -54,6 +55,21 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             var pendingResponse = await client.GetAsync("api/bookings?status=Pending&pageSize=1");
 
             ViewData["PendingCount"] = await ReadTotalCountAsync(pendingResponse);
+
+            var changeRequested = 0;
+            var changeAwaitingPayment = 0;
+            var changeResponse = await client.GetAsync("api/bookings?hasChangeRequest=true&page=1&pageSize=100");
+            if (changeResponse.IsSuccessStatusCode)
+            {
+                var changeResult = await changeResponse.Content.ReadFromJsonAsync<PagedResultDto<BookingDto>>(JsonOptions);
+                foreach (var b in changeResult?.Items ?? new List<BookingDto>())
+                {
+                    if (b.PendingChange?.Status == BookingChangeStatus.Requested) changeRequested++;
+                    else if (b.PendingChange?.Status == BookingChangeStatus.AwaitingPayment) changeAwaitingPayment++;
+                }
+            }
+            ViewData["ChangeRequestedCount"] = changeRequested;
+            ViewData["ChangeAwaitingPaymentCount"] = changeAwaitingPayment;
             ViewData["RoomsCount"] = roomsCount;
             ViewData["FloorsCount"] = floorsCount;
             ViewData["EquipmentCount"] = equipmentCount;

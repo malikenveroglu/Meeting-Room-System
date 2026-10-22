@@ -5,6 +5,8 @@
     var equipmentCount = ViewData["EquipmentCount"] as int? ?? 0;
     var usersCount = ViewData["UsersCount"] as int? ?? 0;
     var pendingCount = ViewData["PendingCount"] as int? ?? 0;
+    var changeRequestedCount = ViewData["ChangeRequestedCount"] as int? ?? 0;
+    var changeAwaitingPaymentCount = ViewData["ChangeAwaitingPaymentCount"] as int? ?? 0;
     var stats = ViewData["Stats"] as BookingStatsDto;
     var dateFrom = ViewData["DateFrom"] as DateTime?;
     var dateTo = ViewData["DateTo"] as DateTime?;
@@ -24,6 +26,27 @@
     <div class="alert alert-warning d-flex justify-content-between align-items-center">
         <span><i class="bi bi-hourglass-split me-1"></i>@pendingCount gözləyən bron sorğusu var.</span>
         <a asp-area="Admin" asp-controller="Bookings" asp-action="Index" asp-fragment="pending-bookings" class="btn btn-sm btn-warning">Bax</a>
+    </div>
+}
+
+@if (changeRequestedCount > 0)
+{
+    <div class="alert alert-info d-flex justify-content-between align-items-center">
+        <span>
+            <i class="bi bi-arrow-repeat me-1"></i>@changeRequestedCount dəyişiklik sorğusu (ödənilmiş bronlar) təsdiq gözləyir.
+            @if (changeAwaitingPaymentCount > 0)
+            {
+                <small class="text-muted ms-1">Daha @changeAwaitingPaymentCount sorğu müştərinin əlavə ödənişini gözləyir.</small>
+            }
+        </span>
+        <a asp-area="Admin" asp-controller="Bookings" asp-action="Index" asp-fragment="change-requests" class="btn btn-sm btn-info">Bax</a>
+    </div>
+}
+else if (changeAwaitingPaymentCount > 0)
+{
+    <div class="alert alert-secondary d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-credit-card me-1"></i>@changeAwaitingPaymentCount dəyişiklik sorğusu müştərinin əlavə ödənişini gözləyir.</span>
+        <a asp-area="Admin" asp-controller="Bookings" asp-action="Index" asp-fragment="change-requests" class="btn btn-sm btn-secondary">Bax</a>
     </div>
 }
 

@@ -425,7 +425,7 @@ namespace MeetingRoomSystem.Web.Controllers
         }
 
         [HttpPost, ValidateAntiForgeryToken]
-        public async Task<IActionResult> WithdrawChange(long id)
+        public async Task<IActionResult> WithdrawChange(long id, string? returnUrl = null)
         {
             var client = _httpClientFactory.CreateClient("MeetingRoomApi");
 
@@ -438,7 +438,7 @@ namespace MeetingRoomSystem.Web.Controllers
             {
                 _logger.LogError(ex, "Dəyişiklik sorğusunu geri çəkmək üçün Api-yə qoşulmaq alınmadı.");
                 TempData["Error"] = "Server əlçatan deyil. Bir az sonra yenidən cəhd edin.";
-                return RedirectToAction("Bookings", "Profile");
+                return WithdrawRedirect(returnUrl);
             }
 
             if (response.IsSuccessStatusCode)
@@ -446,8 +446,13 @@ namespace MeetingRoomSystem.Web.Controllers
             else
                 TempData["Error"] = await TryReadErrorAsync(response) ?? "Sorğu geri çəkilə bilmədi.";
 
-            return RedirectToAction("Bookings", "Profile");
+            return WithdrawRedirect(returnUrl);
         }
+
+        private IActionResult WithdrawRedirect(string? returnUrl) =>
+            !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)
+                ? LocalRedirect(returnUrl)
+                : RedirectToAction("Bookings", "Profile");
 
         // ---------- köməkçilər ----------
 

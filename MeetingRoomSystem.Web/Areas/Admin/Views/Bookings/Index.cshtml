@@ -135,7 +135,7 @@
                         var awaitingTopUp = c.Status == BookingChangeStatus.AwaitingPayment;
                         <tr>
                             <td>@b.OrganiserName</td>
-                            <td>@b.Title@(c.IsExtension ? " (uzatma)" : "")</td>
+                            <td>@b.Title@(c.PlanMonths != null ? " (plan yüksəltmə → " + c.PlanMonths + " ay)" : c.IsExtension ? " (uzatma)" : "")</td>
                             <td>@b.RoomName<br /><small class="text-muted">@b.StartTime.ToString("dd.MM.yyyy HH:mm") – @b.EndTime.ToString("dd.MM.yyyy HH:mm")</small></td>
                             <td>@c.RoomName<br /><small class="text-muted">@c.StartTime.ToString("dd.MM.yyyy HH:mm") – @c.EndTime.ToString("dd.MM.yyyy HH:mm")</small></td>
                             <td>@b.TotalPrice.ToString("N2") ₼</td>

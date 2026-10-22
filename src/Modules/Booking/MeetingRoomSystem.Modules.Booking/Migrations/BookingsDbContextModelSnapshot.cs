@@ -40,6 +40,9 @@ namespace MeetingRoomSystem.Modules.Booking.Migrations
                     b.Property<bool>("ChangeIsExtension")
                         .HasColumnType("bit");
 
+                    b.Property<int?>("ChangePlanMonths")
+                        .HasColumnType("int");
+
                     b.Property<decimal?>("ChangePrice")
                         .HasColumnType("decimal(10,2)");
 

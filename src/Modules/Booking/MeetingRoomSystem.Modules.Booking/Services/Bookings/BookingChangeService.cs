@@ -1,8 +1,10 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using MediatR;
+using Microsoft.EntityFrameworkCore;
 using MeetingRoomSystem.Modules.Booking.Data;
 using MeetingRoomSystem.Modules.Booking.Entities;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBooking;
 using MeetingRoomSystem.Modules.Booking.Services.Payments;
+using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetRoomById;
 using MeetingRoomSystem.Shared.Exceptions;
 using BookingEntity = MeetingRoomSystem.Modules.Booking.Entities.Booking;
 
@@ -13,9 +15,11 @@ namespace MeetingRoomSystem.Modules.Booking.Services
         private readonly IBookingsDbContext _context;
         private readonly IPaymentService _payments;
         private readonly IBookingNotifier _notifier;
+        private readonly IMediator _mediator;
 
-        public BookingChangeService(IBookingsDbContext context, IPaymentService payments, IBookingNotifier notifier)
+        public BookingChangeService(IBookingsDbContext context, IPaymentService payments, IBookingNotifier notifier, IMediator mediator)
         {
+            _mediator = mediator;
             _context = context;
             _payments = payments;
             _notifier = notifier;
@@ -46,17 +50,37 @@ namespace MeetingRoomSystem.Modules.Booking.Services
 
             await using var tx = await _context.BeginAsync(targetRoomId, cancellationToken);
 
-            var taken = await _context.Bookings.AnyAsync(b =>
-                b.Id != booking.Id &&
-                b.RoomId == targetRoomId &&
-                (b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.AwaitingPayment) &&
-                b.FrozenAt == null &&
-                b.StartTime < newEnd &&
-                b.EndTime > newStart,
-                cancellationToken);
+            if (CoworkingSubscriptions.IsSubscription(booking))
+            {
+                var room = await _mediator.Send(new GetRoomByIdQuery(targetRoomId), cancellationToken);
+                var holding = await _context.Bookings.CountAsync(b =>
+                    b.Id != booking.Id &&
+                    b.RoomId == targetRoomId &&
+                    b.Type == BookingType.Monthly &&
+                    b.Title.StartsWith(CoworkingSubscriptions.TitlePrefix) &&
+                    (b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.AwaitingPayment) &&
+                    b.FrozenAt == null &&
+                    b.StartTime < newEnd &&
+                    b.EndTime > booking.EndTime,
+                    cancellationToken);
 
-            if (taken)
-                throw new ConflictException("Seçilmiş otaq və vaxt artıq başqa bronla doludur. Sorğunu rədd edin.");
+                if (holding >= room.Capacity)
+                    throw new ConflictException("Yeni müddət üçün coworking-də boş yer qalmayıb. Sorğunu rədd edin.");
+            }
+            else
+            {
+                var taken = await _context.Bookings.AnyAsync(b =>
+                    b.Id != booking.Id &&
+                    b.RoomId == targetRoomId &&
+                    (b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.AwaitingPayment) &&
+                    b.FrozenAt == null &&
+                    b.StartTime < newEnd &&
+                    b.EndTime > newStart,
+                    cancellationToken);
+
+                if (taken)
+                    throw new ConflictException("Seçilmiş otaq və vaxt artıq başqa bronla doludur. Sorğunu rədd edin.");
+            }
 
             var previous = BookingSnapshot.From(booking);
             var diff = (booking.ChangePrice ?? booking.TotalPrice) - booking.TotalPrice;
