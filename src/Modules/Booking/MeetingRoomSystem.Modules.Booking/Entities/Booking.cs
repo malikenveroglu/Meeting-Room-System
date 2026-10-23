@@ -17,6 +17,8 @@
         public BookingPaymentStatus PaymentStatus { get; set; } = BookingPaymentStatus.NotRequired;
         public DateTime? PaymentDueAt { get; set; }
         public string? Note { get; set; }
+        public string? Code { get; set; }
+        public int? CodeNumber { get; set; }
         public DateTime? FrozenAt { get; set; }
         public int? FrozenRemainingDays { get; set; }
         public int FreezeCount { get; set; }

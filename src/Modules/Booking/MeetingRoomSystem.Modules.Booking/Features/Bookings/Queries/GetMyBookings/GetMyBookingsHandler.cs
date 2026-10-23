@@ -44,7 +44,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetMyBooki
             if (!string.IsNullOrWhiteSpace(request.Search))
             {
                 var term = request.Search.Trim();
-                query = query.Where(b => b.Title.Contains(term) || b.RoomName.Contains(term));
+                query = query.Where(b => b.Title.Contains(term) || b.RoomName.Contains(term) || (b.Code != null && b.Code.Contains(term)));
             }
 
             query = request.SortAscending
@@ -66,7 +66,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetMyBooki
                 b.Title, b.StartTime, b.EndTime, b.Participants, b.Status,
                 b.Type, b.TotalPrice, b.RejectionReason, Note: b.Note, PaymentStatus: b.PaymentStatus, PaymentDueAt: b.PaymentDueAt,
                 FrozenAt: b.FrozenAt, FrozenRemainingDays: b.FrozenRemainingDays, FreezeCount: b.FreezeCount,
-                PendingChange: BookingChangeDto.From(b), Extension: BookingExtensionDto.From(b), LastChange: BookingLastChangeDto.From(b)))
+                PendingChange: BookingChangeDto.From(b), Extension: BookingExtensionDto.From(b), LastChange: BookingLastChangeDto.From(b), Code: b.Code))
                 .ToList();
 
             return new PagedResult<BookingResponse>(items, page, pageSize, totalCount);

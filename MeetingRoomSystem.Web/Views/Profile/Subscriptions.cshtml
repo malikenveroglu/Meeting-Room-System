@@ -20,8 +20,8 @@
     {
         <div class="pf-alert">
             <div class="pf-alert-t">
-                <h3>Ödənişi tamamlayın: yer sizin üçün saxlanılır</h3>
-                <span>@ap.Title · @BookingDisplay.When(ap) · @ap.TotalPrice.ToString("0.##") ₼</span>
+                <h3>@(Model.AwaitingIsTopUp ? "Fərqi ödəyin: dəyişiklik təsdiqləndi" : "Ödənişi tamamlayın: yer sizin üçün saxlanılır")</h3>
+                <span>@ap.Title · @BookingDisplay.When(ap) · @Model.AwaitingAmount.ToString("0.##") ₼@(Model.AwaitingIsTopUp ? " (əlavə ödəniş)" : "")</span>
             </div>
             <div class="pf-timer" data-pf-timer data-seconds="@Model.AwaitingSeconds">—</div>
             <a class="btn btn-lantern" asp-controller="Payment" asp-action="Checkout" asp-route-id="@ap.Id">Ödənişə keç</a>

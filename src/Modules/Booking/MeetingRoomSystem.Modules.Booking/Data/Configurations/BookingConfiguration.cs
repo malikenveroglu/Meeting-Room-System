@@ -39,6 +39,8 @@ namespace MeetingRoomSystem.Modules.Booking.Data.Configurations
 
             builder.Property(b => b.Note).HasMaxLength(500);
 
+            builder.Property(b => b.Code).HasMaxLength(16);
+
             builder.Property(b => b.PaymentStatus).IsRequired();
 
             builder.Property(b => b.Type).IsRequired();
@@ -69,6 +71,10 @@ namespace MeetingRoomSystem.Modules.Booking.Data.Configurations
             builder.HasIndex(b => new { b.RoomId, b.StartTime, b.EndTime });
 
             builder.HasIndex(b => b.OrganiserId);
+
+            builder.HasIndex(b => b.Code).IsUnique().HasFilter("[Code] IS NOT NULL");
+
+            builder.HasIndex(b => b.CodeNumber).IsUnique().HasFilter("[CodeNumber] IS NOT NULL");
         }
     }
 }

@@ -8,7 +8,8 @@ namespace MeetingRoomSystem.Modules.Booking.Services
         DateTime EndTime,
         string Title,
         IReadOnlyList<string> Participants,
-        decimal TotalPrice)
+        decimal TotalPrice,
+        string? Code = null)
     {
         public static BookingSnapshot From(BookingEntity booking) => new(
             booking.RoomName,
@@ -16,6 +17,7 @@ namespace MeetingRoomSystem.Modules.Booking.Services
             booking.EndTime,
             booking.Title,
             booking.Participants.ToList(),
-            booking.TotalPrice);
+            booking.TotalPrice,
+            booking.Code);
     }
 }

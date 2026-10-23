@@ -37,6 +37,7 @@ namespace MeetingRoomSystem.Modules.Booking
             services.AddScoped<IPaymentService, PaymentService>();
             services.AddScoped<IBookingChangeService, BookingChangeService>();
             services.AddHostedService<UnpaidBookingExpiryService>();
+            services.AddHostedService<BookingCodeBackfillService>();
 
             services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(ServiceCollectionExtensions).Assembly));
             services.AddValidatorsFromAssembly(typeof(ServiceCollectionExtensions).Assembly);

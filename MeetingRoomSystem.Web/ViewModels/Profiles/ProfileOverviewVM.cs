@@ -9,6 +9,8 @@ namespace MeetingRoomSystem.Web.ViewModels.Profiles
         public List<BookingDto> Ongoing { get; set; } = new();
         public BookingDto? AwaitingPayment { get; set; }
         public int AwaitingSeconds { get; set; }
+        public bool AwaitingIsTopUp { get; set; }
+        public decimal AwaitingAmount { get; set; }
         public int UpcomingCount { get; set; }
         public int AwaitingCount { get; set; }
         public decimal PaidThisMonth { get; set; }

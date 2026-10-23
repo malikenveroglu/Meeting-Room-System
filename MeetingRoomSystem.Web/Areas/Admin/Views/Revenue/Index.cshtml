@@ -200,7 +200,7 @@ else
                         <table class="table table-hover table-sm mb-0 align-middle">
                             <thead>
                                 <tr>
-                                    <th>Bron</th>
+                                    <th>Bron №</th>
                                     <th>Təşkilatçı</th>
                                     <th>Başlıq / otaq</th>
                                     <th>Vaxt</th>
@@ -221,7 +221,7 @@ else
                                     @foreach (var r in details.Items)
                                     {
                                         <tr>
-                                            <td>#@r.BookingId</td>
+                                            <td class="text-nowrap">@(r.Code ?? ("#" + r.BookingId))</td>
                                             <td>@r.OrganiserName</td>
                                             <td>@r.Title<br /><small class="text-muted">@r.RoomName</small></td>
                                             <td class="text-nowrap">

@@ -129,7 +129,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             }
             if (!string.IsNullOrWhiteSpace(search)) table.Filters.Add(("Axtarış", search));
 
-            table.Columns.Add(new ReportColumn("ID", ColumnKind.Integer, 0.6f));
+            table.Columns.Add(new ReportColumn("Bron №", ColumnKind.Text, 0.8f));
             table.Columns.Add(new ReportColumn("Otaq", ColumnKind.Text, 1.4f));
             table.Columns.Add(new ReportColumn("Müştəri", ColumnKind.Text, 1.6f));
             table.Columns.Add(new ReportColumn("Başlıq", ColumnKind.Text, 2.2f));
@@ -144,7 +144,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             {
                 table.Rows.Add(new object?[]
                 {
-                    b.Id,
+                    b.Code ?? b.Id.ToString(),
                     b.RoomName,
                     b.OrganiserName,
                     b.Title,

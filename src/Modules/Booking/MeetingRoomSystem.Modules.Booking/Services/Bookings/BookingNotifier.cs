@@ -336,7 +336,7 @@ namespace MeetingRoomSystem.Modules.Booking.Services
 
         private static BookingEmailInfo ChangeInfo(BookingEntity b) =>
             BuildInfo(b.ChangeRoomName ?? b.RoomName, b.ChangeStartTime ?? b.StartTime, b.ChangeEndTime ?? b.EndTime,
-                b.Title, b.Participants, b.ChangePrice ?? b.TotalPrice, withPrice: true);
+                b.Title, b.Participants, b.ChangePrice ?? b.TotalPrice, withPrice: true, b.Code);
 
         private static string Enc(string? name) => WebUtility.HtmlEncode(name ?? string.Empty);
 
@@ -513,14 +513,14 @@ namespace MeetingRoomSystem.Modules.Booking.Services
         }
 
         private static BookingEmailInfo ToInfo(BookingEntity b, bool withPrice = false) =>
-            BuildInfo(b.RoomName, b.StartTime, b.EndTime, b.Title, b.Participants, b.TotalPrice, withPrice);
+            BuildInfo(b.RoomName, b.StartTime, b.EndTime, b.Title, b.Participants, b.TotalPrice, withPrice, b.Code);
 
         private static BookingEmailInfo ToInfo(BookingSnapshot s) =>
-            BuildInfo(s.RoomName, s.StartTime, s.EndTime, s.Title, s.Participants, s.TotalPrice, withPrice: true);
+            BuildInfo(s.RoomName, s.StartTime, s.EndTime, s.Title, s.Participants, s.TotalPrice, withPrice: true, s.Code);
 
         private static BookingEmailInfo BuildInfo(
             string roomName, DateTime start, DateTime end, string title,
-            IReadOnlyList<string> participants, decimal price, bool withPrice)
+            IReadOnlyList<string> participants, decimal price, bool withPrice, string? code = null)
         {
             var inv = CultureInfo.InvariantCulture;
             var dateText = start.Date == end.Date
@@ -528,7 +528,7 @@ namespace MeetingRoomSystem.Modules.Booking.Services
                 : $"{start.ToString("dd.MM.yyyy", inv)} – {end.ToString("dd.MM.yyyy", inv)}";
             var timeText = $"{start.ToString("HH:mm", inv)} – {end.ToString("HH:mm", inv)}";
 
-            return new BookingEmailInfo(roomName, dateText, timeText, title, participants, withPrice ? price : null);
+            return new BookingEmailInfo(roomName, dateText, timeText, title, participants, withPrice ? price : null, code);
         }
     }
 }

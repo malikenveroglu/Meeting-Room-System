@@ -9,6 +9,6 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Coworking
             b.Id, b.RoomId, b.RoomName, b.OrganiserId, b.OrganiserName,
             b.Title, b.StartTime, b.EndTime, b.Participants, b.Status,
             b.Type, b.TotalPrice, b.RejectionReason, b.CreatedAt, b.Note,
-            b.PaymentStatus, b.PaymentDueAt, b.FrozenAt, b.FrozenRemainingDays, b.FreezeCount);
+            b.PaymentStatus, b.PaymentDueAt, b.FrozenAt, b.FrozenRemainingDays, b.FreezeCount, Code: b.Code);
     }
 }

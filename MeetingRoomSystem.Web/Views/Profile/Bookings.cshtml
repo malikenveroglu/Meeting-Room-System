@@ -24,8 +24,8 @@
     {
         <div class="pf-alert">
             <div class="pf-alert-t">
-                <h3>Ödənişi tamamlayın: otaq sizin üçün saxlanılır</h3>
-                <span>@ap.RoomName · @BookingDisplay.When(ap) · @ap.TotalPrice.ToString("0.##") ₼</span>
+                <h3>@(Model.AwaitingIsTopUp ? "Fərqi ödəyin: dəyişiklik təsdiqləndi" : "Ödənişi tamamlayın: otaq sizin üçün saxlanılır")</h3>
+                <span>@ap.RoomName · @BookingDisplay.When(ap) · @Model.AwaitingAmount.ToString("0.##") ₼@(Model.AwaitingIsTopUp ? " (əlavə ödəniş)" : "")</span>
             </div>
             <div class="pf-timer" data-pf-timer data-seconds="@Model.AwaitingSeconds">—</div>
             <a class="btn btn-lantern" asp-controller="Payment" asp-action="Checkout" asp-route-id="@ap.Id">Ödənişə keç</a>
@@ -46,7 +46,7 @@
         </label>
         <label>Tarixdən<input type="date" name="dateFrom" value="@from" /></label>
         <label>Tarixədək<input type="date" name="dateTo" value="@to" /></label>
-        <label class="pf-grow">Axtarış<input type="search" name="search" value="@Model.Search" placeholder="Başlıq və ya otaq" maxlength="100" /></label>
+        <label class="pf-grow">Axtarış<input type="search" name="search" value="@Model.Search" placeholder="Başlıq, otaq və ya bron №" maxlength="100" /></label>
         <div class="pf-filter-btns">
             <button type="submit" class="btn btn-wood btn-sm">Filtrlə</button>
             @if (Model.HasFilter)

@@ -87,6 +87,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Coworking.Commands.AdminCre
                 Note = $"Resepşendə ödənilib ({methodText}). Admin tərəfindən yaradılıb.",
             };
 
+            await _context.AssignAsync(booking, room.Type, cancellationToken);
             _context.Bookings.Add(booking);
             await _context.SaveChangesAsync(cancellationToken);
 

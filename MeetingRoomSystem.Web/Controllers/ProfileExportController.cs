@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace MeetingRoomSystem.Web.Controllers
 {
+    [Authorize]
     [Route("Profile/Export")]
     public class ProfileExportController : Controller
     {
@@ -152,6 +153,7 @@ namespace MeetingRoomSystem.Web.Controllers
                 });
             }
 
+            // Kartlardakı rəqəmlər: ümumi ödənilən − geri qaytarılan = net.
             if (first != null)
             {
                 table.Summary.Add(("Ümumi ödənilən", Money(first.TotalCharged)));
@@ -167,7 +169,7 @@ namespace MeetingRoomSystem.Web.Controllers
 
         private static void AddBookingColumns(ReportTable table, bool withTitleAsPlan)
         {
-            table.Columns.Add(new ReportColumn("ID", ColumnKind.Integer, 0.6f));
+            table.Columns.Add(new ReportColumn("Bron №", ColumnKind.Text, 0.8f));
             table.Columns.Add(new ReportColumn(withTitleAsPlan ? "Plan" : "Görüş", ColumnKind.Text, 2f));
             if (!withTitleAsPlan) table.Columns.Add(new ReportColumn("Otaq", ColumnKind.Text, 1.4f));
             table.Columns.Add(new ReportColumn("Başlama", ColumnKind.DateTime, 1.3f));
@@ -188,13 +190,13 @@ namespace MeetingRoomSystem.Web.Controllers
             return withTitleAsPlan
                 ? new object?[]
                 {
-                    b.Id,
+                    b.Code ?? b.Id.ToString(),
                     b.Title.Replace(BookingDisplay.CoworkingTitlePrefix, "").TrimStart(' ', '·'),
                     b.StartTime, end, type, b.Status.Label(), pay, b.TotalPrice,
                 }
                 : new object?[]
                 {
-                    b.Id, b.Title, b.RoomName, b.StartTime, end,
+                    b.Code ?? b.Id.ToString(), b.Title, b.RoomName, b.StartTime, end,
                     b.Participants?.Count ?? 0, type, b.Status.Label(), pay, b.TotalPrice,
                 };
         }

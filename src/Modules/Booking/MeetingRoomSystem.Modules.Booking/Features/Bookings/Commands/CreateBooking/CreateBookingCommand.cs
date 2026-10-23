@@ -48,7 +48,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
         int FreezeCount = 0,
         BookingChangeDto? PendingChange = null,
         BookingExtensionDto? Extension = null,
-        BookingLastChangeDto? LastChange = null);
+        BookingLastChangeDto? LastChange = null,
+        string? Code = null);
 
     public record BookingLastChangeDto(
         BookingActorType Actor,

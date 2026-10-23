@@ -35,7 +35,10 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetAllBook
                 query = query.Where(b => b.OrganiserId == request.OrganiserId);
 
             if (!string.IsNullOrWhiteSpace(request.Search))
-                query = query.Where(b => b.Title.Contains(request.Search));
+            {
+                var term = request.Search.Trim();
+                query = query.Where(b => b.Title.Contains(term) || (b.Code != null && b.Code.Contains(term)));
+            }
 
             if (request.HasChangeRequest == true)
                 query = query.Where(b => b.ChangeStatus != null && b.Status == Entities.BookingStatus.Confirmed);
@@ -63,7 +66,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetAllBook
                 b.Title, b.StartTime, b.EndTime, b.Participants, b.Status,
                 b.Type, b.TotalPrice, b.RejectionReason, Note: b.Note, PaymentStatus: b.PaymentStatus, PaymentDueAt: b.PaymentDueAt,
                 FrozenAt: b.FrozenAt, FrozenRemainingDays: b.FrozenRemainingDays, FreezeCount: b.FreezeCount,
-                PendingChange: BookingChangeDto.From(b), Extension: BookingExtensionDto.From(b), LastChange: BookingLastChangeDto.From(b))).ToList();
+                PendingChange: BookingChangeDto.From(b), Extension: BookingExtensionDto.From(b), LastChange: BookingLastChangeDto.From(b), Code: b.Code)).ToList();
 
             return new PagedResult<BookingResponse>(items, page, pageSize, totalCount);
         }

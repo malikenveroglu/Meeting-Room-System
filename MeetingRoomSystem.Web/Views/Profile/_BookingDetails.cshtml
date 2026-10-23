@@ -11,6 +11,12 @@
     var awaiting = BookingDisplay.IsAwaitingPayment(b, DateTime.UtcNow);
 }
 <dl class="pf-bd-dl">
+    @if (!string.IsNullOrWhiteSpace(b.Code))
+    {
+        <dt>Bron №</dt>
+        <dd>@b.Code</dd>
+    }
+
     <dt>Başlıq</dt>
     <dd>@b.Title</dd>
 
