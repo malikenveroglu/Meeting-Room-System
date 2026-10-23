@@ -14,6 +14,8 @@ namespace MeetingRoomSystem.Web.ViewModels.Profiles
 
         public BookingDto? AwaitingPayment { get; set; }
         public int AwaitingSeconds { get; set; }
+        public bool AwaitingIsTopUp { get; set; }
+        public decimal AwaitingAmount { get; set; }
         public int FullRefundHours { get; set; } = 24;
         public DateTime NowBaku { get; set; }
 

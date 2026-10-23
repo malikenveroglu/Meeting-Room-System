@@ -8,7 +8,8 @@ namespace MeetingRoomSystem.Shared.Email
         string TimeText,
         string? Title = null,
         IReadOnlyList<string>? Participants = null,
-        decimal? Price = null);
+        decimal? Price = null,
+        string? Code = null);
 
     public static class EmailTemplates
     {
@@ -101,7 +102,8 @@ namespace MeetingRoomSystem.Shared.Email
 
             string ParticipantsKey(BookingEmailInfo x) => string.Join("|", x.Participants ?? Array.Empty<string>());
 
-            var rows = Row("Otaq", $"<b>{E(b.RoomName)}</b>", Differs(x => x.RoomName))
+            var rows = (string.IsNullOrWhiteSpace(b.Code) ? string.Empty : Row("Bron №", $"<b>{E(b.Code)}</b>"))
+                     + Row("Otaq", $"<b>{E(b.RoomName)}</b>", Differs(x => x.RoomName))
                      + Row("Tarix", E(b.DateText), Differs(x => x.DateText))
                      + Row("Saat", E(b.TimeText), Differs(x => x.TimeText));
 
@@ -167,7 +169,8 @@ namespace MeetingRoomSystem.Shared.Email
             string Row(string label, string valueHtml) =>
                 $@"<tr><td style=""color:#D9C7A3;width:95px;vertical-align:top;"">{label}</td><td style=""color:{Parchment};"">{valueHtml}</td></tr>";
 
-            var rows = Row("Məkan", $"<b>{E(b.RoomName)}</b>")
+            var rows = (string.IsNullOrWhiteSpace(b.Code) ? string.Empty : Row("Abunəlik №", $"<b>{E(b.Code)}</b>"))
+                     + Row("Məkan", $"<b>{E(b.RoomName)}</b>")
                      + Row("Plan", E(b.Title ?? "Coworking abunəliyi"))
                      + Row("Müddət", E(b.DateText))
                      + Row("Ödəniş", $"{sum} ₼");

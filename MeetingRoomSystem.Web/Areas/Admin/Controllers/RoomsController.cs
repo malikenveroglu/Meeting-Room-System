@@ -233,6 +233,22 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
         }
 
         [HttpGet]
+        public async Task<IActionResult> Bookings(long id)
+        {
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+
+            var response = await client.GetAsync($"api/bookings?roomId={id}&page=1&pageSize=100");
+            if (!response.IsSuccessStatusCode)
+                return NotFound();
+
+            var result = await response.Content.ReadFromJsonAsync<PagedResultDto<BookingDto>>(JsonOptions)
+                         ?? new PagedResultDto<BookingDto>(new List<BookingDto>(), 1, 100, 0);
+
+            ViewData["RoomId"] = id;
+            return PartialView("_RoomBookings", result);
+        }
+
+        [HttpGet]
         public async Task<IActionResult> Create()
         {
             var vm = new RoomFormVM();

@@ -62,6 +62,13 @@ namespace MeetingRoomSystem.Modules.Booking.Migrations
                     b.Property<int?>("ChangeStatus")
                         .HasColumnType("int");
 
+                    b.Property<string>("Code")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<int?>("CodeNumber")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
@@ -160,6 +167,14 @@ namespace MeetingRoomSystem.Modules.Booking.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasFilter("[Code] IS NOT NULL");
+
+                    b.HasIndex("CodeNumber")
+                        .IsUnique()
+                        .HasFilter("[CodeNumber] IS NOT NULL");
 
                     b.HasIndex("OrganiserId");
 

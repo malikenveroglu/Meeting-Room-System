@@ -56,14 +56,14 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             var vm = await BuildAsync(client, space, filter, plan, dateFrom, dateTo, q);
 
             var sb = new StringBuilder();
-            sb.AppendLine("ID;Abunəçi;Plan;Başlama;Bitmə;Məbləğ (AZN);Ödəniş;Status;Dondurma sayı;Qalan gün;Yaradılıb");
+            sb.AppendLine("Abunəlik №;Abunəçi;Plan;Başlama;Bitmə;Məbləğ (AZN);Ödəniş;Status;Dondurma sayı;Qalan gün;Yaradılıb");
             foreach (var r in vm.Rows)
             {
                 var b = r.Booking;
                 var pay = (b.PaymentStatus ?? BookingPaymentStatus.NotRequired).Label();
                 sb.AppendLine(string.Join(';', new[]
                 {
-                    b.Id.ToString(),
+                    Csv(b.Code ?? b.Id.ToString()),
                     Csv(b.OrganiserName),
                     Csv(b.Title.Replace(BookingDisplay.CoworkingTitlePrefix, "").TrimStart(' ', '·')),
                     b.StartTime.ToString("dd.MM.yyyy"),
@@ -241,7 +241,8 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
 
                 list = list.Where(b =>
                     ids.Contains(b.OrganiserId) ||
-                    b.OrganiserName.Contains(vm.Q, StringComparison.OrdinalIgnoreCase));
+                    b.OrganiserName.Contains(vm.Q, StringComparison.OrdinalIgnoreCase) ||
+                    (b.Code != null && b.Code.Contains(vm.Q, StringComparison.OrdinalIgnoreCase)));
             }
 
             foreach (var b in list.OrderByDescending(b => b.StartTime).ThenByDescending(b => b.Id))

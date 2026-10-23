@@ -62,6 +62,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
                 Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim(),
             };
 
+            await _context.AssignAsync(booking, room.Type, cancellationToken);
             _context.Bookings.Add(booking);
             await _context.SaveChangesAsync(cancellationToken);
             await tx.CommitAsync(cancellationToken);
@@ -75,7 +76,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CreateBoo
                 booking.Id, booking.RoomId, booking.RoomName, booking.OrganiserId, booking.OrganiserName,
                 booking.Title, booking.StartTime, booking.EndTime, booking.Participants, booking.Status,
                 booking.Type, booking.TotalPrice, CreatedAt: booking.CreatedAt, Note: booking.Note,
-                PaymentStatus: booking.PaymentStatus, PaymentDueAt: booking.PaymentDueAt);
+                PaymentStatus: booking.PaymentStatus, PaymentDueAt: booking.PaymentDueAt, Code: booking.Code);
         }
     }
 }

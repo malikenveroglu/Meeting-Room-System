@@ -210,6 +210,12 @@
                                 }
                             </td>
                             <td class="text-end">
+                                <button type="button" class="btn btn-sm btn-outline-secondary me-1" title="Otağın bronları"
+                                        data-bs-toggle="modal" data-bs-target="#roomBookingsModal"
+                                        data-room-name="@item.Name"
+                                        data-bookings-url="@Url.Action("Bookings", "Rooms", new { area = "Admin", id = item.Id })">
+                                    <i class="bi bi-info-circle"></i>
+                                </button>
                                 <a asp-area="Admin" asp-controller="Rooms" asp-action="Edit" asp-route-id="@item.Id"
                                    class="btn btn-sm btn-outline-primary me-1" title="Redaktə et">
                                     <i class="bi bi-pencil"></i>
@@ -244,3 +250,5 @@
         }
     </div>
 </div>
+
+@await Html.PartialAsync("_RoomBookingsModal")

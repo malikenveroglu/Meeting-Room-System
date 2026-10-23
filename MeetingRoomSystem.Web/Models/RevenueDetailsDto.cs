@@ -15,7 +15,8 @@ namespace MeetingRoomSystem.Web.Models
         decimal TotalPrice,
         decimal Amount,
         DateTime? EventAt,
-        string? Info);
+        string? Info,
+        string? Code = null);
 
     public record RevenueDetailsDto(
         List<RevenueDetailRowDto> Items,

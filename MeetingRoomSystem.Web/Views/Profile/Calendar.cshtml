@@ -16,7 +16,7 @@
             <h2>Bron təqvimim</h2>
             <a asp-controller="Rooms" asp-action="Index">Yeni bron</a>
         </div>
-        <p class="pf-sub cal-intro">Bütün bronlarınızı bir yerdə görün. Bronun üzərinə kliklədikdə ödəniş, dəyişmə, uzatma və ləğv əməliyyatları açılır.</p>
+        <p class="pf-sub cal-intro">Bütün bronlarınızı bir yerdə görün. Bronun üzərinə kliklədikdə bron №, iştirakçılar və digər detallarla yanaşı ödəniş, dəyişmə, uzatma və ləğv əməliyyatları açılır.</p>
 
         <div class="cal-bar">
             <div class="cal-legend" aria-label="Rənglərin izahı">
@@ -42,11 +42,12 @@
         <h3 id="cdTitle"></h3>
         <button type="button" class="cal-x" id="cdClose" aria-label="Bağla">&times;</button>
     </div>
-    <span id="cdStatus" class="pf-st"></span>
-    <dl class="cal-dl" id="cdRows"></dl>
-    <p class="pf-sub" id="cdExtra" hidden></p>
+    <div id="cdDetails" class="cal-details"></div>
     <div class="cal-actions" id="cdActions"></div>
 </dialog>
+
+@await Html.PartialAsync("_HistoryDialog")
+@await Html.PartialAsync("_BookingDetailsDialog")
 
 <style>
     #myCalendar {
@@ -177,6 +178,11 @@
         color: var(--muted-parchment);
     }
 
+    .cal-details {
+        max-height: 55vh;
+        overflow: auto;
+    }
+
     .cal-dl {
         display: grid;
         grid-template-columns: max-content 1fr;
@@ -229,9 +235,7 @@
 
             var dialog = document.getElementById('calDialog');
             var dTitle = document.getElementById('cdTitle');
-            var dStatus = document.getElementById('cdStatus');
-            var dRows = document.getElementById('cdRows');
-            var dExtra = document.getElementById('cdExtra');
+            var dDetails = document.getElementById('cdDetails');
             var dActions = document.getElementById('cdActions');
 
             document.getElementById('cdClose').addEventListener('click', function () { dialog.close(); });
@@ -287,14 +291,11 @@
                 return b;
             }
 
-            function openDialog(event) {
-                var p = event.extendedProps;
-
-                dTitle.textContent = p.bookingTitle;
-                dStatus.className = 'pf-st ' + p.statusCss;
-                dStatus.textContent = p.statusLabel;
-
-                dRows.innerHTML = '';
+            // Detallar yüklənə bilməsə, təqvim məlumatından sadə siyahı göstərilir.
+            function renderBasic(p) {
+                dDetails.innerHTML = '';
+                var dl = document.createElement('dl');
+                dl.className = 'cal-dl';
                 var rows = [
                     ['Otaq', p.roomName],
                     ['Vaxt', p.when],
@@ -303,7 +304,8 @@
                     ['İştirakçı', p.participants ? String(p.participants) : ''],
                     ['Ödəniş', p.paymentLabel],
                     ['Qeyd', p.note],
-                    ['Səbəb', p.reason]
+                    ['Səbəb', p.reason],
+                    ['Gözləyən sorğu', p.changeText]
                 ];
                 rows.forEach(function (r) {
                     if (!r[1]) return;
@@ -311,20 +313,31 @@
                     dt.textContent = r[0];
                     var dd = document.createElement('dd');
                     dd.textContent = r[1];
-                    dRows.appendChild(dt);
-                    dRows.appendChild(dd);
+                    dl.appendChild(dt);
+                    dl.appendChild(dd);
                 });
+                dDetails.appendChild(dl);
+            }
 
-                if (p.changeText) {
-                    dExtra.textContent = p.changeText;
-                    dExtra.hidden = false;
-                } else {
-                    dExtra.textContent = '';
-                    dExtra.hidden = true;
-                }
+            var loadToken = 0;
+
+            // Digər bölmələrdəki (Bronlarım, İcmal, Abunəliklər) ilə eyni detallar: /Profile/BookingDetails/{id}
+            function loadDetails(event) {
+                var token = ++loadToken;
+                dDetails.textContent = 'Yüklənir…';
+                fetch('/Profile/BookingDetails/' + encodeURIComponent(event.id), { credentials: 'same-origin' })
+                    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+                    .then(function (html) { if (token === loadToken) dDetails.innerHTML = html; })
+                    .catch(function () { if (token === loadToken) renderBasic(event.extendedProps); });
+            }
+
+            function openDialog(event) {
+                var p = event.extendedProps;
+
+                dTitle.textContent = p.bookingTitle;
+                loadDetails(event);
 
                 dActions.innerHTML = '';
-                if (p.canPay) dActions.appendChild(link('Ödənişə keç', p.checkoutUrl, 'btn btn-lantern btn-sm'));
                 if (p.canPayChange) dActions.appendChild(link('Fərqi ödə', p.checkoutUrl, 'btn btn-lantern btn-sm'));
                 if (p.canEdit) dActions.appendChild(link('Dəyiş', p.editUrl, 'btn btn-wood btn-sm'));
                 if (p.canExtend) dActions.appendChild(link('Uzat', p.extendUrl, 'btn btn-wood btn-sm'));

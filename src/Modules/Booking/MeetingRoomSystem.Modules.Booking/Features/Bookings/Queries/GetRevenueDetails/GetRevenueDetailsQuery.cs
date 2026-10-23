@@ -32,7 +32,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetRevenue
         decimal TotalPrice,
         decimal Amount,
         DateTime? EventAt,
-        string? Info);
+        string? Info,
+        string? Code = null);
 
     public record RevenueDetailsResponse(
         RevenueDetailKind Kind,

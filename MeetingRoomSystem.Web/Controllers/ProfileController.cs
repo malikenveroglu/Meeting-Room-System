@@ -95,14 +95,16 @@ namespace MeetingRoomSystem.Web.Controllers
                 : b.Type == BookingType.Monthly;
             vm.NextBooking = future.FirstOrDefault(b => !IsOffice(b));
 
-            vm.AwaitingCount = active.Count(b => b.Status == BookingStatus.AwaitingPayment);
+            // Ödəniş gözləyənlər: həm gözləyən bronlar, həm də təsdiqlənmiş bronun uzatma/dəyişiklik fərqi (əlavə ödəniş).
+            var utcNowIdx = DateTime.UtcNow;
+            vm.AwaitingCount = active.Count(b => BookingDisplay.IsAwaitingPayment(b, utcNowIdx)
+                                              || BookingDisplay.IsChangeAwaitingPayment(b, utcNowIdx));
 
-            vm.AwaitingPayment = active
-                .Where(b => BookingDisplay.IsAwaitingPayment(b, DateTime.UtcNow))
-                .OrderBy(b => b.PaymentDueAt)
-                .FirstOrDefault();
-            if (vm.AwaitingPayment != null)
-                vm.AwaitingSeconds = BookingDisplay.SecondsLeft(vm.AwaitingPayment, DateTime.UtcNow);
+            var awaitingPick = PickAwaiting(active, utcNowIdx);
+            vm.AwaitingPayment = awaitingPick.Booking;
+            vm.AwaitingIsTopUp = awaitingPick.IsTopUp;
+            vm.AwaitingAmount = awaitingPick.Amount;
+            vm.AwaitingSeconds = awaitingPick.Seconds;
 
             var monthStart = new DateTime(vm.NowBaku.Year, vm.NowBaku.Month, 1);
             var month = await GetJsonAsync<MyPaymentsDto>(
@@ -116,6 +118,47 @@ namespace MeetingRoomSystem.Web.Controllers
             return View(vm);
         }
 
+
+        /// <summary>
+        /// Ən yaxın vaxtda bitən ödənişi seçir: ya ödəniş gözləyən bron, ya da təsdiqlənmiş bronun əlavə ödənişi (uzatma/dəyişiklik/plan yüksəltmə fərqi).
+        /// </summary>
+        private static (BookingDto? Booking, bool IsTopUp, decimal Amount, int Seconds) PickAwaiting(
+            IEnumerable<BookingDto> items, DateTime utcNow)
+        {
+            BookingDto? best = null;
+            var topUp = false;
+            var amount = 0m;
+            var seconds = int.MaxValue;
+
+            foreach (var b in items)
+            {
+                if (BookingDisplay.IsAwaitingPayment(b, utcNow))
+                {
+                    var s = BookingDisplay.SecondsLeft(b, utcNow);
+                    if (s < seconds)
+                    {
+                        best = b;
+                        topUp = false;
+                        amount = b.TotalPrice;
+                        seconds = s;
+                    }
+                }
+                else if (BookingDisplay.IsChangeAwaitingPayment(b, utcNow) && b.PendingChange is { } c && c.DueAt.HasValue)
+                {
+                    var due = DateTime.SpecifyKind(c.DueAt.Value, DateTimeKind.Utc);
+                    var s = (int)Math.Max(0, (due - utcNow).TotalSeconds);
+                    if (s < seconds)
+                    {
+                        best = b;
+                        topUp = true;
+                        amount = c.Difference;
+                        seconds = s;
+                    }
+                }
+            }
+
+            return (best, topUp, amount, best == null ? 0 : seconds);
+        }
 
         [HttpGet("/MyBookings")]
         public IActionResult MyBookings() => RedirectToAction(nameof(Bookings));
@@ -153,12 +196,15 @@ namespace MeetingRoomSystem.Web.Controllers
 
             var upcoming = await GetJsonAsync<PagedResultDto<BookingDto>>(
                 client, "api/bookings/my?upcomingOnly=true&status=AwaitingPayment&sortAscending=true&page=1&pageSize=20");
-            vm.AwaitingPayment = (upcoming?.Items ?? new List<BookingDto>())
-                .Where(b => BookingDisplay.IsAwaitingPayment(b, DateTime.UtcNow))
-                .OrderBy(b => b.PaymentDueAt)
-                .FirstOrDefault();
-            if (vm.AwaitingPayment != null)
-                vm.AwaitingSeconds = BookingDisplay.SecondsLeft(vm.AwaitingPayment, DateTime.UtcNow);
+            var confirmedUpcoming = await GetJsonAsync<PagedResultDto<BookingDto>>(
+                client, "api/bookings/my?status=Confirmed&upcomingOnly=true&page=1&pageSize=100");
+            var awaitingPick = PickAwaiting(
+                (upcoming?.Items ?? new List<BookingDto>()).Concat(confirmedUpcoming?.Items ?? new List<BookingDto>()),
+                DateTime.UtcNow);
+            vm.AwaitingPayment = awaitingPick.Booking;
+            vm.AwaitingIsTopUp = awaitingPick.IsTopUp;
+            vm.AwaitingAmount = awaitingPick.Amount;
+            vm.AwaitingSeconds = awaitingPick.Seconds;
 
             return View(vm);
         }
@@ -426,12 +472,11 @@ namespace MeetingRoomSystem.Web.Controllers
             if (vm.Items.Any(i => i.State is "upcoming" or "awaiting" or "pending"))
                 foreach (var i in vm.Items) i.CanRenew = false;
 
-            vm.AwaitingPayment = subs
-                .Where(b => BookingDisplay.IsAwaitingPayment(b, DateTime.UtcNow))
-                .OrderBy(b => b.PaymentDueAt)
-                .FirstOrDefault();
-            if (vm.AwaitingPayment != null)
-                vm.AwaitingSeconds = BookingDisplay.SecondsLeft(vm.AwaitingPayment, DateTime.UtcNow);
+            var awaitingPick = PickAwaiting(subs, DateTime.UtcNow);
+            vm.AwaitingPayment = awaitingPick.Booking;
+            vm.AwaitingIsTopUp = awaitingPick.IsTopUp;
+            vm.AwaitingAmount = awaitingPick.Amount;
+            vm.AwaitingSeconds = awaitingPick.Seconds;
 
             return View(vm);
         }

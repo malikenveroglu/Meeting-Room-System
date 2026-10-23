@@ -31,6 +31,11 @@
     @await Html.PartialAsync("~/Areas/Admin/Views/Bookings/_PaymentBadge.cshtml", b)
 </div>
 
+@if (!string.IsNullOrWhiteSpace(b.Code))
+{
+    <div class="text-muted small mb-2">Bron №: <b class="text-body">@b.Code</b></div>
+}
+
 @if (b.Status == BookingStatus.Rejected && !string.IsNullOrWhiteSpace(b.RejectionReason))
 {
     <div class="alert alert-danger py-2">

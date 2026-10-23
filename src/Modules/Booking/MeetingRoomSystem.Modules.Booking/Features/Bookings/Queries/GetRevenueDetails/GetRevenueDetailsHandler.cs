@@ -140,6 +140,6 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetRevenue
 
         private static RevenueDetailRow ToRow(BookingEntity b, decimal amount, DateTime? eventAt, string? info) =>
             new(b.Id, b.OrganiserName, b.Title, b.RoomName, b.Type, b.StartTime, b.EndTime,
-                b.Status, b.PaymentStatus, b.TotalPrice, amount, eventAt, info);
+                b.Status, b.PaymentStatus, b.TotalPrice, amount, eventAt, info, b.Code);
     }
 }
