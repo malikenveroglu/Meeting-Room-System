@@ -19,5 +19,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetAllRooms
         bool Descending = false,
         int Page = 1,
         int PageSize = 10,
-        RoomType? ExcludeType = null) : IRequest<PagedResult<RoomResponse>>;
+        RoomType? ExcludeType = null,
+        decimal? MinPricePerMonth = null,
+        decimal? MaxPricePerMonth = null) : IRequest<PagedResult<RoomResponse>>;
 }

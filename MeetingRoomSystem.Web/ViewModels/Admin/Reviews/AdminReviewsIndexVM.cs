@@ -10,5 +10,7 @@ namespace MeetingRoomSystem.Web.ViewModels.Admin.Reviews
         public bool? Hidden { get; set; }
         public int? Rating { get; set; }
         public long? RoomId { get; set; }
+        public string? Reviewer { get; set; }
+        public string? Text { get; set; }
     }
 }

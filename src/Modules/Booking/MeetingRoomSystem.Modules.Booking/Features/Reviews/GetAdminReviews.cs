@@ -10,7 +10,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Reviews
         string ReviewerName, int Rating, string? Comment, bool IsHidden, DateTime CreatedAt);
 
     public record GetAdminReviewsQuery(
-        bool? Hidden = null, int? Rating = null, long? RoomId = null, int Page = 1, int PageSize = 15)
+        bool? Hidden = null, int? Rating = null, long? RoomId = null, int Page = 1, int PageSize = 15,
+        string? Reviewer = null, string? Text = null)
         : IRequest<PagedResult<AdminReviewResponse>>;
 
     public class GetAdminReviewsHandler : IRequestHandler<GetAdminReviewsQuery, PagedResult<AdminReviewResponse>>
@@ -35,6 +36,18 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Reviews
                 query = query.Where(r => r.Rating == request.Rating.Value);
             if (request.RoomId.HasValue)
                 query = query.Where(r => r.RoomId == request.RoomId.Value);
+
+            if (!string.IsNullOrWhiteSpace(request.Reviewer))
+            {
+                var reviewer = request.Reviewer.Trim();
+                query = query.Where(r => EF.Functions.Like(r.ReviewerName, $"%{reviewer}%"));
+            }
+
+            if (!string.IsNullOrWhiteSpace(request.Text))
+            {
+                var text = request.Text.Trim();
+                query = query.Where(r => r.Comment != null && EF.Functions.Like(r.Comment, $"%{text}%"));
+            }
 
             query = query.OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id);
 

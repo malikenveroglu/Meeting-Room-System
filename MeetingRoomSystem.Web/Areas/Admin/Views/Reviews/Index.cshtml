@@ -16,6 +16,14 @@
     <div class="card-body">
         <form method="get" class="row g-2 align-items-end">
             <div class="col-md-3">
+                <label class="form-label">İstifadəçi</label>
+                <input type="text" name="reviewer" value="@Model.Reviewer" class="form-control" placeholder="Rəy verənin adı..." />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Rəy mətni</label>
+                <input type="text" name="text" value="@Model.Text" class="form-control" placeholder="Rəydə axtar..." />
+            </div>
+            <div class="col-md-3">
                 <label class="form-label">Otaq</label>
                 <select name="roomId" class="form-select">
                     <option value="">Hamısı</option>
@@ -43,7 +51,7 @@
                     <option value="true" selected="@(Model.Hidden == true)">Gizlədilmiş</option>
                 </select>
             </div>
-            <div class="col-md-5">
+            <div class="col-12">
                 <button type="submit" class="btn btn-outline-secondary">
                     <i class="bi bi-search me-1"></i>Filtrlə
                 </button>
@@ -123,7 +131,8 @@
                     {
                         <li class="page-item @(p == res.Page ? "active" : "")">
                             <a class="page-link" asp-action="Index" asp-route-page="@p"
-                               asp-route-hidden="@Model.Hidden" asp-route-rating="@Model.Rating" asp-route-roomId="@Model.RoomId">@p</a>
+                               asp-route-hidden="@Model.Hidden" asp-route-rating="@Model.Rating" asp-route-roomId="@Model.RoomId"
+                               asp-route-reviewer="@Model.Reviewer" asp-route-text="@Model.Text">@p</a>
                         </li>
                     }
                 </ul>

@@ -72,7 +72,9 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
                 RoomTier? tier = null,
                 RoomType? type = null,
                 decimal? minPricePerHour = null,
-                decimal? maxPricePerHour = null)
+                decimal? maxPricePerHour = null,
+                decimal? minPricePerMonth = null,
+                decimal? maxPricePerMonth = null)
         {
             var query = new GetAllRoomsQuery(
                 Search: search,
@@ -88,8 +90,9 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
                 Descending: descending,
                 Page: page,
                 PageSize: pageSize,
-                // Coworking ayrıca admin bölməsində idarə olunur; yalnız type=Coworking göndəriləndə qayıdır.
-                ExcludeType: type is null ? RoomType.Coworking : null);
+                ExcludeType: type is null ? RoomType.Coworking : null,
+                MinPricePerMonth: minPricePerMonth,
+                MaxPricePerMonth: maxPricePerMonth);
 
             var result = await mediator.Send(query);
             return Results.Ok(result);
@@ -222,7 +225,9 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
                 long[]? equipmentIds = null,
                 RoomTier? tier = null,
                 decimal? minPricePerHour = null,
-                decimal? maxPricePerHour = null)
+                decimal? maxPricePerHour = null,
+                decimal? minPricePerMonth = null,
+                decimal? maxPricePerMonth = null)
         {
             var query = new GetArchivedRoomsQuery(
                 Search: search,
@@ -232,7 +237,9 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
                 EquipmentIds: equipmentIds?.ToList(),
                 Tier: tier,
                 MinPricePerHour: minPricePerHour,
-                MaxPricePerHour: maxPricePerHour);
+                MaxPricePerHour: maxPricePerHour,
+                MinPricePerMonth: minPricePerMonth,
+                MaxPricePerMonth: maxPricePerMonth);
 
             var result = await mediator.Send(query);
             return Results.Ok(result);

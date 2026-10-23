@@ -12,5 +12,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetArchivedRoom
         List<long>? EquipmentIds = null,
         RoomTier? Tier = null,
         decimal? MinPricePerHour = null,
-        decimal? MaxPricePerHour = null) : IRequest<List<RoomResponse>>;
+        decimal? MaxPricePerHour = null,
+        decimal? MinPricePerMonth = null,
+        decimal? MaxPricePerMonth = null) : IRequest<List<RoomResponse>>;
 }

@@ -9,6 +9,8 @@
     var roomType = ViewData["RoomType"] as MeetingRoomSystem.Web.Utilities.Enums.RoomType?;
     var minPrice = ViewData["MinPrice"] as decimal?;
     var maxPrice = ViewData["MaxPrice"] as decimal?;
+    var minMonthPrice = ViewData["MinMonthPrice"] as decimal?;
+    var maxMonthPrice = ViewData["MaxMonthPrice"] as decimal?;
     var selectedEquipmentIds = ViewData["SelectedEquipmentIds"] as List<long> ?? new();
 
     var archivedSearch = ViewData["ArchivedSearch"] as string;
@@ -18,6 +20,8 @@
     var archivedTier = ViewData["ArchivedTier"] as MeetingRoomSystem.Web.Utilities.Enums.RoomTier?;
     var archivedMinPrice = ViewData["ArchivedMinPrice"] as decimal?;
     var archivedMaxPrice = ViewData["ArchivedMaxPrice"] as decimal?;
+    var archivedMinMonthPrice = ViewData["ArchivedMinMonthPrice"] as decimal?;
+    var archivedMaxMonthPrice = ViewData["ArchivedMaxMonthPrice"] as decimal?;
     var archivedSelectedEquipmentIds = ViewData["ArchivedSelectedEquipmentIds"] as List<long> ?? new();
 
     var floors = ViewData["Floors"] as List<MeetingRoomSystem.Web.Models.FloorDto> ?? new();
@@ -27,10 +31,10 @@
     var apiBaseUrl = (Configuration["ApiBaseUrl"] ?? "https://localhost:7000/").TrimEnd('/');
 
     var hasAdvancedFilters = minCapacity.HasValue || maxCapacity.HasValue || tier.HasValue || roomType.HasValue
-                              || minPrice.HasValue || maxPrice.HasValue || selectedEquipmentIds.Count > 0;
+                              || minPrice.HasValue || maxPrice.HasValue || minMonthPrice.HasValue || maxMonthPrice.HasValue || selectedEquipmentIds.Count > 0;
 
     var hasArchivedAdvancedFilters = archivedMinCapacity.HasValue || archivedMaxCapacity.HasValue || archivedTier.HasValue
-                              || archivedMinPrice.HasValue || archivedMaxPrice.HasValue || archivedSelectedEquipmentIds.Count > 0;
+                              || archivedMinPrice.HasValue || archivedMaxPrice.HasValue || archivedMinMonthPrice.HasValue || archivedMaxMonthPrice.HasValue || archivedSelectedEquipmentIds.Count > 0;
 
     var baseUrl = Url.Action("Index", "Rooms", new { area = "Admin" });
 
@@ -46,6 +50,8 @@
         if (roomType.HasValue) qp.Add($"roomType={(int)roomType.Value}");
         if (minPrice is > 0) qp.Add($"minPrice={minPrice}");
         if (maxPrice is > 0) qp.Add($"maxPrice={maxPrice}");
+        if (minMonthPrice is > 0) qp.Add($"minMonthPrice={minMonthPrice}");
+        if (maxMonthPrice is > 0) qp.Add($"maxMonthPrice={maxMonthPrice}");
         foreach (var eqId in selectedEquipmentIds) qp.Add($"equipmentIds={eqId}");
 
         if (!string.IsNullOrWhiteSpace(archivedSearch)) qp.Add($"archivedSearch={Uri.EscapeDataString(archivedSearch)}");
@@ -55,6 +61,8 @@
         if (archivedTier.HasValue) qp.Add($"archivedTier={(int)archivedTier.Value}");
         if (archivedMinPrice is > 0) qp.Add($"archivedMinPrice={archivedMinPrice}");
         if (archivedMaxPrice is > 0) qp.Add($"archivedMaxPrice={archivedMaxPrice}");
+        if (archivedMinMonthPrice is > 0) qp.Add($"archivedMinMonthPrice={archivedMinMonthPrice}");
+        if (archivedMaxMonthPrice is > 0) qp.Add($"archivedMaxMonthPrice={archivedMaxMonthPrice}");
         foreach (var eqId in archivedSelectedEquipmentIds) qp.Add($"archivedEquipmentIds={eqId}");
 
         return baseUrl + "?" + string.Join("&", qp);
@@ -83,6 +91,8 @@
             <input type="hidden" name="archivedTier" value="@(archivedTier.HasValue ? ((int)archivedTier.Value).ToString() : "")" />
             <input type="hidden" name="archivedMinPrice" value="@archivedMinPrice" />
             <input type="hidden" name="archivedMaxPrice" value="@archivedMaxPrice" />
+            <input type="hidden" name="archivedMinMonthPrice" value="@archivedMinMonthPrice" />
+            <input type="hidden" name="archivedMaxMonthPrice" value="@archivedMaxMonthPrice" />
             @foreach (var eqId in archivedSelectedEquipmentIds)
             {
                 <input type="hidden" name="archivedEquipmentIds" value="@eqId" />
@@ -141,6 +151,14 @@
                     <div class="col-6 col-md-3">
                         <label class="form-label mb-1">Qiymət/saat (maks)</label>
                         <input type="number" min="0" step="0.01" name="maxPrice" value="@maxPrice" class="form-control" />
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label class="form-label mb-1">Qiymət/ay (min)</label>
+                        <input type="number" min="0" step="0.01" name="minMonthPrice" value="@minMonthPrice" class="form-control" />
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label class="form-label mb-1">Qiymət/ay (maks)</label>
+                        <input type="number" min="0" step="0.01" name="maxMonthPrice" value="@maxMonthPrice" class="form-control" />
                     </div>
                     <div class="col-12 col-md-4">
                         <label class="form-label mb-1">Növ</label>
@@ -297,6 +315,8 @@
             <input type="hidden" name="roomType" value="@(roomType.HasValue ? ((int)roomType.Value).ToString() : "")" />
             <input type="hidden" name="minPrice" value="@minPrice" />
             <input type="hidden" name="maxPrice" value="@maxPrice" />
+            <input type="hidden" name="minMonthPrice" value="@minMonthPrice" />
+            <input type="hidden" name="maxMonthPrice" value="@maxMonthPrice" />
             @foreach (var eqId in selectedEquipmentIds)
             {
                 <input type="hidden" name="equipmentIds" value="@eqId" />
@@ -355,6 +375,14 @@
                     <div class="col-6 col-md-3">
                         <label class="form-label mb-1">Qiymət/saat (maks)</label>
                         <input type="number" min="0" step="0.01" name="archivedMaxPrice" value="@archivedMaxPrice" class="form-control" />
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label class="form-label mb-1">Qiymət/ay (min)</label>
+                        <input type="number" min="0" step="0.01" name="archivedMinMonthPrice" value="@archivedMinMonthPrice" class="form-control" />
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label class="form-label mb-1">Qiymət/ay (maks)</label>
+                        <input type="number" min="0" step="0.01" name="archivedMaxMonthPrice" value="@archivedMaxMonthPrice" class="form-control" />
                     </div>
                     <div class="col-12 col-md-4">
                         <label class="form-label mb-1">Səviyyə</label>

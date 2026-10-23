@@ -68,6 +68,12 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetAllRooms
             if (request.MaxPricePerHour is > 0)
                 query = query.Where(r => r.PricePerHour <= request.MaxPricePerHour);
 
+            if (request.MinPricePerMonth is > 0)
+                query = query.Where(r => r.PricePerMonth >= request.MinPricePerMonth);
+
+            if (request.MaxPricePerMonth is > 0)
+                query = query.Where(r => r.PricePerMonth <= request.MaxPricePerMonth);
+
             var ordered = request.SortBy switch
             {
                 RoomSortBy.Capacity => request.Descending
