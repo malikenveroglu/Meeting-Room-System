@@ -14,15 +14,38 @@
 </div>
 
 <script>
-    document.getElementById('bookingDetailsModal').addEventListener('show.bs.modal', function (e) {
-        var body = document.getElementById('bookingDetailsBody');
-        body.innerHTML = '<div class="text-center text-muted py-4"><div class="spinner-border spinner-border-sm me-2"></div>Yüklənir...</div>';
+    (function () {
+        var modalEl = document.getElementById('bookingDetailsModal');
 
-        fetch(e.relatedTarget.getAttribute('data-details-url'))
-            .then(function (r) { if (!r.ok) throw new Error(); return r.text(); })
-            .then(function (html) { body.innerHTML = html; })
-            .catch(function () {
-                body.innerHTML = '<div class="alert alert-danger mb-0">Detallar yüklənmədi.</div>';
-            });
-    });
+        modalEl.addEventListener('show.bs.modal', function (e) {
+            var body = document.getElementById('bookingDetailsBody');
+            body.innerHTML = '<div class="text-center text-muted py-4"><div class="spinner-border spinner-border-sm me-2"></div>Yüklənir...</div>';
+
+            // Düymədən açılanda url düymənin data-details-url-indən, bildirişdən açılanda modalın özündən götürülür.
+            var url = (e.relatedTarget && e.relatedTarget.getAttribute('data-details-url')) || modalEl.getAttribute('data-details-url');
+
+            fetch(url)
+                .then(function (r) { if (!r.ok) throw new Error(); return r.text(); })
+                .then(function (html) { body.innerHTML = html; })
+                .catch(function () {
+                    body.innerHTML = '<div class="alert alert-danger mb-0">Detallar yüklənmədi.</div>';
+                });
+        });
+
+        // Bildirişdən gələn keçid: ?open={bronId} olarsa həmin bronun detalları avtomatik açılır.
+        document.addEventListener('DOMContentLoaded', function () {
+            try {
+                var params = new URLSearchParams(window.location.search);
+                var id = params.get('open');
+                if (!id || !/^\d+$/.test(id)) return;
+
+                modalEl.setAttribute('data-details-url', '/Admin/Bookings/Details/' + id);
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+
+                params.delete('open');
+                var qs = params.toString();
+                window.history.replaceState(null, '', window.location.pathname + (qs ? '?' + qs : '') + window.location.hash);
+            } catch (err) { }
+        });
+    })();
 </script>

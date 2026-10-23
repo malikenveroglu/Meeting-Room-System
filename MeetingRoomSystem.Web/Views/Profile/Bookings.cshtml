@@ -56,6 +56,11 @@
         </div>
     </form>
 
+    @if (r.Items.Count > 0)
+    {
+        <partial name="_ProfileExport" model="@("Bookings")" />
+    }
+
     @if (r.Items.Count == 0)
     {
         <div class="pf-card">
@@ -119,6 +124,7 @@
                             </td>
                             <td class="act">
                                 <div class="act-in">
+                                <partial name="_BookingInfoButton" model="b.Id" />
                                 <button type="button" class="pf-link-btn" data-history="@b.Id">Tarixçə</button>
                                 @if (awaiting)
                                 {
@@ -192,3 +198,4 @@
 }
 
 @await Html.PartialAsync("_HistoryDialog")
+@await Html.PartialAsync("_BookingDetailsDialog")

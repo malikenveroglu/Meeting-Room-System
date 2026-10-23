@@ -1,0 +1,118 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Profiles.ProfileBookingDetailsVM
+@using MeetingRoomSystem.Web.Utilities
+@using MeetingRoomSystem.Web.Utilities.Enums
+@using MeetingRoomSystem.Web.Utilities.Extensions
+@{
+    var b = Model.Booking;
+    var room = Model.Room;
+    var pay = b.PaymentStatus ?? BookingPaymentStatus.NotRequired;
+    var isSub = BookingDisplay.IsCoworkingSubscription(b);
+    var people = (b.Participants ?? new List<string>()).Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
+    var awaiting = BookingDisplay.IsAwaitingPayment(b, DateTime.UtcNow);
+}
+<dl class="pf-bd-dl">
+    <dt>Başlıq</dt>
+    <dd>@b.Title</dd>
+
+    <dt>Otaq</dt>
+    <dd>@b.RoomName</dd>
+
+    @if (room != null)
+    {
+        <dt>Tip</dt>
+        <dd>@room.Type.Label()</dd>
+        @if (!string.IsNullOrWhiteSpace(room.FloorName))
+        {
+            <dt>Mərtəbə</dt>
+            <dd>@room.FloorName</dd>
+        }
+        <dt>Tutum</dt>
+        <dd>@room.Capacity nəfər</dd>
+    }
+
+    <dt>Vaxt</dt>
+    <dd>@BookingDisplay.When(b)</dd>
+
+    <dt>Bron növü</dt>
+    <dd>@(b.Type == BookingType.Monthly ? "Aylıq" : "Saatlıq")</dd>
+
+    <dt>Məbləğ</dt>
+    <dd>@b.TotalPrice.ToString("0.##") ₼</dd>
+
+    <dt>Status</dt>
+    <dd>
+        <span class="pf-st @BookingDisplay.StatusCss(b.Status)">@b.Status.Label()</span>
+        @if (pay != BookingPaymentStatus.NotRequired)
+        {
+            <small class="pf-bd-sub">Ödəniş: @pay.Label()</small>
+        }
+    </dd>
+
+    @if (b.Status is BookingStatus.Rejected or BookingStatus.Cancelled && !string.IsNullOrWhiteSpace(b.RejectionReason))
+    {
+        <dt>Səbəb</dt>
+        <dd>@b.RejectionReason</dd>
+    }
+
+    @if (!isSub)
+    {
+        <dt>İştirakçılar</dt>
+        <dd>
+            @if (people.Count == 0)
+            {
+                <span class="pf-bd-muted">Əlavə edilməyib</span>
+            }
+            else
+            {
+                <b>@people.Count nəfər</b>
+                <ul class="pf-bd-list">
+                    @foreach (var p in people)
+                    {
+                        <li>@p</li>
+                    }
+                </ul>
+            }
+        </dd>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(b.Note))
+    {
+        <dt>Qeyd</dt>
+        <dd>@b.Note</dd>
+    }
+
+    @if (BookingDisplay.ExtensionInfo(b) is { } extInfo)
+    {
+        <dt>Uzatma</dt>
+        <dd>@extInfo</dd>
+    }
+
+    @if (b.PendingChange is { } chg && b.Status == BookingStatus.Confirmed)
+    {
+        <dt>Gözləyən sorğu</dt>
+        <dd>
+            @(chg.PlanMonths != null ? "Plan yüksəltmə" : chg.IsExtension ? "Uzatma" : "Dəyişiklik")@(chg.Status == BookingChangeStatus.AwaitingPayment ? " təsdiqləndi, əlavə ödəniş gözlənilir" : " sorğusu admin təsdiqini gözləyir")
+            <small class="pf-bd-sub">@chg.RoomName, @BookingDisplay.ChangeWhen(chg, b.Type) (@(chg.Difference > 0 ? "+" : "")@chg.Difference.ToString("0.##") ₼)</small>
+        </dd>
+    }
+
+    @if (b.FrozenAt != null)
+    {
+        <dt>Dondurulub</dt>
+        <dd>Qalan müddət: @(b.FrozenRemainingDays ?? 0) gün</dd>
+    }
+
+    @if (b.CreatedAt.HasValue)
+    {
+        <dt>Yaradılıb</dt>
+        <dd>@BookingDisplay.UtcToBaku(b.CreatedAt.Value).ToString("dd.MM.yyyy HH:mm")</dd>
+    }
+</dl>
+
+<p class="pf-bd-acts">
+    <button type="button" class="pf-link-btn" data-history="@b.Id">Bron tarixçəsi</button>
+    @if (awaiting)
+    {
+        <a class="btn btn-lantern btn-sm" asp-controller="Payment" asp-action="Checkout" asp-route-id="@b.Id">Ödənişə keç</a>
+    }
+</p>
