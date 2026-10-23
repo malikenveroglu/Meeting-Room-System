@@ -26,7 +26,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index(bool? hidden, int? rating, long? roomId, int page = 1)
+        public async Task<IActionResult> Index(bool? hidden, int? rating, long? roomId, string? reviewer = null, string? text = null, int page = 1)
         {
             var client = _httpClientFactory.CreateClient("MeetingRoomApi");
 
@@ -34,8 +34,10 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             if (hidden.HasValue) url += $"&hidden={(hidden.Value ? "true" : "false")}";
             if (rating is >= 1 and <= 5) url += $"&rating={rating}";
             if (roomId is > 0) url += $"&roomId={roomId}";
+            if (!string.IsNullOrWhiteSpace(reviewer)) url += $"&reviewer={Uri.EscapeDataString(reviewer.Trim())}";
+            if (!string.IsNullOrWhiteSpace(text)) url += $"&text={Uri.EscapeDataString(text.Trim())}";
 
-            var model = new AdminReviewsIndexVM { Hidden = hidden, Rating = rating, RoomId = roomId };
+            var model = new AdminReviewsIndexVM { Hidden = hidden, Rating = rating, RoomId = roomId, Reviewer = reviewer, Text = text };
 
             var response = await client.GetAsync(url);
             if (response.IsSuccessStatusCode)

@@ -60,6 +60,12 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetArchivedRoom
             if (request.MaxPricePerHour is > 0)
                 query = query.Where(r => r.PricePerHour <= request.MaxPricePerHour);
 
+            if (request.MinPricePerMonth is > 0)
+                query = query.Where(r => r.PricePerMonth >= request.MinPricePerMonth);
+
+            if (request.MaxPricePerMonth is > 0)
+                query = query.Where(r => r.PricePerMonth <= request.MaxPricePerMonth);
+
             var rooms = await query
                 .OrderByDescending(r => r.UpdatedAt)
                 .ToListAsync(cancellationToken);

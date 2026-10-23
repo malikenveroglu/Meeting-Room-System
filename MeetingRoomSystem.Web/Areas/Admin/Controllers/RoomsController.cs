@@ -41,6 +41,10 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             decimal? maxPrice,
             long[]? equipmentIds,
             int page = 1,
+            decimal? minMonthPrice = null,
+            decimal? maxMonthPrice = null,
+            decimal? archivedMinMonthPrice = null,
+            decimal? archivedMaxMonthPrice = null,
             string? archivedSearch = null,
             long? archivedFloorId = null,
             int? archivedMinCapacity = null,
@@ -70,6 +74,10 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 url += $"&minPricePerHour={minPrice}";
             if (maxPrice is > 0)
                 url += $"&maxPricePerHour={maxPrice}";
+            if (minMonthPrice is > 0)
+                url += $"&minPricePerMonth={minMonthPrice}";
+            if (maxMonthPrice is > 0)
+                url += $"&maxPricePerMonth={maxMonthPrice}";
             if (equipmentIds != null)
                 foreach (var eqId in equipmentIds)
                     url += $"&equipmentIds={eqId}";
@@ -113,6 +121,10 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 archivedParams.Add($"minPricePerHour={archivedMinPrice}");
             if (archivedMaxPrice is > 0)
                 archivedParams.Add($"maxPricePerHour={archivedMaxPrice}");
+            if (archivedMinMonthPrice is > 0)
+                archivedParams.Add($"minPricePerMonth={archivedMinMonthPrice}");
+            if (archivedMaxMonthPrice is > 0)
+                archivedParams.Add($"maxPricePerMonth={archivedMaxMonthPrice}");
             if (archivedEquipmentIds != null)
                 foreach (var eqId in archivedEquipmentIds)
                     archivedParams.Add($"equipmentIds={eqId}");
@@ -139,6 +151,8 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             ViewData["RoomType"] = roomType;
             ViewData["MinPrice"] = minPrice;
             ViewData["MaxPrice"] = maxPrice;
+            ViewData["MinMonthPrice"] = minMonthPrice;
+            ViewData["MaxMonthPrice"] = maxMonthPrice;
             ViewData["SelectedEquipmentIds"] = equipmentIds?.ToList() ?? new List<long>();
 
             ViewData["ArchivedSearch"] = archivedSearch;
@@ -148,6 +162,8 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             ViewData["ArchivedTier"] = archivedTier;
             ViewData["ArchivedMinPrice"] = archivedMinPrice;
             ViewData["ArchivedMaxPrice"] = archivedMaxPrice;
+            ViewData["ArchivedMinMonthPrice"] = archivedMinMonthPrice;
+            ViewData["ArchivedMaxMonthPrice"] = archivedMaxMonthPrice;
             ViewData["ArchivedSelectedEquipmentIds"] = archivedEquipmentIds?.ToList() ?? new List<long>();
 
             ViewData["Floors"] = floors;
@@ -168,7 +184,9 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             decimal? minPrice,
             decimal? maxPrice,
             long[]? equipmentIds,
-            int page = 1)
+            int page = 1,
+            decimal? minMonthPrice = null,
+            decimal? maxMonthPrice = null)
         {
             var client = _httpClientFactory.CreateClient("MeetingRoomApi");
 
@@ -189,6 +207,10 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 url += $"&minPricePerHour={minPrice}";
             if (maxPrice is > 0)
                 url += $"&maxPricePerHour={maxPrice}";
+            if (minMonthPrice is > 0)
+                url += $"&minPricePerMonth={minMonthPrice}";
+            if (maxMonthPrice is > 0)
+                url += $"&maxPricePerMonth={maxMonthPrice}";
             if (equipmentIds != null)
                 foreach (var eqId in equipmentIds)
                     url += $"&equipmentIds={eqId}";
@@ -225,6 +247,8 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             ViewData["RoomType"] = roomType;
             ViewData["MinPrice"] = minPrice;
             ViewData["MaxPrice"] = maxPrice;
+            ViewData["MinMonthPrice"] = minMonthPrice;
+            ViewData["MaxMonthPrice"] = maxMonthPrice;
             ViewData["SelectedEquipmentIds"] = equipmentIds?.ToList() ?? new List<long>();
             ViewData["Floors"] = floors;
             ViewData["AvailableEquipment"] = availableEquipment;

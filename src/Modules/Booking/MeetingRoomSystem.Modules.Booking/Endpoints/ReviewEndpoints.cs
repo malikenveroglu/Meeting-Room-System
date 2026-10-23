@@ -64,9 +64,10 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
         }
 
         private static async Task<IResult> GetAdminReviews(
-            IMediator mediator, bool? hidden, int? rating, long? roomId, int page = 1, int pageSize = 15)
+            IMediator mediator, bool? hidden, int? rating, long? roomId, string? reviewer = null, string? text = null,
+            int page = 1, int pageSize = 15)
         {
-            var result = await mediator.Send(new GetAdminReviewsQuery(hidden, rating, roomId, page, pageSize));
+            var result = await mediator.Send(new GetAdminReviewsQuery(hidden, rating, roomId, page, pageSize, reviewer, text));
             return Results.Ok(result);
         }
 
