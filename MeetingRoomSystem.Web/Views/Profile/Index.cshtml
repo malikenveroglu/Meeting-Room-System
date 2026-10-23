@@ -29,7 +29,10 @@
         <div class="pf-stat"><span>Bu ay ödənilib</span><b>@Model.PaidThisMonth.ToString("0.##") ₼</b><small>@Model.PaidThisMonthCount əməliyyat</small></div>
         @if (Model.NextBooking is { } next)
         {
-            <div class="pf-stat pf-stat-wide"><span>Növbəti bron</span><b>@next.StartTime.ToString("dd.MM.yyyy")</b><small>@next.StartTime.ToString("HH:mm") · @next.RoomName</small></div>
+            <div class="pf-stat pf-stat-wide" style="position:relative">
+                <span>Növbəti bron</span><b>@next.StartTime.ToString("dd.MM.yyyy")</b><small>@next.StartTime.ToString("HH:mm") · @next.RoomName</small>
+                <div style="position:absolute;top:14px;right:14px"><partial name="_BookingInfoButton" model="next.Id" /></div>
+            </div>
         }
         else
         {
@@ -48,6 +51,7 @@
                         <div class="pf-tl-d">@((b.Type == BookingType.Monthly ? b.EndTime.AddDays(-1) : b.EndTime).ToString("dd.MM"))<small>tarixədək</small></div>
                         <div class="pf-tl-t"><b>@b.Title</b><span>@b.RoomName · @BookingDisplay.When(b)</span></div>
                         <span class="pf-st @BookingDisplay.StatusCss(b.Status)">@b.Status.Label()</span>
+                        <partial name="_BookingInfoButton" model="b.Id" />
                     </div>
                 }
             </div>
@@ -70,6 +74,7 @@
                             <div class="pf-tl-d">@b.StartTime.ToString("dd.MM")<small>@(b.Type == BookingType.Monthly ? "aylıq" : b.StartTime.ToString("HH:mm") + "–" + b.EndTime.ToString("HH:mm"))</small></div>
                             <div class="pf-tl-t"><b>@b.Title</b><span>@b.RoomName · @b.TotalPrice.ToString("0.##") ₼</span></div>
                             <span class="pf-st @BookingDisplay.StatusCss(b.Status)">@b.Status.Label()</span>
+                            <partial name="_BookingInfoButton" model="b.Id" />
                         </div>
                     }
                 </div>
@@ -101,3 +106,6 @@
 @section Scripts {
     <script src="~/js/profile.js" asp-append-version="true"></script>
 }
+
+@await Html.PartialAsync("_BookingDetailsDialog")
+@await Html.PartialAsync("_HistoryDialog")

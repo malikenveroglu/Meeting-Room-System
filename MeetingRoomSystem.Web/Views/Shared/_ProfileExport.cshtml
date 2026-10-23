@@ -1,0 +1,30 @@
+﻿@model string
+@{
+    var skip = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "page", "format", "open" };
+
+    string Link(string format)
+    {
+        var qs = new List<string>();
+        foreach (var kv in Context.Request.Query)
+        {
+            if (skip.Contains(kv.Key)) continue;
+            foreach (var v in kv.Value)
+            {
+                if (!string.IsNullOrEmpty(v))
+                    qs.Add(Uri.EscapeDataString(kv.Key) + "=" + Uri.EscapeDataString(v));
+            }
+        }
+        qs.Add("format=" + format);
+        return "/Profile/Export/" + Model + "?" + string.Join("&", qs);
+    }
+}
+<style>
+    .pf-export { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px 14px; margin: 0 0 10px; font-size: .9rem; }
+    .pf-export > span { opacity: .7; }
+</style>
+<div class="pf-export">
+    <span>İxrac:</span>
+    <a class="pf-link-btn" href="@Link("xlsx")">Excel</a>
+    <a class="pf-link-btn" href="@Link("csv")">CSV</a>
+    <a class="pf-link-btn" href="@Link("pdf")">PDF</a>
+</div>

@@ -28,6 +28,11 @@
         </div>
     }
 
+    @if (Model.Items.Count > 0)
+    {
+        <partial name="_ProfileExport" model="@("Subscriptions")" />
+    }
+
     @if (Model.Items.Count == 0)
     {
         <div class="pf-card">
@@ -63,6 +68,7 @@
                         <div class="pf-sub-head">
                             <h3>Coworking · @plan</h3>
                             <span class="pf-st @badgeCss">@stateText</span>
+                            <partial name="_BookingInfoButton" model="b.Id" />
                         </div>
                         <ul class="pf-sub-facts">
                             <li><span>Müddət</span><b>@BookingDisplay.When(b)</b></li>
@@ -168,3 +174,4 @@
 }
 
 @await Html.PartialAsync("_HistoryDialog")
+@await Html.PartialAsync("_BookingDetailsDialog")

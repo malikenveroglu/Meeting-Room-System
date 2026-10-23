@@ -163,6 +163,25 @@ namespace MeetingRoomSystem.Web.Controllers
             return View(vm);
         }
 
+        /// <summary>Bron detalları pəncərəsi üçün HTML hissəsi (iştirakçılar daxil).</summary>
+        [HttpGet]
+        public async Task<IActionResult> BookingDetails(long id)
+        {
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+
+            var booking = await GetJsonAsync<BookingDto>(client, $"api/bookings/{id}");
+            if (booking == null) return NotFound();
+
+            var room = await GetJsonAsync<PublicRoomDto>(client, $"api/public/rooms/{booking.RoomId}");
+
+            return PartialView("_BookingDetails", new ProfileBookingDetailsVM
+            {
+                Booking = booking,
+                Room = room,
+                NowBaku = BakuTime.Now,
+            });
+        }
+
         [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> CancelBooking(long id, string? returnUrl)
         {

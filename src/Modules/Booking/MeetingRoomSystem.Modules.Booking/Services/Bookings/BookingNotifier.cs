@@ -48,7 +48,7 @@ namespace MeetingRoomSystem.Modules.Booking.Services
             await NotifyUserAsync(booking.OrganiserId, isSub ? "Abunəlik sorğunuz göndərildi" : "Bron sorğunuz göndərildi",
                 $"{booking.Title}. Admin təsdiqləyəndən sonra ödəniş linki göndəriləcək.", BookingUrl(booking));
             await NotifyAdminsAsync(isSub ? "Yeni abunəlik sorğusu" : "Yeni bron sorğusu",
-                $"{booking.OrganiserName}: {booking.RoomName}, {booking.Title}", AdminBookingsUrl);
+                $"{booking.OrganiserName}: {booking.RoomName}, {booking.Title}", AdminBookingUrl(booking));
 
             var info = ToInfo(booking);
 
@@ -102,7 +102,7 @@ namespace MeetingRoomSystem.Modules.Booking.Services
                     : booking.Title,
                 BookingUrl(booking));
             if (!cancelledByAdmin)
-                await NotifyAdminsAsync("Müştəri bronu ləğv etdi", $"{booking.OrganiserName}: {booking.RoomName}, {booking.Title}", AdminBookingsUrl);
+                await NotifyAdminsAsync("Müştəri bronu ləğv etdi", $"{booking.OrganiserName}: {booking.RoomName}, {booking.Title}", AdminBookingUrl(booking));
 
             var info = ToInfo(booking);
 
@@ -122,7 +122,7 @@ namespace MeetingRoomSystem.Modules.Booking.Services
                 awaitingApproval ? "Dəyişiklik sorğunuz göndərildi" : "Bronunuz yeniləndi",
                 $"{booking.RoomName}, {booking.Title}", BookingUrl(booking));
             if (notifyAdmin)
-                await NotifyAdminsAsync("Bron dəyişikliyi sorğusu", $"{booking.OrganiserName}: {booking.RoomName}, {booking.Title}", AdminBookingsUrl);
+                await NotifyAdminsAsync("Bron dəyişikliyi sorğusu", $"{booking.OrganiserName}: {booking.RoomName}, {booking.Title}", AdminBookingUrl(booking));
 
             var info = ToInfo(booking, withPrice: true);
             var previousInfo = ToInfo(previous);
@@ -178,8 +178,8 @@ namespace MeetingRoomSystem.Modules.Booking.Services
             var paidSub = Entities.CoworkingSubscriptions.IsSubscription(booking);
             await NotifyUserAsync(booking.OrganiserId, paidSub ? "Abunəliyiniz aktivdir" : "Ödəniş alındı",
                 paidSub ? "Giriş QR kodunuz Abunəliklərim bölməsindədir." : $"{booking.Title}. Bron təsdiqləndi.",
-                paidSub ? "/Profile/Subscriptions" : $"/Booking/Sent/{booking.Id}");
-            await NotifyAdminsAsync("Ödəniş alındı", $"{booking.OrganiserName}: {booking.Title}, {amount.ToString("0.##", CultureInfo.InvariantCulture)} ₼", AdminBookingsUrl);
+                BookingUrl(booking));
+            await NotifyAdminsAsync("Ödəniş alındı", $"{booking.OrganiserName}: {booking.Title}, {amount.ToString("0.##", CultureInfo.InvariantCulture)} ₼", AdminBookingUrl(booking));
 
             var info = ToInfo(booking, withPrice: true);
 
@@ -208,7 +208,7 @@ namespace MeetingRoomSystem.Modules.Booking.Services
             await _audit.RecordAsync(booking, "Ödəniş vaxtı bitdi, bron ləğv edildi");
             await NotifyUserAsync(booking.OrganiserId, "Ödəniş vaxtı bitdi",
                 $"{booking.Title}. Bron avtomatik ləğv edildi.", BookingUrl(booking));
-            await NotifyAdminsAsync("Ödəniş vaxtı bitdi", $"{booking.OrganiserName}: {booking.Title}", AdminBookingsUrl);
+            await NotifyAdminsAsync("Ödəniş vaxtı bitdi", $"{booking.OrganiserName}: {booking.Title}", AdminBookingUrl(booking));
 
             var info = ToInfo(booking);
 
@@ -232,7 +232,7 @@ namespace MeetingRoomSystem.Modules.Booking.Services
             await NotifyAdminsAsync(isExt ? "Ödənilmiş bron üçün uzatma sorğusu" : "Ödənilmiş bron üçün dəyişiklik sorğusu",
                 isExt
                     ? $"{booking.OrganiserName}: {booking.RoomName}, {booking.Title}. Yeni bitmə: {booking.ChangeEndTime:dd.MM.yyyy HH:mm}"
-                    : $"{booking.OrganiserName}: {booking.RoomName} → {booking.ChangeRoomName}, {booking.Title}", AdminBookingsUrl);
+                    : $"{booking.OrganiserName}: {booking.RoomName} → {booking.ChangeRoomName}, {booking.Title}", AdminBookingUrl(booking));
 
             var user = await FindUserAsync(booking.OrganiserId);
             if (user != null)
@@ -285,7 +285,7 @@ namespace MeetingRoomSystem.Modules.Booking.Services
                 $"{booking.RoomName}, {booking.Title}", BookingUrl(booking));
             if (paidAmount > 0)
                 await NotifyAdminsAsync("Əlavə ödəniş alındı",
-                    $"{booking.OrganiserName}: {booking.Title}, {paidAmount.ToString("0.##", CultureInfo.InvariantCulture)} ₼", AdminBookingsUrl);
+                    $"{booking.OrganiserName}: {booking.Title}, {paidAmount.ToString("0.##", CultureInfo.InvariantCulture)} ₼", AdminBookingUrl(booking));
 
             var user = await FindUserAsync(booking.OrganiserId);
             if (user != null)
@@ -315,7 +315,7 @@ namespace MeetingRoomSystem.Modules.Booking.Services
         {
             await _audit.RecordAsync(booking, "Dəyişiklik/uzatma sorğusu geri çəkildi");
             await NotifyAdminsAsync("Müştəri dəyişiklik sorğusunu geri çəkdi",
-                $"{booking.OrganiserName}: {booking.RoomName}, {booking.Title}", AdminBookingsUrl);
+                $"{booking.OrganiserName}: {booking.RoomName}, {booking.Title}", AdminBookingUrl(booking));
         });
 
         public Task CustomerActionAsync(BookingEntity booking, string title, string details, BookingSnapshot? previous = null, bool recordHistory = false) => RunAsync(async () =>
@@ -323,7 +323,7 @@ namespace MeetingRoomSystem.Modules.Booking.Services
             if (recordHistory)
                 await _audit.RecordAsync(booking, title, details);
 
-            await NotifyAdminsAsync(title, $"{booking.OrganiserName}: {booking.RoomName}, {booking.Title}. {details}", AdminBookingsUrl);
+            await NotifyAdminsAsync(title, $"{booking.OrganiserName}: {booking.RoomName}, {booking.Title}. {details}", AdminBookingUrl(booking));
 
             var current = ToInfo(booking, withPrice: true);
             var before = previous == null ? null : ToInfo(previous);
@@ -359,7 +359,7 @@ namespace MeetingRoomSystem.Modules.Booking.Services
             if (refund.Outcome == PaymentRefundOutcome.Pending)
                 await NotifyAdminsAsync("Geri ödəniş alınmadı",
                     $"{booking.OrganiserName}: {booking.Title}, {refund.Amount.ToString("0.##", CultureInfo.InvariantCulture)} ₼. Geri ödənişi əl ilə yoxlayın.",
-                    AdminBookingsUrl);
+                    AdminBookingUrl(booking));
 
             if (refund.Outcome == PaymentRefundOutcome.None) return;
 
@@ -399,9 +399,9 @@ namespace MeetingRoomSystem.Modules.Booking.Services
             if (byAdmin)
                 await NotifyUserAsync(booking.OrganiserId, "Abunəliyiniz donduruldu",
                     $"{booking.Title}. Aktiv etdiyiniz gündən qalan {booking.FrozenRemainingDays} gün davam edəcək.",
-                    "/Profile/Subscriptions");
+                    BookingUrl(booking));
             else
-                await NotifyAdminsAsync("Abunəlik donduruldu", $"{booking.OrganiserName}: {booking.Title}", AdminCoworkingUrl);
+                await NotifyAdminsAsync("Abunəlik donduruldu", $"{booking.OrganiserName}: {booking.Title}", AdminBookingUrl(booking));
         });
 
         public Task SubscriptionUnfrozenAsync(BookingEntity booking, bool byAdmin) => RunAsync(async () =>
@@ -410,9 +410,9 @@ namespace MeetingRoomSystem.Modules.Booking.Services
             var lastDay = booking.EndTime.AddDays(-1);
             if (byAdmin)
                 await NotifyUserAsync(booking.OrganiserId, "Abunəliyiniz yenidən aktivdir",
-                    $"{booking.Title}. Yeni bitmə tarixi: {lastDay:dd.MM.yyyy}.", "/Profile/Subscriptions");
+                    $"{booking.Title}. Yeni bitmə tarixi: {lastDay:dd.MM.yyyy}.", BookingUrl(booking));
             else
-                await NotifyAdminsAsync("Abunəlik yenidən aktiv edildi", $"{booking.OrganiserName}: {booking.Title}", AdminCoworkingUrl);
+                await NotifyAdminsAsync("Abunəlik yenidən aktiv edildi", $"{booking.OrganiserName}: {booking.Title}", AdminBookingUrl(booking));
         });
 
         public async Task<bool> SubscriptionQrResendAsync(BookingEntity booking)
@@ -440,8 +440,12 @@ namespace MeetingRoomSystem.Modules.Booking.Services
         private const string AdminCoworkingUrl = "/Admin/Coworking";
         private const string AdminBookingsUrl = "/Admin/Bookings";
 
+        // ?open={id}: səhifə açılan kimi həmin bronun detallar pəncərəsi göstərilir.
         private static string BookingUrl(BookingEntity b) =>
-            Entities.CoworkingSubscriptions.IsSubscription(b) ? "/Profile/Subscriptions" : "/Profile/Bookings";
+            (Entities.CoworkingSubscriptions.IsSubscription(b) ? "/Profile/Subscriptions" : "/Profile/Bookings") + $"?open={b.Id}";
+
+        private static string AdminBookingUrl(BookingEntity b) =>
+            (Entities.CoworkingSubscriptions.IsSubscription(b) ? AdminCoworkingUrl : AdminBookingsUrl) + $"?open={b.Id}";
 
         private async Task NotifyUserAsync(string userId, string title, string? body, string? url, string? dedupeKey = null)
         {

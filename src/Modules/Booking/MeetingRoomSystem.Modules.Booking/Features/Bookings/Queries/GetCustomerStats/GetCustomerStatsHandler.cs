@@ -29,7 +29,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetCustome
 
             var bookings = await _context.Bookings
                 .Where(b => ids.Contains(b.OrganiserId))
-                .Select(b => new { b.OrganiserId, b.Status, b.StartTime, b.TotalPrice })
+                .Select(b => new { b.OrganiserId, b.Status, b.PaymentStatus, b.StartTime, b.TotalPrice })
                 .ToListAsync(cancellationToken);
 
             var bakuZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Baku");
@@ -45,13 +45,17 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetCustome
                 var cancelled = list.Count(b => b.Status == BookingStatus.Cancelled);
                 var rejected = list.Count(b => b.Status == BookingStatus.Rejected);
 
+                var forfeited = list
+                    .Where(b => b.Status == BookingStatus.Cancelled && b.PaymentStatus == BookingPaymentStatus.Forfeited)
+                    .Sum(b => b.TotalPrice);
+
                 return new CustomerStatsItem(
                     id,
                     confirmed.Count + cancelled,
                     confirmed.Count,
                     cancelled,
                     confirmed.Count(b => b.StartTime > nowBaku),
-                    confirmed.Sum(b => b.TotalPrice),
+                    confirmed.Sum(b => b.TotalPrice) + forfeited,
                     rejected);
             }).ToList();
         }

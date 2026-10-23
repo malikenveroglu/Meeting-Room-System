@@ -90,6 +90,11 @@
         </div>
     </form>
 
+    @if (r.Items.Count > 0)
+    {
+        <partial name="_ProfileExport" model="@("Payments")" />
+    }
+
     @if (r.Items.Count == 0)
     {
         <div class="pf-card">

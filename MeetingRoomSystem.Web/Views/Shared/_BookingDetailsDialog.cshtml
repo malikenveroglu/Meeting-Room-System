@@ -1,0 +1,54 @@
+﻿<style>
+    .pf-info-btn { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 1px solid currentColor; background: transparent; color: inherit; cursor: pointer; opacity: .8; }
+    .pf-info-btn:hover, .pf-info-btn:focus-visible { opacity: 1; }
+    .pf-bd-dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0; }
+    .pf-bd-dl dt { opacity: .7; }
+    .pf-bd-dl dd { margin: 0; text-align: right; font-weight: 600; word-break: break-word; }
+    .pf-bd-sub { display: block; font-weight: 400; opacity: .75; }
+    .pf-bd-muted { font-weight: 400; opacity: .7; }
+    .pf-bd-list { margin: 4px 0 0; padding: 0; list-style: none; font-weight: 400; }
+    .pf-bd-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 16px 0 0; }
+</style>
+
+<dialog id="bdDialog" style="max-width:min(560px,92vw);width:100%;border:1px solid rgba(128,128,128,.4);border-radius:10px;padding:0">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid rgba(128,128,128,.3)">
+        <strong>Bron detalları</strong>
+        <button type="button" id="bdClose" class="pf-link-btn" aria-label="Bağla">Bağla</button>
+    </div>
+    <div id="bdBody" style="padding:16px;max-height:70vh;overflow:auto"></div>
+</dialog>
+<script>
+    (function () {
+        var dlg = document.getElementById('bdDialog');
+        var body = document.getElementById('bdBody');
+        if (!dlg) return;
+
+        function openFor(id) {
+            body.textContent = 'Yüklənir…';
+            if (!dlg.open) dlg.showModal();
+            fetch('/Profile/BookingDetails/' + id, { credentials: 'same-origin' })
+                .then(function (r) { if (!r.ok) throw new Error(); return r.text(); })
+                .then(function (html) { body.innerHTML = html; })
+                .catch(function () { body.textContent = 'Detallar yüklənə bilmədi.'; });
+        }
+
+        document.getElementById('bdClose').addEventListener('click', function () { dlg.close(); });
+        dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+        document.addEventListener('click', function (e) {
+            var btn = e.target.closest('[data-booking-details]');
+            if (btn) openFor(btn.getAttribute('data-booking-details'));
+        });
+
+        // Bildirişdən gələn keçid: ?open={bronId} olarsa həmin bronun detalları avtomatik açılır.
+        try {
+            var params = new URLSearchParams(window.location.search);
+            var id = params.get('open');
+            if (id && /^\d+$/.test(id)) {
+                openFor(id);
+                params.delete('open');
+                var qs = params.toString();
+                window.history.replaceState(null, '', window.location.pathname + (qs ? '?' + qs : '') + window.location.hash);
+            }
+        } catch (err) { }
+    })();
+</script>
