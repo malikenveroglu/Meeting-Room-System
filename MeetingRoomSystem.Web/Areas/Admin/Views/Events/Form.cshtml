@@ -8,7 +8,6 @@
     var apiBase = (Configuration["ApiBaseUrl"] ?? "https://localhost:7000/").TrimEnd('/');
     var img = EventDisplay.ImageUrl(Model.ImageUrl, apiBase);
     ViewData["Title"] = isEdit ? "Tədbiri redaktə et" : "Yeni tədbir";
-    string Ro(bool on) => on ? "readonly" : "";
 }
 
 @section Title {

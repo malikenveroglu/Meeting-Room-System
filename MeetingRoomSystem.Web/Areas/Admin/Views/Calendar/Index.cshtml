@@ -28,6 +28,11 @@
             border-style: dashed !important;
         }
 
+        /* Tədbirlər zolaqlı fonla bronlardan ayrılır */
+        .fc-event-ev {
+            background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.16) 0 8px, rgba(255,255,255,0) 8px 16px) !important;
+        }
+
         .cal-legend-dot {
             width: .75rem;
             height: .75rem;
@@ -88,6 +93,10 @@
                     <input class="form-check-input" type="checkbox" id="calShowCancelled" />
                     <label class="form-check-label" for="calShowCancelled">Ləğv edilənləri də göstər</label>
                 </div>
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="calShowEvents" checked />
+                    <label class="form-check-label" for="calShowEvents">Tədbirləri göstər</label>
+                </div>
             </div>
         </div>
 
@@ -127,15 +136,15 @@
                     <dd class="col-8 fw-semibold" id="mCode"></dd>
                     <dt class="col-4">Otaq</dt>
                     <dd class="col-8" id="mRoom"></dd>
-                    <dt class="col-4">Təşkilatçı</dt>
+                    <dt class="col-4" id="mOrganiserLabel">Təşkilatçı</dt>
                     <dd class="col-8" id="mOrganiser"></dd>
                     <dt class="col-4">Vaxt</dt>
                     <dd class="col-8" id="mWhen"></dd>
-                    <dt class="col-4">Tip</dt>
+                    <dt class="col-4" id="mTypeLabel">Tip</dt>
                     <dd class="col-8" id="mType"></dd>
-                    <dt class="col-4">Qiymət</dt>
+                    <dt class="col-4" id="mPriceLabel">Qiymət</dt>
                     <dd class="col-8" id="mPrice"></dd>
-                    <dt class="col-4">İştirakçı</dt>
+                    <dt class="col-4" id="mParticipantsLabel">İştirakçı</dt>
                     <dd class="col-8" id="mParticipants"></dd>
                     <dt class="col-4">Status</dt>
                     <dd class="col-8" id="mStatus"></dd>
@@ -176,6 +185,7 @@
 
             const roomSelect = document.getElementById('calRoom');
             const cancelledCheck = document.getElementById('calShowCancelled');
+            const eventsCheck = document.getElementById('calShowEvents');
             const alertBox = document.getElementById('calAlert');
             const legendItems = document.querySelectorAll('.cal-legend-item');
             const typeSelect = document.getElementById('calType');
@@ -207,6 +217,8 @@
             const mCancelBox = document.getElementById('mCancelBox');
             const mReason = document.getElementById('mReason');
             const mCancelDefaultHtml = mCancel.innerHTML;
+            const mEditDefaultHtml = mEdit.innerHTML;
+            const mEditDefaultHref = mEdit.getAttribute('href');
 
             function resetCancelBox() {
                 mCancelBox.style.display = 'none';
@@ -255,6 +267,62 @@
                 setTimeout(function () { div.remove(); }, 6000);
             }
 
+            const rowIds = ['mOrganiser', 'mParticipants'];
+
+            // Tədbir üçün «Təşkilatçı» və «İştirakçı» sətirləri gizlənir, «Tip» və «Qiymət» sətirləri başqa mənada işlədilir.
+            function setRowsForEvent(isEvent) {
+                rowIds.forEach(function (id) {
+                    document.getElementById(id).hidden = isEvent;
+                    document.getElementById(id + 'Label').hidden = isEvent;
+                });
+                document.getElementById('mTypeLabel').textContent = isEvent ? 'Növ' : 'Tip';
+                document.getElementById('mPriceLabel').textContent = isEvent ? 'Satılıb' : 'Qiymət';
+                document.getElementById('mCodeLabel').textContent = isEvent ? 'Tədbir №' : 'Bron №';
+                if (isEvent) {
+                    mEdit.innerHTML = '<i class="bi bi-ticket-perforated me-1"></i>Tədbirə bax';
+                } else {
+                    mEdit.innerHTML = mEditDefaultHtml;
+                    mEdit.setAttribute('href', mEditDefaultHref);
+                }
+            }
+
+            function showEventModal(e, p) {
+                setRowsForEvent(true);
+                currentEventId = null;
+                currentEventOngoing = false;
+
+                document.getElementById('mTitle').textContent = p.bookingTitle;
+                document.getElementById('mCode').textContent = p.code || '';
+                document.getElementById('mCode').hidden = !p.code;
+                document.getElementById('mCodeLabel').hidden = !p.code;
+                document.getElementById('mRoom').textContent = p.roomName;
+                document.getElementById('mWhen').textContent = fmtRange(e.start, e.end);
+                document.getElementById('mType').textContent = 'Biletli tədbir' + (p.category ? ' · ' + p.category : '');
+                document.getElementById('mPrice').textContent = p.sold + ' / ' + p.capacity + ' bilet';
+
+                const statuses = {
+                    Published: ['text-bg-success', 'Dərc olunub'],
+                    Draft: ['text-bg-warning', 'Qaralama'],
+                    Cancelled: ['text-bg-secondary', 'Ləğv edilib']
+                };
+                const sb = statuses[p.status] || statuses.Cancelled;
+                const statusEl = document.getElementById('mStatus');
+                statusEl.innerHTML = '';
+                const badge = document.createElement('span');
+                badge.className = 'badge ' + sb[0];
+                badge.textContent = sb[1];
+                statusEl.appendChild(badge);
+
+                mEdit.href = p.eventUrl;
+                mEdit.style.display = '';
+                mCancel.style.display = 'none';
+                document.getElementById('mPastNote').style.display = 'none';
+                document.getElementById('mPendingNote').style.display = 'none';
+
+                resetCancelBox();
+                modal.show();
+            }
+
             const calendar = new FullCalendar.Calendar(root, {
                 locale: 'az',
                 timeZone: 'local',
@@ -282,7 +350,8 @@
                     const params = new URLSearchParams({
                         start: naive(info.start),
                         end: naive(info.end),
-                        includeCancelled: cancelledCheck.checked
+                        includeCancelled: cancelledCheck.checked,
+                        includeEvents: eventsCheck.checked
                     });
                     if (roomSelect.value) params.set('roomId', roomSelect.value);
 
@@ -303,14 +372,17 @@
 
                 eventDidMount: function (info) {
                     const p = info.event.extendedProps;
-                    info.el.title = p.roomName + '\n' + p.bookingTitle + '\n' + p.organiserName + '\n' +
-                        fmtRange(info.event.start, info.event.end);
+                    info.el.title = [p.roomName, p.bookingTitle, p.organiserName,
+                        fmtRange(info.event.start, info.event.end)].filter(Boolean).join('\n');
                 },
 
                 eventClick: function (info) {
                     info.jsEvent.preventDefault();
                     const e = info.event;
                     const p = e.extendedProps;
+                    if (p.isEvent) { showEventModal(e, p); return; }
+
+                    setRowsForEvent(false);
                     currentEventId = e.id;
                     currentEventOngoing = !!p.isOngoing;
 
@@ -369,6 +441,10 @@
             });
 
             cancelledCheck.addEventListener('change', function () {
+                calendar.refetchEvents();
+            });
+
+            eventsCheck.addEventListener('change', function () {
                 calendar.refetchEvents();
             });
 

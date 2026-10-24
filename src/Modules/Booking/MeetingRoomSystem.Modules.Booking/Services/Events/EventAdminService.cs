@@ -104,7 +104,7 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Events
                 stats.TryGetValue(e.Id, out var st);
                 var (our, org) = Split(e, st.Gross);
                 return new AdminEventListItemDto(
-                    e.Id, e.Code, e.Title, e.Category, e.StartTime, e.EndTime, e.HallName, e.Capacity,
+                    e.Id, e.Code, e.Title, e.Category, e.StartTime, e.EndTime, e.HallName, e.RoomId, e.Capacity,
                     st.Sold, st.Held, st.CheckedIn, st.Gross, our, org, e.Status, e.EndTime < now);
             }).ToList();
 

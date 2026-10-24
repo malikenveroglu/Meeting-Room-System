@@ -131,10 +131,10 @@
 
 @if (Model.TopRooms.Count > 0)
 {
-    <link rel="stylesheet" href="~/css/popular-rooms.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/popular-slider.css" asp-append-version="true" />
     <section class="section section-tickets" id="top-rooms">
         <div class="container">
-            <div class="tickets-head">
+            <div class="tickets-head pr-head">
                 <div>
                     <p class="eyebrow">Sərnişinlərin seçimi</p>
                     <h2 class="section-title">Ən yüksək qiymətləndirilən otaqlar</h2>
@@ -142,49 +142,60 @@
                 <a href="/Rooms" class="more">Bütün otaqlara bax →</a>
             </div>
 
-            <div class="cf" id="popRooms" role="region" aria-roledescription="karusel" aria-label="Ən yüksək qiymətləndirilən otaqlar">
-                <div class="cf-stage">
+            <div class="cw-stage pr-stage">
+                <div class="cw-viewport" id="prViewport" role="region" aria-roledescription="karusel" aria-label="Ən yüksək qiymətləndirilən otaqlar" tabindex="0">
                     @for (var i = 0; i < Model.TopRooms.Count; i++)
                     {
                         var item = Model.TopRooms[i];
                         var room = item.Room;
                         var photo = room.Photos.FirstOrDefault(p => p.IsMain) ?? room.Photos.FirstOrDefault();
-                        <a class="cf-card" data-pos="@(i == 0 ? "0" : "2")" asp-controller="Rooms" asp-action="Details" asp-route-id="@room.Id">
-                            <div class="room-photo">
-                                @if (photo != null)
-                                {
-                                    <img src="@(apiBase + photo.PhotoUrl)" alt="@room.Name" loading="lazy" />
-                                }
-                                else
-                                {
-                                    <div class="ph"><partial name="~/Views/Rooms/_TypeIcon.cshtml" model="room.Type" /></div>
-                                }
-                                <span class="cf-rank">#@(i + 1)</span>
-                                <span class="chip room-badge">@room.Type.Label()</span>
-                            </div>
-                            <div class="cf-body">
-                                <h3>@room.Name</h3>
-                                <div class="room-rating">
-                                    <partial name="~/Views/Rooms/_Stars.cshtml" model="item.Rating.Average" />
-                                    <b>@item.Rating.Average.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)</b>
-                                    <span>(@item.Rating.Count rəy)</span>
-                                </div>
-                                <p class="cf-meta">@room.Capacity nəfər · @room.FloorName</p>
-                                <span class="cf-go">Ətraflı →</span>
-                            </div>
-                        </a>
+                        <figure class="cw-slide @(i == 0 ? "is-on" : "")" data-index="@i" data-href="@Url.Action("Details", "Rooms", new { id = room.Id })">
+                            @if (photo != null)
+                            {
+                                <img src="@(apiBase + photo.PhotoUrl)" alt="@room.Name" draggable="false" loading="@(i == 0 ? "eager" : "lazy")" />
+                            }
+                            else
+                            {
+                                <div class="cw-empty"><div class="ph"><partial name="~/Views/Rooms/_TypeIcon.cshtml" model="room.Type" /></div></div>
+                            }
+                        </figure>
                     }
-                </div>
-                <button type="button" class="cf-btn cf-prev" aria-label="Əvvəlki otaq">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
-                </button>
-                <button type="button" class="cf-btn cf-next" aria-label="Növbəti otaq">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
-                </button>
-                <div class="cf-dots" role="group" aria-label="Otaq seçimi">
+
+                    <div class="cw-shade" aria-hidden="true"></div>
+
                     @for (var i = 0; i < Model.TopRooms.Count; i++)
                     {
-                        <button type="button" class="@(i == 0 ? "is-on" : "")" aria-label="@(i + 1). otaq"></button>
+                        var item = Model.TopRooms[i];
+                        var room = item.Room;
+                        <div class="cw-caption pr-cap @(i == 0 ? "is-on" : "")" data-index="@i">
+                            <span class="chip">#@(i + 1) · @room.Type.Label()</span>
+                            <h3 class="pr-title">@room.Name</h3>
+                            <div class="pr-rating">
+                                <partial name="~/Views/Rooms/_Stars.cshtml" model="item.Rating.Average" />
+                                <b>@item.Rating.Average.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)</b>
+                                <span>(@item.Rating.Count rəy)</span>
+                            </div>
+                            <ul class="cw-pills">
+                                <li>@room.Capacity nəfər</li>
+                                <li>@room.FloorName</li>
+                            </ul>
+                            <a class="btn btn-lantern pr-go" asp-controller="Rooms" asp-action="Details" asp-route-id="@room.Id" tabindex="@(i == 0 ? "0" : "-1")">Ətraflı bax →</a>
+                        </div>
+                    }
+
+                    @if (Model.TopRooms.Count > 1)
+                    {
+                        <button type="button" class="cw-nav cw-prev" aria-label="Əvvəlki otaq"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg></button>
+                        <button type="button" class="cw-nav cw-next" aria-label="Növbəti otaq"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></button>
+                        <div class="cw-controls">
+                            <div class="cw-bars">
+                                @for (var i = 0; i < Model.TopRooms.Count; i++)
+                                {
+                                    <button type="button" class="cw-bar" data-index="@i" aria-label="@(i + 1). otaq"><i></i></button>
+                                }
+                            </div>
+                            <span class="cw-count" id="prCount">1 / @Model.TopRooms.Count</span>
+                        </div>
                     }
                 </div>
             </div>
@@ -255,6 +266,6 @@
 
 @section Scripts {
     <script src="~/js/ark-decks.js" asp-append-version="true"></script>
-    <script src="~/js/popular-rooms.js" asp-append-version="true"></script>
+    <script src="~/js/popular-slider.js" asp-append-version="true"></script>
     <script src="~/js/events.js" asp-append-version="true"></script>
 }

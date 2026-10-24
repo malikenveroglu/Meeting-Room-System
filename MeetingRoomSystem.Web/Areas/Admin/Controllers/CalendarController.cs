@@ -58,7 +58,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Events(DateTime start, DateTime end, long? roomId, RoomType? roomType, bool includeCancelled = false)
+        public async Task<IActionResult> Events(DateTime start, DateTime end, long? roomId, RoomType? roomType, bool includeCancelled = false, bool includeEvents = true)
         {
             var client = _httpClientFactory.CreateClient("MeetingRoomApi");
             var all = new List<BookingDto>();
@@ -140,7 +140,92 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 };
             }).ToList();
 
-            return Json(events, EventJsonOptions);
+            var calendarItems = events.Cast<object>().ToList();
+
+            if (includeEvents)
+                calendarItems.AddRange(await LoadEventItemsAsync(client, start, end, roomId, roomType, includeCancelled));
+
+            return Json(calendarItems, EventJsonOptions);
+        }
+
+        /// <summary>
+        /// Tədbirlər bron siyahısında yoxdur (zalı bağlayan bron gizlədilir), ona görə təqvimə ayrıca əlavə olunur.
+        /// Xəta olsa bronlar yenə göstərilir.
+        /// </summary>
+        private async Task<List<object>> LoadEventItemsAsync(
+            HttpClient client, DateTime start, DateTime end, long? roomId, RoomType? roomType, bool includeCancelled)
+        {
+            var items = new List<object>();
+            if (roomType.HasValue && roomType.Value != RoomType.ConferenceHall) return items;
+
+            try
+            {
+                var found = new List<AdminEventListItemDto>();
+                for (var page = 1; page <= MaxPages; page++)
+                {
+                    var url = $"api/events/admin?from={Uri.EscapeDataString(start.AddDays(-1).ToString("yyyy-MM-ddTHH:mm:ss"))}" +
+                              $"&to={Uri.EscapeDataString(end.ToString("yyyy-MM-ddTHH:mm:ss"))}&page={page}&pageSize=100";
+
+                    var response = await client.GetAsync(url);
+                    if (!response.IsSuccessStatusCode) return items;
+
+                    var result = await response.Content.ReadFromJsonAsync<AdminEventListDto>(ApiJsonOptions);
+                    if (result == null || result.Items.Count == 0) break;
+
+                    found.AddRange(result.Items);
+                    if (found.Count >= result.TotalCount) break;
+                }
+
+                var bakuNow = TimeZoneInfo.ConvertTimeFromUtc(
+                    DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Asia/Baku"));
+
+                foreach (var e in found)
+                {
+                    if (e.EndTime <= start || e.StartTime >= end) continue;
+                    if (roomId is > 0 && e.RoomId != roomId) continue;
+
+                    var cancelled = e.Status == "Cancelled";
+                    if (cancelled && !includeCancelled) continue;
+
+                    var draft = e.Status == "Draft";
+                    var color = cancelled ? "#adb5bd" : draft ? "#ffc107" : "#0d9488";
+                    var bookingTitle = $"Tədbir {e.Code}: {e.Title}";
+
+                    items.Add(new
+                    {
+                        id = "ev-" + e.Id,
+                        title = $"{e.HallName} — {bookingTitle}",
+                        start = e.StartTime,
+                        end = e.EndTime,
+                        backgroundColor = color,
+                        borderColor = color,
+                        classNames = cancelled ? new[] { "fc-event-ev", "fc-event-cancelled" }
+                                     : draft ? new[] { "fc-event-ev", "fc-event-pending" }
+                                     : new[] { "fc-event-ev" },
+                        textColor = draft ? "#212529" : "#ffffff",
+                        extendedProps = new
+                        {
+                            isEvent = true,
+                            code = e.Code,
+                            roomName = e.HallName,
+                            bookingTitle,
+                            organiserName = string.Empty,
+                            status = e.Status,
+                            category = e.Category,
+                            sold = e.Sold,
+                            capacity = e.Capacity,
+                            eventUrl = Url.Action("Details", "Events", new { area = "Admin", id = e.Id }),
+                            isPast = e.EndTime < bakuNow,
+                            isOngoing = e.StartTime <= bakuNow && e.EndTime >= bakuNow
+                        }
+                    });
+                }
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+            {
+            }
+
+            return items;
         }
 
         [HttpPost]

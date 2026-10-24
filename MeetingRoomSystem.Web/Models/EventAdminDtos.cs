@@ -8,6 +8,7 @@
         DateTime StartTime,
         DateTime EndTime,
         string HallName,
+        long RoomId,
         int Capacity,
         int Sold,
         int Held,
