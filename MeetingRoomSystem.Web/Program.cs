@@ -1,8 +1,11 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using MeetingRoomSystem.Web.Handlers;
+using MeetingRoomSystem.Web.Logging;
 using MeetingRoomSystem.Web.Utilities.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.AddAppLogging("web");
 
 builder.Services.AddControllersWithViews(options =>
 {
@@ -15,12 +18,14 @@ builder.Services.Configure<RateLimitingOptions>(builder.Configuration.GetSection
 builder.Services.AddSingleton<RateLimitService>();
 
 builder.Services.AddTransient<ApiAuthTokenHandler>();
+builder.Services.AddTransient<ApiCorrelationHandler>();
 
 builder.Services.AddHttpClient("MeetingRoomApi", client =>
 {
     var apiBaseUrl = builder.Configuration["ApiBaseUrl"] ?? "https://localhost:7000/";
     client.BaseAddress = new Uri(apiBaseUrl);
 })
+.AddHttpMessageHandler<ApiCorrelationHandler>()
 .AddHttpMessageHandler<ApiAuthTokenHandler>();
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -29,7 +34,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.LoginPath = "/Account/Login";
         options.AccessDeniedPath = "/Account/AccessDenied";
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
-        options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+        options.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
         options.SlidingExpiration = false;
     });
 
@@ -37,6 +42,8 @@ builder.Services.AddMemoryCache();
 builder.Services.AddScoped<MeetingRoomSystem.Web.Utilities.NavCategoryService>();
 
 var app = builder.Build();
+
+app.UseAppRequestLogging();
 
 app.Use(async (context, next) =>
 {

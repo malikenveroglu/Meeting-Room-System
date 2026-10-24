@@ -7,8 +7,11 @@ using MediatR;
 using MeetingRoomSystem.Shared.Behaviors;
 using Microsoft.AspNetCore.Authorization;
 using MeetingRoomSystem.Api.Email;
+using MeetingRoomSystem.Api.Logging;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.AddAppLogging("api");
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -90,6 +93,9 @@ await app.Services.SeedIdentityRolesAsync();
 
 await app.Services.SeedDefaultAdminAsync();
 
+// Sorğu qeydləri istisna tutucusundan əvvəl gəlir: istisna bir dəfə yazılır, sorğu sətrində isə yalnız status görünür.
+app.UseAppRequestLogging();
+
 app.UseGlobalExceptionHandling();
 
 if (app.Environment.IsDevelopment())
@@ -102,7 +108,7 @@ app.UseHttpsRedirection();
 app.UseCors("AllowWebClient");
 app.UseStaticFiles();
 
-app.UseAuthentication(); 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
