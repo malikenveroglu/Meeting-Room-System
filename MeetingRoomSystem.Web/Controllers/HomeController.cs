@@ -30,8 +30,30 @@ namespace MeetingRoomSystem.Web.Controllers
             var vm = new HomeIndexVM();
 
             vm.TopRooms = await LoadTopRoomsAsync();
+            vm.Events = await LoadUpcomingEventsAsync();
 
             return View(vm);
+        }
+
+        private const int HomeEventsCount = 3;
+
+        private async Task<List<EventCardDto>> LoadUpcomingEventsAsync()
+        {
+            try
+            {
+                var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+                var response = await client.GetAsync("api/events");
+                if (!response.IsSuccessStatusCode)
+                    return new List<EventCardDto>();
+
+                var all = await response.Content.ReadFromJsonAsync<List<EventCardDto>>(JsonOptions)
+                          ?? new List<EventCardDto>();
+                return all.Where(e => !e.IsPast).OrderBy(e => e.StartTime).Take(HomeEventsCount).ToList();
+            }
+            catch (Exception)
+            {
+                return new List<EventCardDto>();
+            }
         }
 
         private async Task<List<TopRoomVM>> LoadTopRoomsAsync()

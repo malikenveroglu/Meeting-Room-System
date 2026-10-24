@@ -1,0 +1,62 @@
+﻿@model MeetingRoomSystem.Web.Models.EventTicketVerifyDto
+@using MeetingRoomSystem.Web.Utilities
+
+@section Title {
+    Bilet yoxlanışı
+}
+
+@{
+    var state = Model.State;
+    var (head, lead) = state switch
+    {
+        "valid" => ("Bilet etibarlıdır", "Bu bilet hələ istifadə olunmayıb. Giriş zamanı işçi tərəfindən skan edilir."),
+        "used" => ("Bilet artıq istifadə olunub", "Bu biletlə giriş artıq edilib."),
+        "cancelled" => ("Bilet etibarsızdır", "Bilet və ya tədbir ləğv edilib."),
+        _ => ("Bilet tapılmadı", "QR kod yanlışdır və ya bu sistemə aid deyil."),
+    };
+}
+
+<link rel="stylesheet" href="~/css/events.css" asp-append-version="true" />
+
+<section class="ev-stage ev-verify-wrap">
+    <div class="container">
+        <div class="ev-verify is-@state">
+            <span class="ev-verify-ic" aria-hidden="true">
+                @if (state == "valid")
+                {
+                    <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+                }
+                else if (state == "used")
+                {
+                    <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3.2 2" /></svg>
+                }
+                else
+                {
+                    <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                }
+            </span>
+            <h1>@head</h1>
+            <p>@lead</p>
+
+            @if (state != "invalid")
+            {
+                <ul class="bkp-facts ev-verify-facts">
+                    <li><span>Tədbir</span><b>@Model.EventTitle</b></li>
+                    @if (Model.StartTime.HasValue)
+                    {
+                        <li><span>Vaxt</span><b>@EventDisplay.DateLong(Model.StartTime.Value), @Model.StartTime.Value.ToString("HH:mm")</b></li>
+                    }
+                    <li><span>Zal</span><b>@Model.HallName</b></li>
+                    <li><span>Yer</span><b>@Model.SeatLabel · @Model.Category</b></li>
+                    <li><span>Bilet №</span><b>@Model.TicketNo</b></li>
+                    @if (Model.CheckedInAt.HasValue)
+                    {
+                        <li><span>Giriş vaxtı</span><b>@EventDisplay.ToBaku(Model.CheckedInAt.Value).ToString("dd.MM.yyyy HH:mm")</b></li>
+                    }
+                </ul>
+            }
+
+            <a class="btn btn-outline-dark" href="/Events">Tədbirlərə bax</a>
+        </div>
+    </div>
+</section>

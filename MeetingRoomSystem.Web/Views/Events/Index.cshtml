@@ -1,0 +1,74 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Events.EventsIndexVM
+@using MeetingRoomSystem.Web.ViewModels.Events
+
+@section Title {
+    Tədbirlər
+}
+
+<link rel="stylesheet" href="~/css/events.css" asp-append-version="true" />
+
+<section class="ev-hero">
+    <div class="container">
+        <p class="eyebrow">Tədbirlər</p>
+        <h1>Konfrans zalında <em>növbəti tədbir</em></h1>
+        <p class="ev-lead">Brifinq, panel, seminar və master-klaslar. Tədbiri seçin, oturacağınızı xəritədən götürün, bileti e-poçtunuza alın.</p>
+    </div>
+</section>
+
+<section class="ev-stage">
+    <div class="container">
+        @if (TempData["EventNotice"] is string notice)
+        {
+            <div class="ev-note" role="status">@notice</div>
+        }
+
+        @if (Model.LoadFailed)
+        {
+            <div class="ev-empty">
+                <h2>Tədbirlər yüklənmədi</h2>
+                <p>Server hazırda əlçatan deyil. Bir az sonra yenidən cəhd edin.</p>
+            </div>
+        }
+        else if (Model.Upcoming.Count == 0)
+        {
+            <div class="ev-empty">
+                <h2>Hələlik elan olunmuş tədbir yoxdur</h2>
+                <p>Yeni tədbirlər burada görünəcək. Tədbirinizi bizim zalda keçirmək istəyirsinizsə, <a href="/Contact">bizimlə əlaqə saxlayın</a>.</p>
+            </div>
+        }
+        else
+        {
+            <div class="ev-grid">
+                @foreach (var ev in Model.Upcoming)
+                {
+                    <partial name="_EventCard" model="new EventCardVM { Event = ev, IsAuthenticated = Model.IsAuthenticated }" />
+                }
+            </div>
+        }
+
+        @if (Model.Past.Count > 0)
+        {
+            <h2 class="ev-sub-title">Keçmiş tədbirlər</h2>
+            <div class="ev-grid">
+                @foreach (var ev in Model.Past)
+                {
+                    <partial name="_EventCard" model="new EventCardVM { Event = ev, IsAuthenticated = Model.IsAuthenticated }" />
+                }
+            </div>
+        }
+
+        <div class="ev-organize">
+            <div>
+                <h3>Tədbirinizi bizdə keçirin</h3>
+                <p>Konfrans zalımızda öz tədbirinizi təşkil etmək istəyirsinizsə, əlaqə formasında «Event təşkili» mövzusunu seçib məlumatları göndərin.</p>
+            </div>
+            <a class="btn btn-lantern" href="/Contact">Müraciət et</a>
+        </div>
+    </div>
+</section>
+
+<partial name="_EventLoginModal" />
+
+@section Scripts {
+    <script src="~/js/events.js" asp-append-version="true"></script>
+}

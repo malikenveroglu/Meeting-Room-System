@@ -17,7 +17,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetAllBook
 
         public async Task<PagedResult<BookingResponse>> Handle(GetAllBookingsQuery request, CancellationToken cancellationToken)
         {
-            var query = _context.Bookings.AsQueryable();
+            var query = _context.Bookings.ExcludeEventHalls(_context).AsQueryable();
 
             if (request.Status.HasValue)
                 query = query.Where(b => b.Status == request.Status.Value);

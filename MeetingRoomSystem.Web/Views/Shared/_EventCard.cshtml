@@ -1,0 +1,73 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Events.EventCardVM
+@using MeetingRoomSystem.Web.Utilities
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@{
+    var e = Model.Event;
+    var apiBase = (Configuration["ApiBaseUrl"] ?? "https://localhost:7000/").TrimEnd('/');
+    var img = EventDisplay.ImageUrl(e.ImageUrl, apiBase);
+    var full = !e.IsPast && e.SeatsLeft <= 0;
+}
+
+<article class="ev-card @(e.IsPast ? "is-past" : "")">
+    <div class="ev-card-media @(img == null ? "no-img" : "")" style="@(img == null ? "" : "background-image:url('" + img + "')")">
+        <div class="ev-date" aria-hidden="true"><b>@e.StartTime.Day</b><span>@EventDisplay.MonthShort(e.StartTime)</span></div>
+        <span class="ev-chip">@e.Category</span>
+        @if (e.IsPast)
+        {
+            <span class="ev-flag">Keçib</span>
+        }
+        else if (full)
+        {
+            <span class="ev-flag is-full">Yerlər tutulub</span>
+        }
+        else if (e.SeatsLeft <= Math.Max(5, e.Capacity / 10))
+        {
+            <span class="ev-flag is-few">Son @e.SeatsLeft yer</span>
+        }
+    </div>
+    <div class="ev-card-body">
+        <h3><a class="ev-card-open" href="/Events/@e.Id">@e.Title</a></h3>
+        <ul class="ev-meta">
+            <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3.2 2" /></svg>
+                @EventDisplay.DateLong(e.StartTime), @EventDisplay.TimeRange(e.StartTime, e.EndTime)
+            </li>
+            <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.6" /></svg>
+                @e.HallName
+            </li>
+            <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6" /><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4" /></svg>
+                @e.SpeakerName
+            </li>
+        </ul>
+        <div class="ev-card-foot">
+            <div class="ev-price">
+                @if (Model.IsAuthenticated)
+                {
+                    if (e.MinPrice is decimal min)
+                    {
+                        <small>Başlayır</small>
+                        <b>@EventDisplay.Money(min)</b>
+                    }
+                    else
+                    {
+                        <b>Pulsuz</b>
+                    }
+                }
+                else
+                {
+                    <span class="ev-locked">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+                        Qiymət üçün daxil olun
+                    </span>
+                }
+            </div>
+            @if (!e.IsPast)
+            {
+                <button type="button" class="btn btn-lantern btn-sm ev-buy" data-ev-buy
+                        data-id="@e.Id" data-auth="@(Model.IsAuthenticated ? "1" : "0")" data-full="@(full ? "1" : "0")">Bilet al</button>
+            }
+        </div>
+    </div>
+</article>

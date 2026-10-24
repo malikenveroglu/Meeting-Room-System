@@ -17,7 +17,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetCancell
 
         public async Task<List<CancellationPoint>> Handle(GetCancellationTrendQuery request, CancellationToken cancellationToken)
         {
-            var query = _context.Bookings
+            var query = _context.Bookings.ExcludeEventHalls(_context)
                 .Where(b => b.Status == BookingStatus.Cancelled)
                 .AsQueryable();
 

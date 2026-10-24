@@ -67,7 +67,7 @@
                         <tr>
                             <td>@b.RoomName</td>
                             <td>@b.OrganiserName</td>
-                            <td>@b.Title</td>
+                            <td><partial name="_BookingTitle" model="b" /></td>
                             <td>@b.StartTime.ToString("dd.MM.yyyy HH:mm")</td>
                             <td>@b.EndTime.ToString("dd.MM.yyyy HH:mm")</td>
                             <td>@(b.Type == BookingType.Hourly ? "Saatlıq" : "Aylıq")</td>
@@ -314,7 +314,7 @@
                         <tr>
                             <td>@b.RoomName</td>
                             <td>@b.OrganiserName</td>
-                            <td>@b.Title</td>
+                            <td><partial name="_BookingTitle" model="b" /></td>
                             <td>@b.StartTime.ToString("dd.MM.yyyy HH:mm")</td>
                             <td>
                                 @b.EndTime.ToString("dd.MM.yyyy HH:mm")
@@ -441,7 +441,7 @@
                     {
                         <tr>
                             <td>@b.RoomName</td>
-                            <td>@b.Title</td>
+                            <td><partial name="_BookingTitle" model="b" /></td>
                             <td>@b.OrganiserName</td>
                             <td>@b.StartTime.ToString("HH:mm") – @b.EndTime.ToString("HH:mm")</td>
                             <td>
@@ -491,7 +491,7 @@
                     {
                         <tr>
                             <td>@b.RoomName</td>
-                            <td>@b.Title</td>
+                            <td><partial name="_BookingTitle" model="b" /></td>
                             <td>@b.OrganiserName</td>
                             <td>@b.StartTime.ToString("dd.MM.yyyy")</td>
                             <td>@b.StartTime.ToString("HH:mm") – @b.EndTime.ToString("HH:mm")</td>
@@ -561,7 +561,7 @@
                     {
                         <tr>
                             <td>@b.RoomName</td>
-                            <td>@b.Title</td>
+                            <td><partial name="_BookingTitle" model="b" /></td>
                             <td>@b.OrganiserName</td>
                             <td>@b.StartTime.ToString("dd.MM.yyyy")</td>
                             <td>@b.StartTime.ToString("HH:mm") – @b.EndTime.ToString("HH:mm")</td>
@@ -631,7 +631,7 @@
                     {
                         <tr>
                             <td>@b.RoomName</td>
-                            <td>@b.Title</td>
+                            <td><partial name="_BookingTitle" model="b" /></td>
                             <td>@b.OrganiserName</td>
                             <td>@b.StartTime.ToString("dd.MM.yyyy")</td>
                             <td>@b.StartTime.ToString("HH:mm") – @b.EndTime.ToString("HH:mm")</td>

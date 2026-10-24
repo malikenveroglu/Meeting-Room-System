@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using MeetingRoomSystem.Modules.Booking.Data;
 using MeetingRoomSystem.Modules.Booking.Services;
 using MeetingRoomSystem.Modules.Booking.Services.Coworking;
+using MeetingRoomSystem.Modules.Booking.Services.Events;
 using MeetingRoomSystem.Modules.Booking.Services.Notifications;
 using MeetingRoomSystem.Modules.Booking.Services.Payments;
 using MeetingRoomSystem.Shared.Behaviors;
@@ -38,6 +39,12 @@ namespace MeetingRoomSystem.Modules.Booking
             services.AddScoped<IBookingChangeService, BookingChangeService>();
             services.AddHostedService<UnpaidBookingExpiryService>();
             services.AddHostedService<BookingCodeBackfillService>();
+
+            services.AddSingleton<IEventTicketTokenService, EventTicketTokenService>();
+            services.AddScoped<IEventNotifier, EventNotifier>();
+            services.AddScoped<IEventService, EventService>();
+            services.AddScoped<IEventAdminService, EventAdminService>();
+            services.AddHostedService<EventHoldExpiryService>();
 
             services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(ServiceCollectionExtensions).Assembly));
             services.AddValidatorsFromAssembly(typeof(ServiceCollectionExtensions).Assembly);

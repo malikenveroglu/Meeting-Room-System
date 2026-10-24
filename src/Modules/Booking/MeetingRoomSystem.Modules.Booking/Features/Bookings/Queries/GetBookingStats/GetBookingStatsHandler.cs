@@ -22,7 +22,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
 
         public async Task<BookingStatsResponse> Handle(GetBookingStatsQuery request, CancellationToken cancellationToken)
         {
-            var query = _context.Bookings.AsQueryable();
+            var query = _context.Bookings.ExcludeEventHalls(_context).AsQueryable();
 
             if (request.From.HasValue)
                 query = query.Where(b => b.StartTime >= request.From.Value);
@@ -85,7 +85,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
             var refundPending = bookings.Where(b => b.PaymentStatus == BookingPaymentStatus.RefundPending).ToList();
             var paymentExpiredCount = bookings.Count(b => b.Status == BookingStatus.PaymentExpired);
 
-            var changeQuery = _context.Bookings
+            var changeQuery = _context.Bookings.ExcludeEventHalls(_context)
                 .AsNoTracking()
                 .Where(b => b.ChangeStatus == BookingChangeStatus.Requested
                         && b.Status == BookingStatus.Confirmed

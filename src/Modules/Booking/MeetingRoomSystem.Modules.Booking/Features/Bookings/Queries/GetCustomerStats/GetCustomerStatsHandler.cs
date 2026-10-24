@@ -27,7 +27,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetCustome
             if (ids.Count == 0)
                 return new List<CustomerStatsItem>();
 
-            var bookings = await _context.Bookings
+            var bookings = await _context.Bookings.ExcludeEventHalls(_context)
                 .Where(b => ids.Contains(b.OrganiserId))
                 .Select(b => new { b.OrganiserId, b.Status, b.PaymentStatus, b.StartTime, b.TotalPrice })
                 .ToListAsync(cancellationToken);

@@ -1,0 +1,195 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Events.EventDetailsVM
+@using MeetingRoomSystem.Web.Utilities
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+
+@{
+    var e = Model.Event;
+    var apiBase = (Configuration["ApiBaseUrl"] ?? "https://localhost:7000/").TrimEnd('/');
+    var img = EventDisplay.ImageUrl(e.ImageUrl, apiBase);
+    var program = EventDisplay.ParseProgram(e.ProgramText);
+    var cancelled = e.Status == "Cancelled";
+    var full = !e.IsPast && !cancelled && e.SeatsLeft <= 0;
+    var sold = e.Capacity - e.SeatsLeft;
+    var pct = e.Capacity > 0 ? (int)Math.Round(sold * 100.0 / e.Capacity) : 0;
+    var heroStyle = img == null ? "" : "background-image:url('" + img + "')";
+    var notice = TempData["EventNotice"] as string;
+    var error = TempData["EventError"] as string;
+}
+
+@section Title {
+    @e.Title
+}
+
+<link rel="stylesheet" href="~/css/events.css" asp-append-version="true" />
+
+<section class="ev-dhero @(img == null ? "no-img" : "")" style="@heroStyle">
+    <div class="ev-dhero-shade"></div>
+    <div class="container ev-dhero-in">
+        <a class="ev-back" href="/Events">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+            Bütün tədbirlər
+        </a>
+        <p class="eyebrow">@e.Category · @e.Code</p>
+        <h1>@e.Title</h1>
+        <ul class="ev-dhero-meta">
+            <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
+                @EventDisplay.DateLong(e.StartTime)
+            </li>
+            <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3.2 2" /></svg>
+                @EventDisplay.TimeRange(e.StartTime, e.EndTime)
+            </li>
+            <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.6" /></svg>
+                @e.HallName
+            </li>
+            <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6" /><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4" /></svg>
+                @e.SpeakerName
+            </li>
+        </ul>
+    </div>
+</section>
+
+<section class="ev-stage ev-detail">
+    <div class="container">
+        @if (!string.IsNullOrEmpty(notice))
+        {
+            <div class="ev-note" role="status">@notice</div>
+        }
+        @if (!string.IsNullOrEmpty(error))
+        {
+            <div class="ev-note is-err" role="alert">@error</div>
+        }
+        @if (cancelled)
+        {
+            <div class="ev-note is-err" role="alert">
+                <b>Tədbir ləğv edilib.</b>
+                @if (!string.IsNullOrWhiteSpace(e.CancelReason))
+                {
+                    <text> @e.CancelReason</text>
+                }
+                Bilet alanlara ödəniş tam qaytarılıb.
+            </div>
+        }
+
+        <div class="ev-dgrid">
+            <div class="ev-dmain">
+                @if (!string.IsNullOrWhiteSpace(e.Description))
+                {
+                    <article class="ev-block">
+                        <h2>Tədbir haqqında</h2>
+                        @foreach (var para in e.Description.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                        {
+                            <p>@para</p>
+                        }
+                    </article>
+                }
+
+                @if (program.Count > 0)
+                {
+                    <article class="ev-block">
+                        <h2>Proqram</h2>
+                        <ol class="ev-program">
+                            @foreach (var item in program)
+                            {
+                                <li>
+                                    <time>@(string.IsNullOrEmpty(item.Time) ? "·" : item.Time)</time>
+                                    <span>@item.Text</span>
+                                </li>
+                            }
+                        </ol>
+                    </article>
+                }
+
+                <article class="ev-block">
+                    <h2>Natiq</h2>
+                    <div class="ev-speaker">
+                        <b>@e.SpeakerName</b>
+                        @if (!string.IsNullOrWhiteSpace(e.SpeakerTitle))
+                        {
+                            <span>@e.SpeakerTitle</span>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(e.SpeakerBio))
+                        {
+                            <p class="ev-speaker-bio">@e.SpeakerBio</p>
+                        }
+                        <small>Təşkilatçı: @e.OrganizerName</small>
+                    </div>
+                </article>
+
+                <article class="ev-block">
+                    <h2>Zal və qaydalar</h2>
+                    <ul class="ev-rules">
+                        <li><b>@e.HallName</b>, Ark Business Center, Bakı. Zalın tutumu @e.Capacity yerdir.</li>
+                        <li>Hər bilet bir nəfərə və bir yerə aiddir; bilet sahibinin adı üzərində yazılır.</li>
+                        <li>Giriş QR kodla edilir, hər kod yalnız bir dəfə işləyir. Ekran görüntüsünü başqasına göndərməyin.</li>
+                        <li>Alınmış biletlər ləğv edilmir və geri qaytarılmır. Tədbir ləğv olunarsa, ödəniş tam qaytarılır.</li>
+                        <li>Qapılar tədbirdən 30 dəqiqə əvvəl açılır.</li>
+                    </ul>
+                </article>
+            </div>
+
+            <aside class="ev-ticketbox" aria-label="Biletlər">
+                <h2>Biletlər</h2>
+
+                @if (!cancelled && !e.IsPast)
+                {
+                    <div class="ev-fill" aria-hidden="true"><i style="width:@(pct)%"></i></div>
+                    <p class="ev-fill-t">@(full ? "Bütün yerlər tutulub" : $"Boş yer: {e.SeatsLeft} / {e.Capacity}")</p>
+                }
+
+                <ul class="ev-prices">
+                    @foreach (var p in e.Prices)
+                    {
+                        <li class="cat-@EventDisplay.CategoryKey(p.Category)">
+                            <span class="dot" aria-hidden="true"></span>
+                            <span class="nm">@p.Category<small>@(p.Free > 0 ? $"{p.Free} boş yer" : "dolub")</small></span>
+                            @if (Model.IsAuthenticated)
+                            {
+                                <b>@(p.Price.HasValue ? EventDisplay.Money(p.Price.Value) : "")</b>
+                            }
+                            else
+                            {
+                                <b class="ev-locked-sm">
+                                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+                                </b>
+                            }
+                        </li>
+                    }
+                </ul>
+
+                @if (!Model.IsAuthenticated)
+                {
+                    <p class="ev-locked-note">Qiymət üçün daxil olun</p>
+                }
+
+                @if (cancelled)
+                {
+                    <button type="button" class="btn btn-lantern ev-big" disabled>Tədbir ləğv edilib</button>
+                }
+                else if (e.IsPast)
+                {
+                    <button type="button" class="btn btn-lantern ev-big" disabled>Tədbir başa çatıb</button>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-lantern ev-big" data-ev-buy
+                            data-id="@e.Id" data-auth="@(Model.IsAuthenticated ? "1" : "0")" data-full="@(full ? "1" : "0")">
+                        Bilet al
+                    </button>
+                    <p class="ev-full-msg" id="evFullMsg" role="status" hidden>Bütün yerlər tutulub. Gələcək tədbirləri izləyin.</p>
+                    <p class="ev-fine">Ödəniş üçün 10 dəqiqə vaxtınız olur. Hər oturacaq üçün bilet sahibinin adı və soyadı yazılır.</p>
+                }
+            </aside>
+        </div>
+    </div>
+</section>
+
+<partial name="_EventLoginModal" />
+
+@section Scripts {
+    <script>window.EV_RETURN = '/Events/@e.Id';</script>
+    <script src="~/js/events.js" asp-append-version="true"></script>
+}

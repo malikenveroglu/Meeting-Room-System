@@ -14,6 +14,9 @@ namespace MeetingRoomSystem.Modules.Booking.Data
         public DbSet<Payment> Payments { get; set; } = null!;
         public DbSet<BookingHistory> BookingHistories { get; set; } = null!;
         public DbSet<Notification> Notifications { get; set; } = null!;
+        public DbSet<Event> Events { get; set; } = null!;
+        public DbSet<EventOrder> EventOrders { get; set; } = null!;
+        public DbSet<EventTicket> EventTickets { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder builder)
         {

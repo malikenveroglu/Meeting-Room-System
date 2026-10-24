@@ -16,7 +16,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetRevenue
 
         public async Task<GetRevenueTrendResponse> Handle(GetRevenueTrendQuery request, CancellationToken cancellationToken)
         {
-            var query = _context.Bookings
+            var query = _context.Bookings.ExcludeEventHalls(_context)
                 .WhereRevenue()
                 .AsQueryable();
 

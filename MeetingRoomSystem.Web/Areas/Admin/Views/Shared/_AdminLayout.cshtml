@@ -210,6 +210,13 @@
                             </a>
                         </li>
                         <li class="nav-item">
+                            <a asp-area="Admin" asp-controller="Events" asp-action="Index"
+                               class="nav-link @(currentController == "Events" ? "active" : "")">
+                                <i class="nav-icon bi bi-ticket-perforated"></i>
+                                <p>Events</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
                             <a asp-area="Admin" asp-controller="Reviews" asp-action="Index"
                                class="nav-link @(currentController == "Reviews" ? "active" : "")">
                                 <i class="nav-icon bi bi-star"></i>

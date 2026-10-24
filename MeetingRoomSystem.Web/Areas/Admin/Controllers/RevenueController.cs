@@ -57,6 +57,27 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 ? await response.Content.ReadFromJsonAsync<DashboardSummaryDto>(JsonOptions)
                 : null;
 
+            var eventRevenueUrl = "api/events/admin/revenue";
+            var eventParams = new List<string>();
+            if (dateFrom.HasValue) eventParams.Add($"from={Uri.EscapeDataString(dateFrom.Value.ToString("yyyy-MM-ddTHH:mm:ss"))}");
+            if (dateTo.HasValue) eventParams.Add($"to={Uri.EscapeDataString(dateTo.Value.ToEndOfDayParam())}");
+            if (eventParams.Count > 0) eventRevenueUrl += "?" + string.Join("&", eventParams);
+
+            try
+            {
+                var eventResponse = await client.GetAsync(eventRevenueUrl);
+                ViewData["EventRevenue"] = eventResponse.IsSuccessStatusCode
+                    ? await eventResponse.Content.ReadFromJsonAsync<EventRevenueDto>(JsonOptions)
+                    : null;
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+            {
+                ViewData["EventRevenue"] = null;
+            }
+
+            if (detail == "events")
+                ViewData["Detail"] = "events";
+
             if (detail != null && Details.TryGetValue(detail, out var d))
             {
                 var detailUrl = $"api/analytics/revenue-details?kind={d.Kind}";

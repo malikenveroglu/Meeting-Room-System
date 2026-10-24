@@ -16,7 +16,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetTopOrga
 
         public async Task<List<OrganiserPerformanceItem>> Handle(GetTopOrganisersQuery request, CancellationToken cancellationToken)
         {
-            var query = _context.Bookings
+            var query = _context.Bookings.ExcludeEventHalls(_context)
                 .WhereRevenue()
                 .AsQueryable();
 
