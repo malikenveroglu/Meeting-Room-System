@@ -1,0 +1,52 @@
+﻿@model IGrouping<long, MeetingRoomSystem.Web.Models.EventTicketDto>
+@using MeetingRoomSystem.Web.Utilities
+@{
+    var first = Model.First();
+    var total = Model.Where(t => t.Status == "Paid").Sum(t => t.Price);
+    var paidAt = Model.Select(t => t.PaidAt).FirstOrDefault(p => p.HasValue);
+    var canResend = !first.EventCancelled && !first.EventPast;
+}
+
+<section class="ev-order" id="order-@Model.Key" data-order="@Model.Key">
+    <header class="ev-order-head">
+        <div>
+            <b>Sifariş №@Model.Key</b>
+            <span>@Model.Count() bilet · @EventDisplay.Money(total)</span>
+        </div>
+        <button type="button" class="btn btn-outline-dark btn-sm" data-ev-more aria-expanded="false">Detallar</button>
+    </header>
+
+    <div class="ev-order-more" hidden>
+        <dl class="ev-order-dl">
+            <div><dt>Tədbir kodu</dt><dd>@first.EventCode</dd></div>
+            @if (paidAt.HasValue)
+            {
+                <div><dt>Ödəniş vaxtı</dt><dd>@EventDisplay.ToBaku(paidAt.Value).ToString("dd.MM.yyyy HH:mm")</dd></div>
+            }
+            @if (!string.IsNullOrWhiteSpace(first.PaymentReference))
+            {
+                <div><dt>Ödəniş referansı</dt><dd>@first.PaymentReference</dd></div>
+            }
+            <div><dt>Ödəniş üsulu</dt><dd>Kart (demo)</dd></div>
+            <div><dt>Qaydalar</dt><dd>Biletlər ləğv edilmir. Tədbir ləğv olunarsa, ödəniş tam qaytarılır.</dd></div>
+        </dl>
+        <div class="ev-order-actions">
+            <a class="btn btn-outline-dark btn-sm" href="/Events/@first.EventId">Tədbir səhifəsi</a>
+            @if (canResend)
+            {
+                <form method="post" action="/Events/Done/@Model.Key/Resend">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="returnTo" value="profile" />
+                    <button type="submit" class="btn btn-outline-dark btn-sm">E-poçtu yenidən göndər</button>
+                </form>
+            }
+        </div>
+    </div>
+
+    <div class="ev-tk-list">
+        @foreach (var t in Model)
+        {
+            <partial name="_EventTicketCard" model="t" />
+        }
+    </div>
+</section>

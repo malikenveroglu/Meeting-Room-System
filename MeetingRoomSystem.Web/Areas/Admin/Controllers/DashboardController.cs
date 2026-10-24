@@ -52,6 +52,30 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             var stats = statsResponse.IsSuccessStatusCode
                 ? (await statsResponse.Content.ReadFromJsonAsync<DashboardSummaryDto>(JsonOptions))?.Summary
                 : null;
+            
+            if (stats != null)
+            {
+                var eventUrl = "api/events/admin/revenue";
+                var eventParams = new List<string>();
+                if (dateFrom.HasValue) eventParams.Add($"from={Uri.EscapeDataString(dateFrom.Value.ToString("yyyy-MM-ddTHH:mm:ss"))}");
+                if (dateTo.HasValue) eventParams.Add($"to={Uri.EscapeDataString(dateTo.Value.ToEndOfDayParam())}");
+                if (eventParams.Count > 0) eventUrl += "?" + string.Join("&", eventParams);
+
+                try
+                {
+                    var eventResponse = await client.GetAsync(eventUrl);
+                    if (eventResponse.IsSuccessStatusCode)
+                    {
+                        var eventRevenue = await eventResponse.Content.ReadFromJsonAsync<EventRevenueDto>(JsonOptions);
+                        if (eventRevenue != null)
+                            stats = stats with { TotalRevenue = stats.TotalRevenue + eventRevenue.TotalOurShare };
+                    }
+                }
+                catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+                {
+                }
+            }
+
             var pendingResponse = await client.GetAsync("api/bookings?status=Pending&pageSize=1");
 
             ViewData["PendingCount"] = await ReadTotalCountAsync(pendingResponse);

@@ -19,7 +19,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
             var dayStart = request.Date.Date;
             var dayEnd = dayStart.AddDays(1);
 
-            var bookings = await _context.Bookings
+            var bookings = await _context.Bookings.ExcludeEventHalls(_context)
                 .Where(b => b.StartTime < dayEnd && b.EndTime > dayStart)
                 .OrderBy(b => b.RoomName)
                 .ThenBy(b => b.StartTime)

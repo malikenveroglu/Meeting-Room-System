@@ -1,0 +1,85 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Events.EventSeatsVM
+@using System.Text.Json
+@using MeetingRoomSystem.Web.Utilities
+
+@{
+    var m = Model.Map;
+    var error = TempData["EventError"] as string;
+    var data = JsonSerializer.Serialize(new
+    {
+        rows = m.Rows,
+        cats = m.RowCategories,
+        vip = m.VipPrice,
+        premium = m.PremiumPrice,
+        standard = m.StandardPrice,
+        taken = m.TakenLabels,
+        max = m.MaxPerOrder,
+        fullName = Model.FullName,
+    });
+}
+
+@section Title {
+    Yer seçimi · @m.Title
+}
+
+<link rel="stylesheet" href="~/css/events.css" asp-append-version="true" />
+
+<section class="ev-hero ev-hero-sm">
+    <div class="container">
+        <a class="ev-back" href="/Events/@m.EventId">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+            Tədbir səhifəsi
+        </a>
+        <p class="eyebrow">Yer seçimi · @m.Code</p>
+        <h1>@m.Title</h1>
+        <p class="ev-lead">@EventDisplay.DateLong(m.StartTime), @EventDisplay.TimeRange(m.StartTime, m.EndTime) · @m.HallName</p>
+    </div>
+</section>
+
+<section class="ev-stage">
+    <div class="container">
+        @if (!string.IsNullOrEmpty(error))
+        {
+            <div class="ev-note is-err" role="alert">@error</div>
+        }
+
+        <div class="ev-seatgrid">
+            <div class="ev-mapcard">
+                <ul class="ev-legend" aria-label="Kateqoriyalar">
+                    <li class="cat-V"><span class="dot"></span>VIP <b>@EventDisplay.Money(m.VipPrice)</b></li>
+                    <li class="cat-P"><span class="dot"></span>Premium <b>@EventDisplay.Money(m.PremiumPrice)</b></li>
+                    <li class="cat-S"><span class="dot"></span>Standart <b>@EventDisplay.Money(m.StandardPrice)</b></li>
+                    <li class="is-taken"><span class="dot"></span>Tutulub</li>
+                    <li class="is-sel"><span class="dot"></span>Seçdiyiniz</li>
+                </ul>
+
+                <div class="ev-map" id="evMap" aria-label="Zalın oturacaq sxemi"></div>
+
+                <div class="ev-seatinfo" id="evSeatInfo" role="status" aria-live="polite">Yerin üzərinə gəlin və ya toxunun, məlumat burada görünəcək.</div>
+            </div>
+
+            <form class="ev-summary" id="evOrderForm" method="post" asp-action="Order" asp-route-id="@m.EventId" novalidate>
+                <h2>Seçdiyiniz yerlər</h2>
+                <p class="ev-summary-hint">Hər yer üçün bilet sahibinin ad və soyadını yazın. Maksimum @m.MaxPerOrder yer.</p>
+
+                <ul class="ev-picked" id="evPicked"></ul>
+                <p class="ev-nopick" id="evNoPick">Hələ yer seçilməyib.</p>
+
+                <div class="ev-total">
+                    <span>Cəmi</span>
+                    <b id="evTotal">0.00 ₼</b>
+                </div>
+
+                <p class="ev-form-err" id="evFormErr" role="alert" hidden></p>
+
+                <button type="submit" class="btn btn-lantern ev-big" id="evSubmit" disabled>Ödənişə keç</button>
+                <p class="ev-fine">Yerlər ödəniş səhifəsində 10 dəqiqəlik sizin üçün saxlanılır. Ödəniş edilməsə azad olunur.</p>
+            </form>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script type="application/json" id="evSeatData">@Html.Raw(data)</script>
+    <script src="~/js/events-seats.js" asp-append-version="true"></script>
+}

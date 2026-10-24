@@ -22,7 +22,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetRevenue
 
         public async Task<RevenueDetailsResponse> Handle(GetRevenueDetailsQuery request, CancellationToken cancellationToken)
         {
-            var query = _context.Bookings.AsNoTracking().AsQueryable();
+            var query = _context.Bookings.ExcludeEventHalls(_context).AsNoTracking().AsQueryable();
 
             if (request.From.HasValue)
                 query = query.Where(b => b.StartTime >= request.From.Value);

@@ -1,0 +1,154 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Admin.Events.EventListVM
+@using MeetingRoomSystem.Web.Utilities
+
+@section Title {
+    Events
+}
+
+@{
+    var r = Model.Result;
+    string Badge(string status, bool past) => status switch
+    {
+        "Draft" => "<span class=\"badge text-bg-secondary\">Qaralama</span>",
+        "Cancelled" => "<span class=\"badge text-bg-danger\">Ləğv edilib</span>",
+        _ => past ? "<span class=\"badge text-bg-dark\">Keçib</span>" : "<span class=\"badge text-bg-success\">Dərc olunub</span>",
+    };
+    string PageUrl(int p) => Url.Action("Index", "Events", new
+    {
+        area = "Admin",
+        search = Model.Search,
+        status = Model.Status,
+        dateFrom = Model.DateFrom?.ToString("yyyy-MM-dd"),
+        dateTo = Model.DateTo?.ToString("yyyy-MM-dd"),
+        page = p
+    })!;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h3 class="mb-0">Events</h3>
+    <a asp-area="Admin" asp-controller="Events" asp-action="Create" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>Yeni event
+    </a>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md-3">
+        <div class="card text-center h-100"><div class="card-body">
+            <div class="text-muted small">Tədbir sayı</div>
+            <div class="fs-4 fw-bold">@r.TotalCount</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card text-center h-100"><div class="card-body">
+            <div class="text-muted small">Bilet satışı (cəmi)</div>
+            <div class="fs-4 fw-bold">@r.TotalGross.ToString("N2") ₼</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card text-center h-100"><div class="card-body">
+            <div class="text-muted small">Bizim pay</div>
+            <div class="fs-4 fw-bold">@r.TotalOurShare.ToString("N2") ₼</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card text-center h-100"><div class="card-body">
+            <div class="text-muted small">Təşkilatçı payı</div>
+            <div class="fs-4 fw-bold">@((r.TotalGross - r.TotalOurShare).ToString("N2")) ₼</div>
+        </div></div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">Axtar</label>
+                <input type="text" name="search" value="@Model.Search" class="form-control" placeholder="Ad, kod, natiq, təşkilatçı" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Status</label>
+                <select name="status" class="form-select">
+                    <option value="">Hamısı</option>
+                    <option value="Published" selected="@(Model.Status == "Published")">Dərc olunub</option>
+                    <option value="Draft" selected="@(Model.Status == "Draft")">Qaralama</option>
+                    <option value="Cancelled" selected="@(Model.Status == "Cancelled")">Ləğv edilib</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Tarixdən</label>
+                <input type="date" name="dateFrom" value="@(Model.DateFrom?.ToString("yyyy-MM-dd"))" class="form-control" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Tarixədək</label>
+                <input type="date" name="dateTo" value="@(Model.DateTo?.ToString("yyyy-MM-dd"))" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-outline-secondary"><i class="bi bi-search me-1"></i>Filtrlə</button>
+                <a asp-area="Admin" asp-controller="Events" asp-action="Index" class="btn btn-outline-danger"><i class="bi bi-x-lg me-1"></i>Təmizlə</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Kod</th>
+                    <th>Tədbir</th>
+                    <th>Tarix</th>
+                    <th>Zal</th>
+                    <th class="text-center">Satılıb / yer</th>
+                    <th class="text-center">Giriş</th>
+                    <th class="text-end">Satış</th>
+                    <th class="text-end">Bizim pay</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (r.Items.Count == 0)
+                {
+                    <tr><td colspan="10" class="text-center text-muted py-4">Tədbir tapılmadı.</td></tr>
+                }
+                @foreach (var e in r.Items)
+                {
+                    <tr>
+                        <td class="text-nowrap fw-semibold">@e.Code</td>
+                        <td>
+                            <a asp-area="Admin" asp-controller="Events" asp-action="Details" asp-route-id="@e.Id" class="text-reset fw-semibold text-decoration-none">@e.Title</a>
+                            <small class="text-muted d-block">@e.Category</small>
+                        </td>
+                        <td class="text-nowrap">@e.StartTime.ToString("dd.MM.yyyy")<small class="text-muted d-block">@EventDisplay.TimeRange(e.StartTime, e.EndTime)</small></td>
+                        <td>@e.HallName</td>
+                        <td class="text-center text-nowrap">@e.Sold / @e.Capacity@(e.Held > 0 ? Html.Raw($" <small class=\"text-muted\">(+{e.Held} saxlanılıb)</small>") : null)</td>
+                        <td class="text-center">@e.CheckedIn</td>
+                        <td class="text-end text-nowrap">@e.Gross.ToString("N2") ₼</td>
+                        <td class="text-end text-nowrap fw-semibold">@e.OurShare.ToString("N2") ₼</td>
+                        <td>@Html.Raw(Badge(e.Status, e.IsPast))</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-area="Admin" asp-controller="Events" asp-action="Details" asp-route-id="@e.Id" class="btn btn-sm btn-outline-secondary" title="Detallar"><i class="bi bi-eye"></i></a>
+                            @if (e.Status != "Cancelled")
+                            {
+                                <a asp-area="Admin" asp-controller="Events" asp-action="Edit" asp-route-id="@e.Id" class="btn btn-sm btn-outline-primary" title="Redaktə"><i class="bi bi-pencil"></i></a>
+                                <a asp-area="Admin" asp-controller="Events" asp-action="CheckIn" asp-route-id="@e.Id" class="btn btn-sm btn-outline-success" title="Check-in"><i class="bi bi-qr-code-scan"></i></a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (Model.TotalPages > 1)
+    {
+        <div class="card-footer d-flex justify-content-between align-items-center">
+            <small class="text-muted">Səhifə @Model.Page / @Model.TotalPages</small>
+            <div class="btn-group">
+                <a class="btn btn-sm btn-outline-secondary @(Model.Page <= 1 ? "disabled" : "")" href="@PageUrl(Model.Page - 1)">Əvvəlki</a>
+                <a class="btn btn-sm btn-outline-secondary @(Model.Page >= Model.TotalPages ? "disabled" : "")" href="@PageUrl(Model.Page + 1)">Növbəti</a>
+            </div>
+        </div>
+    }
+</div>

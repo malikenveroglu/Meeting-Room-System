@@ -1,0 +1,23 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Events.HomeEventsVM
+@using MeetingRoomSystem.Web.ViewModels.Events
+
+<link rel="stylesheet" href="~/css/events.css" asp-append-version="true" />
+<section class="section section-sea ev-home" id="events">
+    <div class="container">
+        <div class="ev-home-head">
+            <div>
+                <p class="eyebrow">Tədbirlər</p>
+                <h2 class="section-title">Yaxınlaşan tədbirlər</h2>
+                <p class="ev-home-sub">Konfrans zalımızda keçirilən brifinq, panel və master-klaslar. Kartı açıb ətraflı məlumata baxın.</p>
+            </div>
+            <a class="btn btn-outline" href="/Events">Bütün tədbirlər</a>
+        </div>
+        <div class="ev-grid">
+            @foreach (var ev in Model.Items)
+            {
+                <partial name="_EventCard" model="new EventCardVM { Event = ev, IsAuthenticated = Model.IsAuthenticated }" />
+            }
+        </div>
+    </div>
+</section>
+<partial name="_EventLoginModal" />

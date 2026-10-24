@@ -2,6 +2,22 @@
 
 namespace MeetingRoomSystem.Shared.Email
 {
+    public record EventEmailInfo(
+        string Code,
+        string Title,
+        string DateText,
+        string TimeText,
+        string HallName,
+        string? SpeakerName = null);
+
+    public record EventTicketEmailLine(
+        string SeatLabel,
+        string Category,
+        string HolderName,
+        string TicketNo,
+        string QrImageUrl,
+        string QrPageUrl);
+
     public record BookingEmailInfo(
         string RoomName,
         string DateText,
@@ -348,6 +364,58 @@ namespace MeetingRoomSystem.Shared.Email
                 Layout("Parolunuz dəyişdirildi",
                     $"Salam, {E(name)}! Hesabınızın parolu dəyişdirildi.",
                     @"<p style=""text-align:center;margin:0;"">Bunu siz etməmisinizsə, dərhal administrasiya ilə əlaqə saxlayın.</p>"));
+
+        // 10. Tədbir biletləri (ödənişdən sonra, QR ilə)
+        public static EmailMessage EventTicketsPurchased(
+            string to, string name, EventEmailInfo e, IReadOnlyList<EventTicketEmailLine> tickets, decimal amount, string ticketsUrl)
+        {
+            var sum = amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+
+            var blocks = string.Concat(tickets.Select(t => $@"<div style=""background:{Wood};border-radius:6px;border-left:6px solid {Lantern};padding:16px 20px;margin:16px 0;"">
+  <div style=""font-family:Georgia,serif;font-size:11px;font-weight:bold;letter-spacing:2px;color:{Lantern};margin-bottom:6px;"">TƏDBİR BİLETİ · {E(t.Category).ToUpperInvariant()}</div>
+  <table role=""presentation"" width=""100%"" cellpadding=""4"" cellspacing=""0"" style=""font-size:14px;border-collapse:collapse;"">
+    <tr><td style=""color:#D9C7A3;width:95px;vertical-align:top;"">Tədbir</td><td style=""color:{Parchment};""><b>{E(e.Title)}</b> ({E(e.Code)})</td></tr>
+    <tr><td style=""color:#D9C7A3;vertical-align:top;"">Tarix</td><td style=""color:{Parchment};"">{E(e.DateText)}</td></tr>
+    <tr><td style=""color:#D9C7A3;vertical-align:top;"">Saat</td><td style=""color:{Parchment};"">{E(e.TimeText)}</td></tr>
+    <tr><td style=""color:#D9C7A3;vertical-align:top;"">Zal</td><td style=""color:{Parchment};"">{E(e.HallName)}</td></tr>
+    <tr><td style=""color:#D9C7A3;vertical-align:top;"">Yer</td><td style=""color:{Parchment};""><b>{E(t.SeatLabel)}</b></td></tr>
+    <tr><td style=""color:#D9C7A3;vertical-align:top;"">Ad, soyad</td><td style=""color:{Parchment};"">{E(t.HolderName)}</td></tr>
+    <tr><td style=""color:#D9C7A3;vertical-align:top;"">Bilet №</td><td style=""color:{Parchment};"">{E(t.TicketNo)}</td></tr>
+  </table>
+</div>
+<div style=""text-align:center;margin:0 0 18px;"">
+  <img src=""{E(t.QrImageUrl)}"" width=""180"" height=""180"" alt=""Giriş QR kodu"" style=""border:8px solid #FFFFFF;background:#FFFFFF;"" />
+  <p style=""font-size:12px;margin:8px 0 0;"">QR görünmürsə, <a href=""{E(t.QrPageUrl)}"">saytda açın</a>.</p>
+</div>"));
+
+            var note = $@"<p style=""margin:0;text-align:center;font-size:13px;color:#5B3A22;"">Alınmış bilet ləğv edilmir və geri qaytarılmır. Tədbir ləğv olunarsa, ödəniş avtomatik qaytarılır. Hər QR kod yalnız bir dəfə keçir.</p>";
+
+            return new(to, $"{Brand} — biletləriniz: {e.Title}",
+                Layout("Biletləriniz hazırdır",
+                    $"Salam, {E(name)}! <b>{sum} ₼</b> ödənişiniz alındı. Girişdə QR kodu göstərin.",
+                    blocks + note,
+                    "Biletlərim", ticketsUrl));
+        }
+
+        // 10b. Tədbir ləğv olundu, pul qaytarıldı
+        public static EmailMessage EventCancelledRefund(string to, string name, EventEmailInfo e, decimal amount, string? reason)
+        {
+            var sum = amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+            var info = $@"<div style=""background:#E3D3AE;border-radius:6px;border-left:6px solid {WoodLight};padding:16px 20px;margin:16px 0;"">
+  <div style=""font-family:Georgia,serif;font-size:11px;font-weight:bold;letter-spacing:2px;color:{WoodLight};margin-bottom:6px;"">LƏĞV EDİLƏN TƏDBİR</div>
+  <table role=""presentation"" width=""100%"" cellpadding=""4"" cellspacing=""0"" style=""font-size:14px;border-collapse:collapse;"">
+    <tr><td style=""color:#7A5A3A;width:95px;vertical-align:top;"">Tədbir</td><td><b>{E(e.Title)}</b> ({E(e.Code)})</td></tr>
+    <tr><td style=""color:#7A5A3A;vertical-align:top;"">Tarix</td><td>{E(e.DateText)}, {E(e.TimeText)}</td></tr>
+    <tr><td style=""color:#7A5A3A;vertical-align:top;"">Zal</td><td>{E(e.HallName)}</td></tr>
+    <tr><td style=""color:#7A5A3A;vertical-align:top;"">Qaytarılan</td><td><b>{sum} ₼</b></td></tr>
+  </table>
+</div>";
+
+            return new(to, $"{Brand} — tədbir ləğv edildi: {e.Title}",
+                Layout("Tədbir ləğv edildi",
+                    $"Salam, {E(name)}! Təəssüf ki, aşağıdakı tədbir ləğv olundu. Biletlərin dəyəri tam qaytarılır.",
+                    info + ReasonParagraph("Səbəb", reason)));
+        }
 
         // 9. Test
         public static EmailMessage Test(string to) =>

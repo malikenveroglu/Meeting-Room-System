@@ -27,6 +27,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries.GetBooking
             if (booking == null)
                 throw new NotFoundException("Bron tapılmadı.");
 
+            await _context.EnsureNotEventHallAsync(booking.Id, cancellationToken);
+
             if (booking.OrganiserId != request.CurrentUserId && !request.IsAdmin)
                 throw new ForbiddenException("Bu bronu görməyə icazəniz yoxdur.");
 

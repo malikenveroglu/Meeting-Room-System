@@ -7,5 +7,6 @@ namespace MeetingRoomSystem.Web.ViewModels.Home
     public class HomeIndexVM
     {
         public List<TopRoomVM> TopRooms { get; set; } = new();
+        public List<EventCardDto> Events { get; set; } = new();
     }
 }

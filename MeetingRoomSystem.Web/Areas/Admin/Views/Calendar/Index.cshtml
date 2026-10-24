@@ -123,6 +123,8 @@
             </div>
             <div class="modal-body">
                 <dl class="row mb-0">
+                    <dt class="col-4" id="mCodeLabel">Bron №</dt>
+                    <dd class="col-8 fw-semibold" id="mCode"></dd>
                     <dt class="col-4">Otaq</dt>
                     <dd class="col-8" id="mRoom"></dd>
                     <dt class="col-4">Təşkilatçı</dt>
@@ -313,6 +315,10 @@
                     currentEventOngoing = !!p.isOngoing;
 
                     document.getElementById('mTitle').textContent = p.bookingTitle;
+                    const hasCode = !!p.code;
+                    document.getElementById('mCode').textContent = p.code || '';
+                    document.getElementById('mCode').hidden = !hasCode;
+                    document.getElementById('mCodeLabel').hidden = !hasCode;
                     document.getElementById('mRoom').textContent = p.roomName;
                     document.getElementById('mOrganiser').textContent = p.organiserName;
                     document.getElementById('mWhen').textContent = fmtRange(e.start, e.end);

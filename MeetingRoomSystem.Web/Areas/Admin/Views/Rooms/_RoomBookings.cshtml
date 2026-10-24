@@ -42,7 +42,7 @@ else
                     <tr>
                         <td class="text-nowrap">@(b.Code ?? "#" + b.Id)</td>
                         <td>@b.OrganiserName</td>
-                        <td>@b.Title</td>
+                        <td><partial name="_BookingTitle" model="b" /></td>
                         <td class="text-nowrap">@BookingDisplay.When(b)</td>
                         <td><span class="badge @b.Status.BadgeClass()">@b.Status.Label()</span></td>
                         <td>@await Html.PartialAsync("~/Areas/Admin/Views/Bookings/_PaymentBadge.cshtml", b)</td>

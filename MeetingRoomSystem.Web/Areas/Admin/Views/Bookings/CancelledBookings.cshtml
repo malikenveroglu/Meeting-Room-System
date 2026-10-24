@@ -99,7 +99,7 @@
                     {
                         <tr>
                             <td>@b.RoomName</td>
-                            <td>@b.Title</td>
+                            <td><partial name="_BookingTitle" model="b" /></td>
                             <td>@b.OrganiserName</td>
                             <td>@b.StartTime.ToString("dd.MM.yyyy")</td>
                             <td>@b.StartTime.ToString("HH:mm") – @b.EndTime.ToString("HH:mm")</td>

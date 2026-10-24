@@ -192,6 +192,11 @@
     </section>
 }
 
+@if (Model.Events.Count > 0)
+{
+    <partial name="_HomeEvents" model="new MeetingRoomSystem.Web.ViewModels.Events.HomeEventsVM { Items = Model.Events, IsAuthenticated = User.Identity?.IsAuthenticated == true }" />
+}
+
 <section class="section section-rules">
     <svg class="rules-wave" viewBox="0 0 1440 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h1440v14c-60 14-120 14-180 0s-120-14-180 0-120 14-180 0-120-14-180 0-120 14-180 0-120-14-180 0-120 14-180 0-120-14-180 0V0z" /></svg>
     <div class="container">
@@ -251,4 +256,5 @@
 @section Scripts {
     <script src="~/js/ark-decks.js" asp-append-version="true"></script>
     <script src="~/js/popular-rooms.js" asp-append-version="true"></script>
+    <script src="~/js/events.js" asp-append-version="true"></script>
 }

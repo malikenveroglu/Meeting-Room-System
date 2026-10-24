@@ -17,6 +17,8 @@
     var onRooms = path.StartsWith("/Rooms", StringComparison.OrdinalIgnoreCase);
     var isCowActive = onRooms && typeQuery.Equals("Coworking", StringComparison.OrdinalIgnoreCase);
     var isContactActive = path.StartsWith("/Contact", StringComparison.OrdinalIgnoreCase);
+    var isEventsActive = path.StartsWith("/Events", StringComparison.OrdinalIgnoreCase)
+                         || path.StartsWith("/Ticket", StringComparison.OrdinalIgnoreCase);
     var isRoomsActive = onRooms && !isCowActive;
     var isHomeActive = path == "/" || path.Equals("/Home", StringComparison.OrdinalIgnoreCase)
                        || path.StartsWith("/Home/Index", StringComparison.OrdinalIgnoreCase)
@@ -221,6 +223,7 @@
                 </li>
 
                 <li class="hd-i @(isCowActive ? "is-active" : "")"><a class="hd-a" href="/Rooms?type=Coworking">Coworking</a></li>
+                <li class="hd-i @(isEventsActive ? "is-active" : "")"><a class="hd-a" href="/Events">Tədbirlər</a></li>
                 <li class="hd-i @(isContactActive ? "is-active" : "")"><a class="hd-a" asp-controller="Contact" asp-action="Index">Əlaqə</a></li>
             </ul>
         </nav>
@@ -272,6 +275,7 @@
             <div class="hd-m-row"><a href="/Schemes">Gəmi sxemləri</a></div>
             <div class="hd-m-row"><a href="/Waves">Dalğaları yoxla</a></div>
         }
+        <div class="hd-m-row"><a href="/Events">Tədbirlər</a></div>
         <div class="hd-m-row"><a asp-controller="Contact" asp-action="Index">Əlaqə</a></div>
 
         <div class="hd-m-cta">

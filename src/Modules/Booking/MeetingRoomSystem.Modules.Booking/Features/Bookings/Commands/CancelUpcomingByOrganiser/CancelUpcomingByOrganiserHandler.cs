@@ -1,4 +1,5 @@
 ﻿using MediatR;
+using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries;
 using Microsoft.EntityFrameworkCore;
 using MeetingRoomSystem.Modules.Booking.Data;
 using MeetingRoomSystem.Modules.Booking.Entities;
@@ -37,7 +38,7 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CancelUpc
             var bakuZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Baku");
             var nowBaku = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, bakuZone);
 
-            var bookings = await _context.Bookings
+            var bookings = await _context.Bookings.ExcludeEventHalls(_context)
                 .Where(b => b.OrganiserId == request.OrganiserId
                             && (b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.Pending || b.Status == BookingStatus.AwaitingPayment)
                             && b.StartTime > nowBaku)

@@ -20,6 +20,24 @@ namespace MeetingRoomSystem.Web.Utilities
                 : $"{b.StartTime:dd.MM.yyyy HH:mm} – {b.EndTime:dd.MM.yyyy HH:mm}";
         }
 
+        public const string EventTitlePrefix = "Tədbir E-";
+
+        public static bool IsEventHall(BookingDto b) =>
+            b.Title.StartsWith(EventTitlePrefix, StringComparison.Ordinal);
+
+        public static string? EventCode(BookingDto b)
+        {
+            if (!IsEventHall(b)) return null;
+            var end = b.Title.IndexOf(':');
+            return end > 0 ? b.Title.Substring("Tədbir ".Length, end - "Tədbir ".Length) : null;
+        }
+
+        public static string EventTitle(BookingDto b)
+        {
+            var end = b.Title.IndexOf(':');
+            return IsEventHall(b) && end > 0 ? b.Title.Substring(end + 1).TrimStart() : b.Title;
+        }
+
         public const string CoworkingTitlePrefix = "Coworking abunəliyi";
 
         public static bool IsCoworkingSubscription(BookingDto b) =>

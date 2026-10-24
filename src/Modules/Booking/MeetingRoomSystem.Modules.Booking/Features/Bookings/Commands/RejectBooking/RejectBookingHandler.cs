@@ -1,4 +1,5 @@
 ﻿using MediatR;
+using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries;
 using Microsoft.EntityFrameworkCore;
 using MeetingRoomSystem.Modules.Booking.Data;
 using MeetingRoomSystem.Modules.Booking.Entities;
@@ -24,6 +25,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.RejectBoo
             var booking = await _context.Bookings.FirstOrDefaultAsync(b => b.Id == request.Id, cancellationToken);
             if (booking == null)
                 throw new NotFoundException("Bron tapılmadı.");
+
+            await _context.EnsureNotEventHallAsync(booking.Id, cancellationToken);
 
             if (booking.Status != BookingStatus.Pending)
                 throw new ConflictException("Yalnız gözləyən sorğu rədd edilə bilər.");

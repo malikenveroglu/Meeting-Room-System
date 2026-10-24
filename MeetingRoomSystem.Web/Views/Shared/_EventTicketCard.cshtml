@@ -1,0 +1,42 @@
+﻿@model MeetingRoomSystem.Web.Models.EventTicketDto
+@using MeetingRoomSystem.Web.Utilities
+@{
+    var t = Model;
+    var cancelled = t.Status == "Cancelled" || t.EventCancelled;
+    var used = t.CheckedInAt.HasValue;
+}
+
+<article class="ev-tk cat-@EventDisplay.CategoryKey(t.Category) @(cancelled ? "is-cancelled" : "")">
+    <div class="ev-tk-main">
+        <div class="ev-tk-head">
+            <span class="ev-tk-cat">@t.Category</span>
+            <span class="ev-tk-no">@t.TicketNo</span>
+        </div>
+        <h3>@t.EventTitle</h3>
+        <p class="ev-tk-when">@EventDisplay.DateLong(t.StartTime), @EventDisplay.TimeRange(t.StartTime, t.EndTime) · @t.HallName</p>
+        <dl class="ev-tk-dl">
+            <div><dt>Bilet sahibi</dt><dd>@t.HolderName</dd></div>
+            <div><dt>Yer</dt><dd>Sıra @t.SeatLabel[0], yer @t.SeatNumber</dd></div>
+            <div><dt>Qiymət</dt><dd>@EventDisplay.Money(t.Price)</dd></div>
+        </dl>
+        @if (cancelled)
+        {
+            <p class="ev-tk-state is-bad">Tədbir ləğv edilib, ödəniş qaytarılıb.</p>
+        }
+        else if (used)
+        {
+            <p class="ev-tk-state is-used">Giriş edilib: @(EventDisplay.ToBaku(t.CheckedInAt!.Value).ToString("dd.MM.yyyy HH:mm"))</p>
+        }
+    </div>
+    <div class="ev-tk-qr">
+        @if (cancelled)
+        {
+            <span class="ev-tk-qr-off">QR deaktivdir</span>
+        }
+        else
+        {
+            <img src="/Ticket/@t.Token/image" alt="@t.TicketNo bileti üçün QR kod" width="148" height="148" loading="lazy" />
+            <a href="/Ticket/@t.Token/image?download=true" class="ev-tk-dl-link">QR-ı yüklə</a>
+        }
+    </div>
+</article>

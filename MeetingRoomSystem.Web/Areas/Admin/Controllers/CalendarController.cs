@@ -126,6 +126,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                     textColor = pending ? "#212529" : "#ffffff",
                     extendedProps = new
                     {
+                        code = b.Code,
                         roomName = b.RoomName,
                         bookingTitle = b.Title,
                         organiserName = b.OrganiserName,
