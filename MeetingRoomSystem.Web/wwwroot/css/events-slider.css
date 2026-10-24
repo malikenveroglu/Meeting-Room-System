@@ -1,0 +1,117 @@
+﻿/* Ana səhifə: «Yaxınlaşan tədbirlər» slaydı.
+   Görünüş «Ən yüksək qiymətləndirilən otaqlar» ilə eynidir (.cw-* qaydaları site.css-dədir).
+   /Events səhifəsi isə kart görünüşündə qalır. */
+
+/* Başlıq slaydla eyni enlidir; yazı slaydın içindəki mətnlə eyni xətdə başlayır */
+.evs-head {
+    position: relative;
+    width: min(1480px, calc(100vw - 32px));
+    left: 50%;
+    transform: translateX(-50%);
+    padding-left: clamp(20px, 7vw, 100px);
+    padding-right: clamp(20px, 4vw, 56px);
+    margin-bottom: 26px;
+}
+
+.evs-stage {
+    margin-top: 0;
+}
+
+    .evs-stage .cw-viewport {
+        height: clamp(420px, 66vh, 700px);
+        cursor: pointer;
+    }
+
+        .evs-stage .cw-viewport:focus-visible {
+            outline: 3px solid var(--lantern, #F2C14E);
+            outline-offset: 3px;
+        }
+
+/* Hər tədbirin öz yazısı var; yalnız aktiv olan görünür */
+.evs-cap {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(10px);
+    transition: opacity .55s ease, transform .55s ease, visibility 0s linear .55s;
+}
+
+    .evs-cap.is-on {
+        opacity: 1;
+        visibility: visible;
+        transform: none;
+        transition-delay: .3s, .3s, 0s;
+    }
+
+.evs-title {
+    font-size: clamp(1.9rem, 4vw, 3.1rem);
+    color: #fff;
+    margin: 10px 0 .35em;
+    text-shadow: 0 3px 18px rgba(0,0,0,.5);
+    text-wrap: balance;
+}
+
+.evs-price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+    margin: 16px 0 0;
+    color: #fff;
+    text-shadow: 0 2px 10px rgba(0,0,0,.5);
+}
+
+    .evs-price small {
+        color: rgba(251,246,234,.85);
+        font-size: .9rem;
+    }
+
+    .evs-price b {
+        font: 800 1.6rem/1.1 var(--font-display, inherit);
+    }
+
+.evs-few {
+    padding: 3px 12px;
+    border-radius: 999px;
+    background: rgba(242,193,78,.2);
+    border: 1px solid rgba(242,193,78,.6);
+    color: #FFE3A0;
+    font-weight: 700;
+    font-size: .85rem;
+}
+
+.evs-locked {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    color: rgba(251,246,234,.92);
+}
+
+.evs-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 18px;
+    pointer-events: none;
+}
+
+.evs-cap.is-on .evs-actions {
+    pointer-events: auto;
+}
+
+@media (max-width: 700px) {
+    .evs-stage .cw-viewport {
+        height: clamp(440px, 74svh, 620px);
+    }
+
+    .evs-actions {
+        margin-top: 14px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .evs-cap {
+        transition: none;
+        transform: none;
+    }
+}

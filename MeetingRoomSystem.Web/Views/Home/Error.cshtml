@@ -1,6 +1,6 @@
 ﻿@{
     Layout = "_Layout";
-    var requestId = System.Diagnostics.Activity.Current?.Id ?? Context.TraceIdentifier;
+    var requestId = Context.Items["CorrelationId"] as string ?? System.Diagnostics.Activity.Current?.Id ?? Context.TraceIdentifier;
     var apiUnavailable = ViewData["ApiUnavailable"] as bool? ?? false;
     var statusCode = ViewData["StatusCode"] as int?;
     var notFound = statusCode == 404;

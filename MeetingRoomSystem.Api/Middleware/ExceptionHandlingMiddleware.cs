@@ -21,12 +21,24 @@ namespace MeetingRoomSystem.Api.Middleware
             {
                 await _next(context);
             }
+            catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+            {
+                _logger.LogInformation("Sorğu istifadəçi tərəfindən dayandırıldı.");
+            }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Gözlənilməyən xəta: {Message}", ex.Message);
+                if (IsExpected(ex))
+                    _logger.LogWarning("Sorğu rədd edildi ({ExceptionType}): {Message}", ex.GetType().Name, ex.Message);
+                else
+                    _logger.LogError(ex, "Gözlənilməyən xəta: {Message}", ex.Message);
+
                 await HandleExceptionAsync(context, ex);
             }
         }
+
+        private static bool IsExpected(Exception ex) => ex is
+            NotFoundException or ConflictException or ForbiddenException or UnauthorizedAccessException
+            or FluentValidation.ValidationException or Microsoft.AspNetCore.Http.BadHttpRequestException or ArgumentException;
 
         private static Task HandleExceptionAsync(HttpContext context, Exception exception)
         {
@@ -47,7 +59,8 @@ namespace MeetingRoomSystem.Api.Middleware
             context.Response.ContentType = "application/json";
             context.Response.StatusCode = (int)statusCode;
 
-            var payload = JsonSerializer.Serialize(new { error = message });
+            var correlationId = context.Items["CorrelationId"] as string;
+            var payload = JsonSerializer.Serialize(new { error = message, correlationId });
             return context.Response.WriteAsync(payload);
         }
     }
