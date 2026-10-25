@@ -11,6 +11,7 @@ namespace MeetingRoomSystem.Web.ViewModels.Admin
         public string? Search { get; set; }
         public string? RequestId { get; set; }
         public bool OnlyRequests { get; set; }
+        public bool OnlyBusiness { get; set; }
         public int Take { get; set; } = 300;
 
         public List<LogEntryDto> Entries { get; set; } = new();

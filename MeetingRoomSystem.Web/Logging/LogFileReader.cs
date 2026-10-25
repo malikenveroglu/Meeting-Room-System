@@ -18,7 +18,7 @@ namespace MeetingRoomSystem.Web.Logging
 
     public record LogPageDto(List<LogEntryDto> Entries, int TotalMatched, bool FileFound);
 
-    public record LogQuery(DateOnly Date, string? MinLevel, string? User, string? Search, string? RequestId, bool OnlyRequests, int Take);
+    public record LogQuery(DateOnly Date, string? MinLevel, string? User, string? Search, string? RequestId, bool OnlyRequests, int Take, bool OnlyBusiness = false);
 
     public static class LogFileReader
     {
@@ -123,6 +123,7 @@ namespace MeetingRoomSystem.Web.Logging
         {
             if (Array.IndexOf(Levels, e.Level) < minRank) return false;
             if (q.OnlyRequests && e.Status == null) return false;
+            if (q.OnlyBusiness && e.Context != "BusinessLog") return false;
 
             if (!string.IsNullOrWhiteSpace(q.RequestId) &&
                 !string.Equals(e.RequestId, q.RequestId.Trim(), StringComparison.OrdinalIgnoreCase))

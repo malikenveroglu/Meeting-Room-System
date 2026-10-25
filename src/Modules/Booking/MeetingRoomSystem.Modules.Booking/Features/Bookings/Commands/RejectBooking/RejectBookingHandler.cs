@@ -1,4 +1,5 @@
 ﻿using MediatR;
+using Microsoft.Extensions.Logging;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries;
 using Microsoft.EntityFrameworkCore;
 using MeetingRoomSystem.Modules.Booking.Data;
@@ -13,9 +14,11 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.RejectBoo
     {
         private readonly IBookingsDbContext _context;
         private readonly IBookingNotifier _notifier;
+        private readonly ILogger<BusinessLog> _biz;
 
-        public RejectBookingHandler(IBookingsDbContext context, IBookingNotifier notifier)
+        public RejectBookingHandler(IBookingsDbContext context, IBookingNotifier notifier, ILogger<BusinessLog> biz)
         {
+            _biz = biz;
             _context = context;
             _notifier = notifier;
         }
@@ -36,6 +39,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.RejectBoo
             booking.UpdatedAt = DateTime.UtcNow;
 
             await _context.SaveChangesAsync(cancellationToken);
+
+            _biz.LogInformation("Bron rədd edildi: {Code}, səbəb: {Reason}", booking.Code ?? booking.Id.ToString(), booking.RejectionReason);
 
             await _notifier.RejectedAsync(booking);
 

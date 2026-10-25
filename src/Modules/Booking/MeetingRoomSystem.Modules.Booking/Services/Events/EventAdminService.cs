@@ -46,6 +46,7 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Events
         private readonly IEventTicketTokenService _tokens;
         private readonly IEventService _events;
         private readonly ILogger<EventAdminService> _logger;
+        private readonly ILogger<BusinessLog> _biz;
 
         public EventAdminService(
             IBookingsDbContext context,
@@ -54,8 +55,10 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Events
             IEventNotifier notifier,
             IEventTicketTokenService tokens,
             IEventService events,
-            ILogger<EventAdminService> logger)
+            ILogger<EventAdminService> logger,
+            ILogger<BusinessLog> biz)
         {
+            _biz = biz;
             _context = context;
             _mediator = mediator;
             _provider = provider;
@@ -395,6 +398,9 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Events
             }
 
             await _context.SaveChangesAsync(ct);
+
+            _biz.LogInformation("Tədbir ləğv edildi: {Code}, səbəb: {Reason}, ödənilmiş sifariş {Paid}, geri ödənilən {Refunded} ({Amount} AZN)",
+                ev.Code, cleanReason ?? "-", orders.Count(o => o.Status != EventOrderStatus.Expired), refunds.Count, refunds.Sum(r => r.Amount));
 
             foreach (var (order, amount) in refunds)
                 await _notifier.EventCancelledAsync(ev, order, amount, cleanReason);

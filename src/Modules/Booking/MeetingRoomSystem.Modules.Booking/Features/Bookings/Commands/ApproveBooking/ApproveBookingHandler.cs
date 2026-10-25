@@ -1,4 +1,5 @@
 ﻿using MediatR;
+using Microsoft.Extensions.Logging;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries;
 using Microsoft.EntityFrameworkCore;
 using MeetingRoomSystem.Modules.Booking.Data;
@@ -17,10 +18,12 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.ApproveBo
         private readonly IMediator _mediator;
         private readonly IBookingNotifier _notifier;
         private readonly IPaymentService _payments;
+        private readonly ILogger<BusinessLog> _biz;
 
         public ApproveBookingHandler(
-            IBookingsDbContext context, IMediator mediator, IBookingNotifier notifier, IPaymentService payments)
+            IBookingsDbContext context, IMediator mediator, IBookingNotifier notifier, IPaymentService payments, ILogger<BusinessLog> biz)
         {
+            _biz = biz;
             _context = context;
             _mediator = mediator;
             _notifier = notifier;
@@ -75,6 +78,9 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.ApproveBo
 
             await _context.SaveChangesAsync(cancellationToken);
             await tx.CommitAsync(cancellationToken);
+
+            _biz.LogInformation("Bron təsdiqləndi: {Code}, qiymət {Price} AZN, növbəti addım: {Next}",
+                booking.Code ?? booking.Id.ToString(), booking.TotalPrice, needsPayment ? "ödəniş gözlənilir" : "təsdiqlənib");
 
             if (needsPayment)
                 await _notifier.PaymentRequestedAsync(booking);

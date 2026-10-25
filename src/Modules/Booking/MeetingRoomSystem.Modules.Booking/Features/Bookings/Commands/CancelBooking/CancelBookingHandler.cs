@@ -1,4 +1,5 @@
 ﻿using MediatR;
+using Microsoft.Extensions.Logging;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries;
 using Microsoft.EntityFrameworkCore;
 using MeetingRoomSystem.Modules.Booking.Data;
@@ -14,9 +15,11 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CancelBoo
         private readonly IBookingsDbContext _context;
         private readonly IBookingNotifier _notifier;
         private readonly IPaymentService _payments;
+        private readonly ILogger<BusinessLog> _biz;
 
-        public CancelBookingHandler(IBookingsDbContext context, IBookingNotifier notifier, IPaymentService payments)
+        public CancelBookingHandler(IBookingsDbContext context, IBookingNotifier notifier, IPaymentService payments, ILogger<BusinessLog> biz)
         {
+            _biz = biz;
             _context = context;
             _notifier = notifier;
             _payments = payments;
@@ -68,6 +71,9 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CancelBoo
             var refund = await _payments.ProcessRefundAsync(booking, fullRefund, cancellationToken);
 
             await _context.SaveChangesAsync(cancellationToken);
+
+            _biz.LogInformation("Bron ləğv edildi: {Code}, icraçı {Role} {ActorId}, səbəb: {Reason}",
+                booking.Code ?? booking.Id.ToString(), cancelledByAdmin ? "admin" : "təşkilatçı", request.CurrentUserId, booking.RejectionReason ?? "-");
 
             await _notifier.CancelledAsync(booking, cancelledByAdmin);
             await _notifier.PaymentRefundAsync(booking, refund);

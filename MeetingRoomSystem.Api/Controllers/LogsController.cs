@@ -28,6 +28,7 @@ namespace MeetingRoomSystem.Api.Controllers
             [FromQuery] string? search,
             [FromQuery] string? requestId,
             [FromQuery] bool onlyRequests = false,
+            [FromQuery] bool onlyBusiness = false,
             [FromQuery] int take = 300)
         {
             var day = DateOnly.FromDateTime(DateTime.Now);
@@ -38,7 +39,7 @@ namespace MeetingRoomSystem.Api.Controllers
             if (!string.IsNullOrWhiteSpace(requestId) && !ValidId.IsMatch(requestId.Trim()))
                 return BadRequest(new { error = "Sorğu ID düzgün deyil." });
 
-            var query = new LogQuery(day, level, user, search, requestId, onlyRequests, take);
+            var query = new LogQuery(day, level, user, search, requestId, onlyRequests, take, onlyBusiness);
             var page = LogFileReader.Read(Path.Combine(_environment.ContentRootPath, "logs"), "api", query);
             return Ok(page);
         }
