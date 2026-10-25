@@ -41,7 +41,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Events
         bool IsPast,
         EventStatus Status,
         string? CancelReason,
-        List<EventPriceDto> Prices);
+        List<EventPriceDto> Prices,
+        int HoldMinutes);
 
     public record SeatMapDto(
         long EventId,
@@ -62,7 +63,8 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Events
         List<string> TakenLabels,
         bool CanSell,
         string? CannotSellReason,
-        int MaxPerOrder);
+        int MaxPerOrder,
+        int HoldMinutes);
 
     public record SeatRequest(string Seat, string HolderName);
 

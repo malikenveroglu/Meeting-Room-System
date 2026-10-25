@@ -39,7 +39,8 @@
         bool IsPast,
         string Status,
         string? CancelReason,
-        List<EventPriceDto> Prices);
+        List<EventPriceDto> Prices,
+        int HoldMinutes = 10);
 
     public record EventSeatMapDto(
         long EventId,
@@ -60,7 +61,8 @@
         List<string> TakenLabels,
         bool CanSell,
         string? CannotSellReason,
-        int MaxPerOrder);
+        int MaxPerOrder,
+        int HoldMinutes = 10);
 
     public record EventTicketDto(
         long Id,
