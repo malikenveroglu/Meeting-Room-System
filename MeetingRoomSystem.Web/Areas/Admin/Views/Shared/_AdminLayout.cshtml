@@ -259,6 +259,13 @@
                             </a>
                         </li>
                         <li class="nav-item">
+                            <a asp-area="Admin" asp-controller="Audit" asp-action="Index"
+                               class="nav-link @(currentController == "Audit" ? "active" : "")">
+                                <i class="nav-icon bi bi-clock-history"></i>
+                                <p>Audit</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
                             <a asp-area="Admin" asp-controller="Logs" asp-action="Index"
                                class="nav-link @(currentController == "Logs" ? "active" : "")">
                                 <i class="nav-icon bi bi-journal-text"></i>

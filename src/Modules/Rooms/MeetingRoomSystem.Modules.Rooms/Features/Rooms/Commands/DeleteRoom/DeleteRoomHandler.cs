@@ -30,6 +30,10 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.DeleteRoom
             room.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync(cancellationToken);
 
+            await _mediator.Publish(
+                new AuditNotification(AuditEntityTypes.Room, room.Id, room.Name, AuditActions.Archived, Array.Empty<AuditChange>()),
+                cancellationToken);
+
             return new DeleteRoomResponse(true);
         }
     }
