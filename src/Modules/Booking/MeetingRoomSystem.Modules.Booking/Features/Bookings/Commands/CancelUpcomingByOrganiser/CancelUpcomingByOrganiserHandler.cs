@@ -1,4 +1,5 @@
 ﻿using MediatR;
+using Microsoft.Extensions.Logging;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries;
 using Microsoft.EntityFrameworkCore;
 using MeetingRoomSystem.Modules.Booking.Data;
@@ -14,9 +15,11 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CancelUpc
         private readonly IBookingsDbContext _context;
         private readonly IBookingNotifier _notifier;
         private readonly IPaymentService _payments;
+        private readonly ILogger<BusinessLog> _biz;
 
-        public CancelUpcomingByOrganiserHandler(IBookingsDbContext context, IBookingNotifier notifier, IPaymentService payments)
+        public CancelUpcomingByOrganiserHandler(IBookingsDbContext context, IBookingNotifier notifier, IPaymentService payments, ILogger<BusinessLog> biz)
         {
+            _biz = biz;
             _context = context;
             _notifier = notifier;
             _payments = payments;
@@ -67,6 +70,10 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.CancelUpc
             if (bookings.Count > 0)
             {
                 await _context.SaveChangesAsync(cancellationToken);
+
+                _biz.LogInformation("Gələcək bronlar toplu ləğv edildi: istifadəçi {OrganiserId}, {Count} bron ({Codes}), səbəb: {Reason}",
+                    request.OrganiserId, bookings.Count, string.Join(", ", bookings.Select(b => b.Code ?? b.Id.ToString())), reason);
+
                 await _notifier.BulkCancelledAsync(request.OrganiserId, bookings, reason);
 
                 foreach (var (booking, refund) in refunds)

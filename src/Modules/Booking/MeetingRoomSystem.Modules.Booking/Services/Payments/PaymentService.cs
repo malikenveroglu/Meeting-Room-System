@@ -18,6 +18,7 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Payments
         private readonly IBookingNotifier _notifier;
         private readonly IConfiguration _configuration;
         private readonly ILogger<PaymentService> _logger;
+        private readonly ILogger<BusinessLog> _biz;
         private readonly IMediator _mediator;
 
         public PaymentService(
@@ -26,8 +27,10 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Payments
             IBookingNotifier notifier,
             IConfiguration configuration,
             ILogger<PaymentService> logger,
+            ILogger<BusinessLog> biz,
             IMediator mediator)
         {
+            _biz = biz;
             _mediator = mediator;
             _context = context;
             _provider = provider;
@@ -155,6 +158,9 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Payments
                 booking.UpdatedAt = DateTime.UtcNow;
                 await _context.SaveChangesAsync(cancellationToken);
 
+                _biz.LogInformation("Ödəniş qəbul edildi: bron {Code}, məbləğ {Amount} AZN, ödəniş #{PaymentId}",
+                    booking.Code ?? booking.Id.ToString(), payment.Amount, payment.Id);
+
                 await _notifier.PaymentReceivedAsync(booking, payment.Amount);
             }
             else
@@ -167,6 +173,9 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Payments
                 booking.RejectionReason = "Müştəri ödənişi ləğv etdi.";
                 booking.UpdatedAt = DateTime.UtcNow;
                 await _context.SaveChangesAsync(cancellationToken);
+
+                _biz.LogInformation("Ödəniş uğursuz və ya ləğv edildi, bron ləğv olundu: bron {Code}, məbləğ {Amount} AZN, ödəniş #{PaymentId}",
+                    booking.Code ?? booking.Id.ToString(), payment.Amount, payment.Id);
 
                 await _notifier.CustomerActionAsync(booking, "Müştəri ödənişi ləğv etdi",
                     "Ödəniş uğursuz oldu və ya ləğv edildi, bron ləğv olundu, otaq azad edildi.", recordHistory: true);
@@ -194,6 +203,8 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Payments
             if (!fullRefund)
             {
                 booking.PaymentStatus = BookingPaymentStatus.Forfeited;
+                _biz.LogInformation("Geri ödəniş verilmədi (gec ləğv): bron {Code}, məbləğ {Amount} AZN",
+                    booking.Code ?? booking.Id.ToString(), total);
                 return new PaymentRefundInfo(PaymentRefundOutcome.Forfeited, total);
             }
 
@@ -235,10 +246,14 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Payments
             if (anyFailed)
             {
                 booking.PaymentStatus = BookingPaymentStatus.RefundPending;
+                _biz.LogWarning("Geri ödəniş icra olunmadı, gözləyir: bron {Code}, məbləğ {Amount} AZN",
+                    booking.Code ?? booking.Id.ToString(), total);
                 return new PaymentRefundInfo(PaymentRefundOutcome.Pending, total);
             }
 
             booking.PaymentStatus = BookingPaymentStatus.Refunded;
+            _biz.LogInformation("Geri ödəniş edildi: bron {Code}, məbləğ {Amount} AZN",
+                booking.Code ?? booking.Id.ToString(), total);
             return new PaymentRefundInfo(PaymentRefundOutcome.Refunded, total);
         }
 

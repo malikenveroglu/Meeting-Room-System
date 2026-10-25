@@ -1,4 +1,5 @@
 ﻿using MediatR;
+using Microsoft.Extensions.Logging;
 using MeetingRoomSystem.Modules.Booking.Features.Bookings.Queries;
 using Microsoft.EntityFrameworkCore;
 using MeetingRoomSystem.Modules.Booking.Data;
@@ -17,9 +18,11 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
         private readonly IBookingsDbContext _context;
         private readonly IMediator _mediator;
         private readonly IBookingNotifier _notifier;
+        private readonly ILogger<BusinessLog> _biz;
 
-        public UpdateBookingHandler(IBookingsDbContext context, IMediator mediator, IBookingNotifier notifier)
+        public UpdateBookingHandler(IBookingsDbContext context, IMediator mediator, IBookingNotifier notifier, ILogger<BusinessLog> biz)
         {
+            _biz = biz;
             _context = context;
             _mediator = mediator;
             _notifier = notifier;
@@ -148,6 +151,9 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
                 await _context.SaveChangesAsync(cancellationToken);
                 await tx.CommitAsync(cancellationToken);
 
+                _biz.LogInformation("Dəyişiklik sorğusu göndərildi: {Code}, istifadəçi {ActorId}, otaq {OldRoom} -> {NewRoom}, qiymət {OldPrice} -> {NewPrice} AZN",
+                    booking.Code ?? booking.Id.ToString(), request.CurrentUserId, previous.RoomName, roomName, previous.TotalPrice, totalPrice);
+
                 if (titleChanged || participantsChanged)
                     await _notifier.UpdatedAsync(booking, previous, false, false, false);
                 await _notifier.ChangeRequestedAsync(booking);
@@ -172,6 +178,11 @@ namespace MeetingRoomSystem.Modules.Booking.Features.Bookings.Commands.UpdateBoo
 
             await _context.SaveChangesAsync(cancellationToken);
             await tx.CommitAsync(cancellationToken);
+
+            if (materialChange)
+                _biz.LogInformation("Bron dəyişdirildi: {Code}, icraçı {Role} {ActorId}, otaq {OldRoom} -> {NewRoom}, vaxt {OldStart:yyyy-MM-dd HH:mm} -> {NewStart:yyyy-MM-dd HH:mm}, qiymət {OldPrice} -> {NewPrice} AZN",
+                    booking.Code ?? booking.Id.ToString(), request.IsAdmin ? "admin" : "təşkilatçı", request.CurrentUserId,
+                    previous.RoomName, booking.RoomName, previous.StartTime, booking.StartTime, previous.TotalPrice, booking.TotalPrice);
 
             if (materialChange || titleChanged || participantsChanged)
             {

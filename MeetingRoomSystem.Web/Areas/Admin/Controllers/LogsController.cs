@@ -26,7 +26,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
         [HttpGet]
         public async Task<IActionResult> Index(
             string? date, string? source, string? level, string? user, string? search,
-            string? requestId, bool onlyRequests = false, int take = 300)
+            string? requestId, bool onlyRequests = false, bool onlyBusiness = false, int take = 300)
         {
             var day = DateOnly.FromDateTime(DateTime.Now);
             if (!string.IsNullOrWhiteSpace(date))
@@ -45,10 +45,11 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                 Search = search,
                 RequestId = requestId,
                 OnlyRequests = onlyRequests,
+                OnlyBusiness = onlyBusiness,
                 Take = take,
             };
 
-            var query = new LogQuery(day, level, user, search, requestId, onlyRequests, take);
+            var query = new LogQuery(day, level, user, search, requestId, onlyRequests, take, onlyBusiness);
             var entries = new List<LogEntryDto>();
 
             if (source is "all" or "web")
@@ -83,6 +84,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
                     $"date={vm.Date}",
                     $"take={query.Take}",
                     $"onlyRequests={query.OnlyRequests.ToString().ToLowerInvariant()}",
+                    $"onlyBusiness={query.OnlyBusiness.ToString().ToLowerInvariant()}",
                 };
                 if (!string.IsNullOrWhiteSpace(query.MinLevel)) parts.Add($"level={Uri.EscapeDataString(query.MinLevel)}");
                 if (!string.IsNullOrWhiteSpace(query.User)) parts.Add($"user={Uri.EscapeDataString(query.User)}");

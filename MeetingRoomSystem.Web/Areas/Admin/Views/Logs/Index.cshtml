@@ -73,6 +73,10 @@
                     <input class="form-check-input" type="checkbox" id="logOnlyRequests" name="onlyRequests" value="true" checked="@Model.OnlyRequests" />
                     <label class="form-check-label small" for="logOnlyRequests">Yalnız HTTP sorğuları</label>
                 </div>
+                <div class="form-check mb-0">
+                    <input class="form-check-input" type="checkbox" id="logOnlyBusiness" name="onlyBusiness" value="true" checked="@Model.OnlyBusiness" />
+                    <label class="form-check-label small" for="logOnlyBusiness">Yalnız biznes hadisələri</label>
+                </div>
                 <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-funnel me-1"></i>Süz</button>
             </div>
         </form>
@@ -136,7 +140,14 @@ else if (!Model.WebFileFound && !Model.ApiFileFound)
                             <td class="small" style="min-width: 260px; word-break: break-word;">
                                 @if (e.Status == null)
                                 {
-                                    <span class="text-muted">@e.Context ·</span> 
+                                    if (e.Context == "BusinessLog")
+                                    {
+                                        <span class="badge text-bg-success me-1">Biznes</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">@e.Context ·</span>
+                                    }
                                     @e.Message
                                 }
                                 else
