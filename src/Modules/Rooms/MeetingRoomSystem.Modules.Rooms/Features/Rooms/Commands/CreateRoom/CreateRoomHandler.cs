@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using MeetingRoomSystem.Modules.Rooms.Data;
 using MeetingRoomSystem.Modules.Rooms.Entities;
+using MeetingRoomSystem.Shared.Contracts;
 using MeetingRoomSystem.Shared.Exceptions;
 
 namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.CreateRoom
@@ -9,10 +10,12 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.CreateRoom
     public class CreateRoomHandler : IRequestHandler<CreateRoomCommand, RoomResponse>
     {
         private readonly IRoomsDbContext _context;
+        private readonly IMediator _mediator;
 
-        public CreateRoomHandler(IRoomsDbContext context)
+        public CreateRoomHandler(IRoomsDbContext context, IMediator mediator)
         {
             _context = context;
+            _mediator = mediator;
         }
 
         public async Task<RoomResponse> Handle(CreateRoomCommand request, CancellationToken cancellationToken)
@@ -61,6 +64,19 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.CreateRoom
                 .Where(e => distinctEquipmentIds.Contains(e.Id))
                 .Select(e => new EquipmentItem(e.Id, e.Name))
                 .ToListAsync(cancellationToken);
+
+            var changes = new AuditChangeList()
+                .Set("Ad", room.Name)
+                .Set("Tutum", room.Capacity)
+                .Set("Mərtəbə", floor.Name)
+                .Set("Tip", room.Type)
+                .Set("Tarif", room.Tier)
+                .Set("Qiymət (saatlıq)", room.PricePerHour)
+                .Set("Qiymət (aylıq)", room.PricePerMonth)
+                .Set("Avadanlıq", string.Join(", ", equipmentNames.Select(e => e.Name).OrderBy(n => n)));
+            await _mediator.Publish(
+                new AuditNotification(AuditEntityTypes.Room, room.Id, room.Name, AuditActions.Created, changes.Items),
+                cancellationToken);
 
             return new RoomResponse(
                 room.Id, room.Name, room.Capacity, floor.Id, floor.Name, equipmentNames,

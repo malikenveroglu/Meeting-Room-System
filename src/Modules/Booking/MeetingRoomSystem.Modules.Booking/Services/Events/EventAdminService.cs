@@ -4,9 +4,11 @@ using Microsoft.Extensions.Logging;
 using MeetingRoomSystem.Modules.Booking.Data;
 using MeetingRoomSystem.Modules.Booking.Entities;
 using MeetingRoomSystem.Modules.Booking.Features.Events;
+using MeetingRoomSystem.Modules.Booking.Services.Audit;
 using MeetingRoomSystem.Modules.Booking.Services.Payments;
 using MeetingRoomSystem.Modules.Rooms.Entities;
 using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Queries.GetRoomById;
+using MeetingRoomSystem.Shared.Contracts;
 using MeetingRoomSystem.Shared.Exceptions;
 
 namespace MeetingRoomSystem.Modules.Booking.Services.Events
@@ -45,8 +47,8 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Events
         private readonly IEventNotifier _notifier;
         private readonly IEventTicketTokenService _tokens;
         private readonly IEventService _events;
+        private readonly IAuditTrail _audit;
         private readonly ILogger<EventAdminService> _logger;
-        private readonly ILogger<BusinessLog> _biz;
 
         public EventAdminService(
             IBookingsDbContext context,
@@ -55,16 +57,16 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Events
             IEventNotifier notifier,
             IEventTicketTokenService tokens,
             IEventService events,
-            ILogger<EventAdminService> logger,
-            ILogger<BusinessLog> biz)
+            IAuditTrail audit,
+            ILogger<EventAdminService> logger)
         {
-            _biz = biz;
             _context = context;
             _mediator = mediator;
             _provider = provider;
             _notifier = notifier;
             _tokens = tokens;
             _events = events;
+            _audit = audit;
             _logger = logger;
         }
 
@@ -221,6 +223,10 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Events
 
             await tx.CommitAsync(ct);
 
+            var created = new AuditChangeList();
+            Diff(created, null, EventSnap.Take(ev));
+            await _audit.RecordAsync(AuditEntityTypes.Event, ev.Id, EventLabel(ev), AuditActions.Created, created.Items, ct);
+
             return await GetAsync(ev.Id, ct);
         }
 
@@ -232,6 +238,8 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Events
 
             if (ev.Status == EventStatus.Cancelled)
                 throw new ConflictException("Ləğv edilmiş tədbir dəyişdirilə bilməz.");
+
+            var before = EventSnap.Take(ev);
 
             var hasSales = await _context.EventTickets.AnyAsync(
                 t => t.EventId == id && (t.Status == EventTicketStatus.Held || t.Status == EventTicketStatus.Paid), ct);
@@ -302,6 +310,11 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Events
                 await _context.SaveChangesAsync(ct);
             }
 
+            var changes = new AuditChangeList();
+            Diff(changes, before, EventSnap.Take(ev));
+            if (changes.Count > 0)
+                await _audit.RecordAsync(AuditEntityTypes.Event, ev.Id, EventLabel(ev), AuditActions.Updated, changes.Items, ct);
+
             return await GetAsync(ev.Id, ct);
         }
 
@@ -310,9 +323,16 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Events
             var ev = await _context.Events.FirstOrDefaultAsync(e => e.Id == id, ct)
                 ?? throw new NotFoundException("Tədbir tapılmadı.");
 
+            var hadImage = !string.IsNullOrWhiteSpace(ev.ImageUrl);
             ev.ImageUrl = imageUrl;
             ev.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync(ct);
+
+            var hasImage = !string.IsNullOrWhiteSpace(imageUrl);
+            var imageChange = new AuditChangeList()
+                .Diff("Şəkil", hadImage ? "var" : "yoxdur", hasImage ? (hadImage ? "dəyişdirildi" : "əlavə edildi") : "silindi");
+            if (hadImage != hasImage || hasImage)
+                await _audit.RecordAsync(AuditEntityTypes.Event, ev.Id, EventLabel(ev), AuditActions.ImageChanged, imageChange.Items, ct);
         }
 
         public async Task<string?> GetImageUrlAsync(long id, CancellationToken ct)
@@ -338,6 +358,7 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Events
             if (cleanReason is { Length: > 500 })
                 throw new ArgumentException("Səbəb 500 simvoldan uzun ola bilməz.");
 
+            var oldStatus = ev.Status;
             ev.Status = EventStatus.Cancelled;
             ev.CancelReason = cleanReason;
             ev.CancelledAt = DateTime.UtcNow;
@@ -399,8 +420,11 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Events
 
             await _context.SaveChangesAsync(ct);
 
-            _biz.LogInformation("Tədbir ləğv edildi: {Code}, səbəb: {Reason}, ödənilmiş sifariş {Paid}, geri ödənilən {Refunded} ({Amount} AZN)",
-                ev.Code, cleanReason ?? "-", orders.Count(o => o.Status != EventOrderStatus.Expired), refunds.Count, refunds.Sum(r => r.Amount));
+            var cancelChanges = new AuditChangeList()
+                .Diff("Status", oldStatus, EventStatus.Cancelled)
+                .Diff("Səbəb", null, cleanReason)
+                .Diff("Geri qaytarılan sifariş", null, refunds.Count == 0 ? null : refunds.Count);
+            await _audit.RecordAsync(AuditEntityTypes.Event, ev.Id, EventLabel(ev), AuditActions.Cancelled, cancelChanges.Items, ct);
 
             foreach (var (order, amount) in refunds)
                 await _notifier.EventCancelledAsync(ev, order, amount, cleanReason);
@@ -551,6 +575,43 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Events
         {
             if (publish) ev.Status = EventStatus.Published;
             else if (!hasSales) ev.Status = EventStatus.Draft;
+        }
+
+        private static string EventLabel(Event ev) => $"{ev.Code}: {ev.Title}";
+
+        private record EventSnap(
+            string Title, string Category, string? Description, string? ProgramText, string SpeakerName, string? SpeakerTitle,
+            string? SpeakerBio, string OrganizerName, string? OrganizerContact, string HallName, DateTime Start, DateTime End,
+            int Capacity, string RowCategories, decimal Vip, decimal Premium, decimal Standard, int Share, EventStatus Status)
+        {
+            public static EventSnap Take(Event e) => new(
+                e.Title, e.Category, e.Description, e.ProgramText, e.SpeakerName, e.SpeakerTitle, e.SpeakerBio,
+                e.OrganizerName, e.OrganizerContact, e.HallName, e.StartTime, e.EndTime, e.Capacity, e.RowCategories,
+                e.VipPrice, e.PremiumPrice, e.StandardPrice, e.OrganizerSharePercent, e.Status);
+        }
+
+        // old == null: yeni tədbir, bütün əsas sahələr "yeni dəyər" kimi qeyd olunur.
+        private static void Diff(AuditChangeList list, EventSnap? old, EventSnap now)
+        {
+            list.Diff("Başlıq", old?.Title, now.Title)
+                .Diff("Kateqoriya", old?.Category, now.Category)
+                .Diff("Zal", old?.HallName, now.HallName)
+                .Diff("Başlama", old?.Start, now.Start)
+                .Diff("Bitmə", old?.End, now.End)
+                .Diff("Tutum", old?.Capacity, now.Capacity)
+                .Diff("VIP qiymət", old?.Vip, now.Vip)
+                .Diff("Premium qiymət", old?.Premium, now.Premium)
+                .Diff("Standart qiymət", old?.Standard, now.Standard)
+                .Diff("Təşkilatçı payı (%)", old?.Share, now.Share)
+                .Diff("Natiq", old?.SpeakerName, now.SpeakerName)
+                .Diff("Natiqin vəzifəsi", old?.SpeakerTitle, now.SpeakerTitle)
+                .Diff("Təşkilatçı", old?.OrganizerName, now.OrganizerName)
+                .Diff("Təşkilatçı əlaqə", old?.OrganizerContact, now.OrganizerContact)
+                .Diff("Təsvir", old?.Description, now.Description)
+                .Diff("Proqram", old?.ProgramText, now.ProgramText)
+                .Diff("Natiq haqqında", old?.SpeakerBio, now.SpeakerBio)
+                .Diff("Sıra kateqoriyaları", old?.RowCategories, now.RowCategories)
+                .Diff("Status", old?.Status, now.Status);
         }
 
         private record EventData(

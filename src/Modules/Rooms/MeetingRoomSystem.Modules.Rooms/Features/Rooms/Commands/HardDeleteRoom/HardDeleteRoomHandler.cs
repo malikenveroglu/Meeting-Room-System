@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using MeetingRoomSystem.Modules.Rooms.Data;
 using MeetingRoomSystem.Modules.Rooms.Entities;
+using MeetingRoomSystem.Shared.Contracts;
 using MeetingRoomSystem.Shared.Exceptions;
 using Microsoft.AspNetCore.Hosting;
 using MeetingRoomSystem.Modules.Rooms.Endpoints;
@@ -13,11 +14,13 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.HardDeleteRoom
     {
         private readonly IRoomsDbContext _context;
         private readonly IWebHostEnvironment _env;
+        private readonly IMediator _mediator;
 
-        public HardDeleteRoomHandler(IRoomsDbContext context, IWebHostEnvironment env)
+        public HardDeleteRoomHandler(IRoomsDbContext context, IWebHostEnvironment env, IMediator mediator)
         {
             _context = context;
             _env = env;
+            _mediator = mediator;
         }
 
         public async Task<HardDeleteRoomResponse> Handle(HardDeleteRoomCommand request, CancellationToken cancellationToken)
@@ -44,7 +47,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.HardDeleteRoom
                 OriginalRoomId = room.Id,
                 Name = room.Name,
                 Capacity = room.Capacity,
-                FloorId = room.FloorId, 
+                FloorId = room.FloorId,
                 FloorName = room.Floor.Name,
                 EquipmentNamesJson = JsonSerializer.Serialize(equipmentNames),
                 DeletedAt = DateTime.UtcNow,
@@ -60,6 +63,13 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.HardDeleteRoom
             _context.Rooms.Remove(room);
 
             await _context.SaveChangesAsync(cancellationToken);
+
+            var changes = new AuditChangeList()
+                .Set("Ad", log.Name)
+                .Set("Mərtəbə", log.FloorName);
+            await _mediator.Publish(
+                new AuditNotification(AuditEntityTypes.Room, log.OriginalRoomId, log.Name, AuditActions.Deleted, changes.Items),
+                cancellationToken);
 
             foreach (var url in photoUrls)
                 PhotoStorage.DeleteIfExists(url, _env);

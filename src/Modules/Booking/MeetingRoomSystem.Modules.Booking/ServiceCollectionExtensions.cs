@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using MeetingRoomSystem.Modules.Booking.Data;
 using MeetingRoomSystem.Modules.Booking.Services;
+using MeetingRoomSystem.Modules.Booking.Services.Audit;
 using MeetingRoomSystem.Modules.Booking.Services.Coworking;
 using MeetingRoomSystem.Modules.Booking.Services.Events;
 using MeetingRoomSystem.Modules.Booking.Services.Notifications;
@@ -26,6 +27,7 @@ namespace MeetingRoomSystem.Modules.Booking
 
             services.AddHttpContextAccessor();
             services.AddScoped<IBookingAudit, BookingAudit>();
+            services.AddScoped<IAuditTrail, AuditTrail>();
             services.AddScoped<IBookingNotifier, BookingNotifier>();
 
             services.AddSingleton<ICoworkingQrService, CoworkingQrService>();

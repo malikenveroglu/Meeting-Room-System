@@ -50,6 +50,9 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.UpdateRoom
                 throw new NotFoundException("Seçilmiş avadanlıqlardan biri və ya bir neçəsi tapılmadı.");
 
             var oldName = room.Name;
+            var oldCapacity = room.Capacity;
+            var oldFloorId = room.FloorId;
+            var oldEquipmentIds = room.RoomEquipments.Select(re => re.EquipmentId).ToList();
             room.Name = request.Name;
             room.Capacity = request.Capacity;
             room.FloorId = request.FloorId;
@@ -66,10 +69,28 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.UpdateRoom
             if (!string.Equals(oldName, room.Name, StringComparison.Ordinal))
                 await _mediator.Publish(new RoomRenamedNotification(room.Id, room.Name), cancellationToken);
 
-            var equipmentNames = await _context.Equipment
-                .Where(e => distinctEquipmentIds.Contains(e.Id))
+            var allIds = distinctEquipmentIds.Union(oldEquipmentIds).ToList();
+            var knownEquipment = await _context.Equipment
+                .Where(e => allIds.Contains(e.Id))
                 .Select(e => new EquipmentItem(e.Id, e.Name))
                 .ToListAsync(cancellationToken);
+            var equipmentNames = knownEquipment.Where(e => distinctEquipmentIds.Contains(e.Id)).ToList();
+
+            var changes = new AuditChangeList()
+                .Diff("Ad", oldName, room.Name)
+                .Diff("Tutum", oldCapacity, room.Capacity);
+            if (oldFloorId != room.FloorId)
+            {
+                var oldFloorName = _context.Floors.FirstOrDefault(f => f.Id == oldFloorId)?.Name ?? $"#{oldFloorId}";
+                changes.Diff("Mərtəbə", oldFloorName, floor.Name);
+            }
+            changes.Diff("Avadanlıq",
+                string.Join(", ", knownEquipment.Where(e => oldEquipmentIds.Contains(e.Id)).Select(e => e.Name).OrderBy(n => n)),
+                string.Join(", ", equipmentNames.Select(e => e.Name).OrderBy(n => n)));
+            if (changes.Count > 0)
+                await _mediator.Publish(
+                    new AuditNotification(AuditEntityTypes.Room, room.Id, room.Name, AuditActions.Updated, changes.Items),
+                    cancellationToken);
 
             var photos = room.Photos
                 .Select(p => new RoomPhotoResponse(p.Id, p.PhotoUrl, p.IsMain))

@@ -17,6 +17,7 @@ namespace MeetingRoomSystem.Modules.Booking.Data
         public DbSet<Event> Events { get; set; } = null!;
         public DbSet<EventOrder> EventOrders { get; set; } = null!;
         public DbSet<EventTicket> EventTickets { get; set; } = null!;
+        public DbSet<AuditEntry> AuditEntries { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder builder)
         {

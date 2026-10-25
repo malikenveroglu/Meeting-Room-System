@@ -1,0 +1,169 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Admin.AuditViewModel
+@{
+    var baku = TimeZoneInfo.FindSystemTimeZoneById("Asia/Baku");
+
+    string ActionLabel(string a) => a switch
+    {
+        "Created" => "Yaradıldı",
+        "Updated" => "Dəyişdirildi",
+        "Archived" => "Arxivləşdirildi",
+        "Restored" => "Arxivdən bərpa edildi",
+        "Deleted" => "Tam silindi",
+        "Cancelled" => "Ləğv edildi",
+        "ImageChanged" => "Şəkil dəyişdi",
+        _ => a,
+    };
+
+    string ActionBadge(string a) => a switch
+    {
+        "Created" or "Restored" => "text-bg-success",
+        "Archived" or "Cancelled" => "text-bg-warning",
+        "Deleted" => "text-bg-danger",
+        _ => "text-bg-primary",
+    };
+
+    string TypeLabel(string t) => t == "Room" ? "Otaq" : t == "Event" ? "Tədbir" : t;
+
+    string TypeIcon(string t) => t == "Room" ? "bi-door-open" : "bi-ticket-perforated";
+}
+
+@section Title {
+    Audit
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h3 class="mb-0">Audit izi</h3>
+        <small class="text-muted">Otaq və tədbirlərdə kim, nə vaxt, nəyi dəyişib. Bronların tarixçəsi bron səhifəsindədir.</small>
+    </div>
+    <a class="btn btn-sm btn-outline-secondary" asp-action="Index"><i class="bi bi-arrow-counterclockwise me-1"></i>Sıfırla</a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" asp-action="Index" class="row g-2 align-items-end">
+            <div class="col-6 col-md-2">
+                <label class="form-label small mb-1" for="auType">Növ</label>
+                <select id="auType" name="entityType" class="form-select form-select-sm">
+                    <option value="" selected="@(Model.EntityType == "")">Hamısı</option>
+                    <option value="Room" selected="@(Model.EntityType == "Room")">Otaq</option>
+                    <option value="Event" selected="@(Model.EntityType == "Event")">Tədbir</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small mb-1" for="auAction">Hərəkət</label>
+                <select id="auAction" name="kind" class="form-select form-select-sm">
+                    <option value="" selected="@(Model.Action == "")">Hamısı</option>
+                    @foreach (var a in new[] { "Created", "Updated", "Archived", "Restored", "Deleted", "Cancelled", "ImageChanged" })
+                    {
+                        <option value="@a" selected="@(Model.Action == a)">@ActionLabel(a)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small mb-1" for="auFrom">Tarixdən</label>
+                <input type="date" id="auFrom" name="from" value="@Model.From" class="form-control form-control-sm" />
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small mb-1" for="auTo">Tarixə qədər</label>
+                <input type="date" id="auTo" name="to" value="@Model.To" class="form-control form-control-sm" />
+            </div>
+            <div class="col-12 col-md-3">
+                <label class="form-label small mb-1" for="auSearch">Axtarış (ad, istifadəçi, dəyər)</label>
+                <input type="text" id="auSearch" name="search" value="@Model.Search" class="form-control form-control-sm" />
+            </div>
+            <div class="col-12 col-md-1 d-grid">
+                <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search"></i></button>
+            </div>
+            @if (Model.EntityId.HasValue)
+            {
+                <input type="hidden" name="entityId" value="@Model.EntityId" />
+            }
+        </form>
+    </div>
+</div>
+
+@if (Model.ApiError)
+{
+    <div class="alert alert-danger">Audit məlumatı API-dən alına bilmədi.</div>
+}
+else if (Model.Page.Items.Count == 0)
+{
+    <div class="alert alert-light border text-muted">Bu filtrlərə uyğun qeyd tapılmadı.</div>
+}
+else
+{
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th style="width:150px">Vaxt</th>
+                        <th style="width:150px">Kim</th>
+                        <th>Obyekt</th>
+                        <th style="width:170px">Hərəkət</th>
+                        <th>Dəyişikliklər</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in Model.Page.Items)
+                    {
+                        var local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(e.At, DateTimeKind.Utc), baku);
+                        <tr>
+                            <td class="text-nowrap small">@local.ToString("dd.MM.yyyy HH:mm:ss")</td>
+                            <td class="small">@(string.IsNullOrWhiteSpace(e.ActorName) ? "—" : e.ActorName)</td>
+                            <td>
+                                <i class="bi @TypeIcon(e.EntityType) text-muted me-1"></i>
+                                <span class="small text-muted">@TypeLabel(e.EntityType) #@e.EntityId</span><br />
+                                <a class="fw-semibold text-decoration-none" asp-action="Index" asp-route-entityType="@e.EntityType" asp-route-entityId="@e.EntityId">@e.EntityName</a>
+                            </td>
+                            <td><span class="badge @ActionBadge(e.Action)">@ActionLabel(e.Action)</span></td>
+                            <td class="small">
+                                @if (e.Changes.Count == 0)
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                                else
+                                {
+                                    <ul class="list-unstyled mb-0">
+                                        @foreach (var c in e.Changes)
+                                        {
+                                            <li>
+                                                <span class="text-muted">@c.Field:</span>
+                                                @if (c.OldValue == null && c.NewValue != null)
+                                                {
+                                                    <span class="fw-semibold">@c.NewValue</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-danger">@(c.OldValue ?? "boş")</span>
+                                                    <i class="bi bi-arrow-right mx-1"></i>
+                                                    <span class="text-success fw-semibold">@(c.NewValue ?? "boş")</span>
+                                                }
+                                            </li>
+                                        }
+                                    </ul>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <small class="text-muted">Cəmi @Model.Page.Total qeyd · səhifə @Model.Page.Page / @Model.TotalPages</small>
+            <div class="btn-group btn-group-sm">
+                @{
+                    var prev = Math.Max(1, Model.Page.Page - 1);
+                    var next = Math.Min(Model.TotalPages, Model.Page.Page + 1);
+                }
+                <a class="btn btn-outline-secondary @(Model.Page.Page <= 1 ? "disabled" : "")" asp-action="Index"
+                   asp-route-page="@prev" asp-route-entityType="@Model.EntityType" asp-route-entityId="@Model.EntityId" asp-route-kind="@Model.Action"
+                   asp-route-search="@Model.Search" asp-route-from="@Model.From" asp-route-to="@Model.To">‹ Əvvəlki</a>
+                <a class="btn btn-outline-secondary @(Model.Page.Page >= Model.TotalPages ? "disabled" : "")" asp-action="Index"
+                   asp-route-page="@next" asp-route-entityType="@Model.EntityType" asp-route-entityId="@Model.EntityId" asp-route-kind="@Model.Action"
+                   asp-route-search="@Model.Search" asp-route-from="@Model.From" asp-route-to="@Model.To">Növbəti ›</a>
+            </div>
+        </div>
+    </div>
+}

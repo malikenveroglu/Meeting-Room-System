@@ -1,6 +1,7 @@
 ﻿using MediatR;
 using Microsoft.EntityFrameworkCore;
 using MeetingRoomSystem.Modules.Rooms.Data;
+using MeetingRoomSystem.Shared.Contracts;
 using MeetingRoomSystem.Shared.Exceptions;
 
 namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.RestoreRoom
@@ -8,10 +9,12 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.RestoreRoom
     public class RestoreRoomHandler : IRequestHandler<RestoreRoomCommand, RestoreRoomResponse>
     {
         private readonly IRoomsDbContext _context;
+        private readonly IMediator _mediator;
 
-        public RestoreRoomHandler(IRoomsDbContext context)
+        public RestoreRoomHandler(IRoomsDbContext context, IMediator mediator)
         {
             _context = context;
+            _mediator = mediator;
         }
 
         public async Task<RestoreRoomResponse> Handle(RestoreRoomCommand request, CancellationToken cancellationToken)
@@ -35,6 +38,10 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.RestoreRoom
             room.IsDeleted = false;
             room.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync(cancellationToken);
+
+            await _mediator.Publish(
+                new AuditNotification(AuditEntityTypes.Room, room.Id, room.Name, AuditActions.Restored, Array.Empty<AuditChange>()),
+                cancellationToken);
 
             return new RestoreRoomResponse(true);
         }

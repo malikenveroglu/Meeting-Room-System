@@ -14,6 +14,7 @@ namespace MeetingRoomSystem.Modules.Booking.Data
         DbSet<Event> Events { get; }
         DbSet<EventOrder> EventOrders { get; }
         DbSet<EventTicket> EventTickets { get; }
+        DbSet<AuditEntry> AuditEntries { get; }
         DatabaseFacade Database { get; }
 
         Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
