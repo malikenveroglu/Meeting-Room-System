@@ -106,7 +106,7 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Events
             return new EventDetailsDto(
                 e.Id, e.Code, e.Title, e.Category, e.Description, e.ProgramText, e.ImageUrl,
                 e.StartTime, e.EndTime, e.HallName, e.SpeakerName, e.SpeakerTitle, e.SpeakerBio, e.OrganizerName,
-                e.Capacity, Math.Max(0, e.Capacity - takenLabels.Count), e.EndTime < now, e.Status, e.CancelReason, prices);
+                e.Capacity, Math.Max(0, e.Capacity - takenLabels.Count), e.EndTime < now, e.Status, e.CancelReason, prices, HoldMinutes);
         }
 
         public async Task<SeatMapDto> GetSeatMapAsync(long eventId, CancellationToken ct)
@@ -123,7 +123,7 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Events
             return new SeatMapDto(
                 e.Id, e.Code, e.Title, e.Category, e.StartTime, e.EndTime, e.HallName, e.SpeakerName, e.SpeakerTitle,
                 e.Capacity, SeatLayout.Rows(e.Capacity), e.RowCategories,
-                e.VipPrice, e.PremiumPrice, e.StandardPrice, taken, canSell, reason, MaxPerOrder);
+                e.VipPrice, e.PremiumPrice, e.StandardPrice, taken, canSell, reason, MaxPerOrder, HoldMinutes);
         }
 
 
