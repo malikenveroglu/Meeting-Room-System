@@ -115,7 +115,25 @@ else
                             <td>
                                 <i class="bi @TypeIcon(e.EntityType) text-muted me-1"></i>
                                 <span class="small text-muted">@TypeLabel(e.EntityType) #@e.EntityId</span><br />
-                                <a class="fw-semibold text-decoration-none" asp-action="Index" asp-route-entityType="@e.EntityType" asp-route-entityId="@e.EntityId">@e.EntityName</a>
+                                @if (e.EntityType == "Room" && e.Action != "Deleted")
+                                {
+                                    <button type="button" class="btn btn-link p-0 fw-semibold text-decoration-none text-start align-baseline"
+                                            title="Otağın bronlarını göstər"
+                                            data-bs-toggle="modal" data-bs-target="#roomBookingsModal"
+                                            data-room-name="@e.EntityName"
+                                            data-bookings-url="@Url.Action("Bookings", "Rooms", new { area = "Admin", id = e.EntityId })">
+                                        @e.EntityName
+                                    </button>
+                                }
+                                else if (e.EntityType == "Event" && e.Action != "Deleted")
+                                {
+                                    <a class="fw-semibold text-decoration-none" asp-area="Admin" asp-controller="Events" asp-action="Details" asp-route-id="@e.EntityId">@e.EntityName</a>
+                                }
+                                else
+                                {
+                                    <span class="fw-semibold">@e.EntityName</span>
+                                }
+                                <a class="ms-1 text-muted" title="Yalnız bu obyektin tarixçəsi" asp-action="Index" asp-route-entityType="@e.EntityType" asp-route-entityId="@e.EntityId"><i class="bi bi-funnel"></i></a>
                             </td>
                             <td><span class="badge @ActionBadge(e.Action)">@ActionLabel(e.Action)</span></td>
                             <td class="small">
@@ -167,3 +185,5 @@ else
         </div>
     </div>
 }
+
+@await Html.PartialAsync("_RoomBookingsModal")

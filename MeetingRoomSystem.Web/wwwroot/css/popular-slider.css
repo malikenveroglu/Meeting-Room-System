@@ -91,3 +91,60 @@
         transform: none;
     }
 }
+
+
+/* Otaq kartlarındakı kimi sarı «fənər» çərçivəsi: işıqlı kontur, parıltı və künc işarələri */
+.pr-stage .cw-viewport {
+    box-shadow: 0 0 0 1.5px var(--lantern, #F2C14E), 0 0 30px rgba(242,193,78,.32), 0 26px 60px rgba(0,0,0,.5);
+    transition: box-shadow .3s ease;
+}
+
+    .pr-stage .cw-viewport:hover {
+        box-shadow: 0 0 0 1.5px var(--lantern, #F2C14E), 0 0 42px rgba(242,193,78,.5), 0 26px 60px rgba(0,0,0,.55);
+    }
+
+    .pr-stage .cw-viewport::before, .pr-stage .cw-viewport::after {
+        content: "";
+        position: absolute;
+        top: 14px;
+        width: 40px;
+        height: 40px;
+        z-index: 5;
+        pointer-events: none;
+        border: 2px solid var(--lantern, #F2C14E);
+        border-bottom: 0;
+    }
+
+    .pr-stage .cw-viewport::before {
+        left: 14px;
+        border-right: 0;
+        border-radius: 14px 0 0 0;
+    }
+
+    .pr-stage .cw-viewport::after {
+        right: 14px;
+        border-left: 0;
+        border-radius: 0 14px 0 0;
+    }
+
+@media (max-width: 700px) {
+    .pr-stage .cw-viewport::before, .pr-stage .cw-viewport::after {
+        top: 10px;
+        width: 28px;
+        height: 28px;
+    }
+
+    .pr-stage .cw-viewport::before {
+        left: 10px;
+    }
+
+    .pr-stage .cw-viewport::after {
+        right: 10px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pr-stage .cw-viewport {
+        transition: none;
+    }
+}
