@@ -1,4 +1,5 @@
 using MediatR;
+using MeetingRoomSystem.Shared.Contracts;
 using MeetingRoomSystem.Modules.Rooms.Data;
 using MeetingRoomSystem.Shared.Exceptions;
 using Microsoft.EntityFrameworkCore;
@@ -9,9 +10,11 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.CreateEqui
     public class CreateEquipmentHandler : IRequestHandler<CreateEquipmentCommand, EquipmentResponse>
     {
         private readonly IRoomsDbContext _context;
+        private readonly IMediator _mediator;
 
-        public CreateEquipmentHandler(IRoomsDbContext context)
+        public CreateEquipmentHandler(IRoomsDbContext context, IMediator mediator)
         {
+            _mediator = mediator;
             _context = context;
         }
 
@@ -37,6 +40,15 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.CreateEqui
 
             _context.Equipment.Add(equipment);
             await _context.SaveChangesAsync(cancellationToken);
+
+
+            var createChanges = new AuditChangeList()
+                .Set("Ad", equipment.Name)
+                .Set("Otaq növləri", EquipmentAuditText.Types(equipment.DefaultRoomTypes))
+                .Set("Səviyyələr", EquipmentAuditText.Tiers(equipment.DefaultTiers));
+            await _mediator.Publish(
+                new AuditNotification(AuditEntityTypes.Equipment, equipment.Id, equipment.Name, AuditActions.Created, createChanges.Items),
+                cancellationToken);
 
             return new EquipmentResponse(equipment.Id, equipment.Name, equipment.PhotoUrl, equipment.DefaultRoomTypes, equipment.DefaultTiers);
         }

@@ -11,20 +11,43 @@
         "Deleted" => "Tam silindi",
         "Cancelled" => "Ləğv edildi",
         "ImageChanged" => "Şəkil dəyişdi",
+        "MainPhotoChanged" => "Əsas şəkil dəyişdi",
+        "Blocked" => "Bloklandı",
+        "Unblocked" => "Blokdan çıxarıldı",
+        "Hidden" => "Gizlədildi",
+        "Shown" => "Yenidən göstərildi",
         _ => a,
     };
 
     string ActionBadge(string a) => a switch
     {
-        "Created" or "Restored" => "text-bg-success",
-        "Archived" or "Cancelled" => "text-bg-warning",
+        "Created" or "Restored" or "Unblocked" or "Shown" => "text-bg-success",
+        "Archived" or "Cancelled" or "Blocked" or "Hidden" => "text-bg-warning",
         "Deleted" => "text-bg-danger",
         _ => "text-bg-primary",
     };
 
-    string TypeLabel(string t) => t == "Room" ? "Otaq" : t == "Event" ? "Tədbir" : t;
+    string TypeLabel(string t) => t switch
+    {
+        "Room" => "Otaq",
+        "Event" => "Tədbir",
+        "Floor" => "Mərtəbə",
+        "Equipment" => "Avadanlıq",
+        "User" => "İstifadəçi",
+        "Review" => "Rəy",
+        _ => t,
+    };
 
-    string TypeIcon(string t) => t == "Room" ? "bi-door-open" : "bi-ticket-perforated";
+    string TypeIcon(string t) => t switch
+    {
+        "Room" => "bi-door-open",
+        "Event" => "bi-ticket-perforated",
+        "Floor" => "bi-layers",
+        "Equipment" => "bi-tools",
+        "User" => "bi-person",
+        "Review" => "bi-star",
+        _ => "bi-circle",
+    };
 }
 
 @section Title {
@@ -48,13 +71,17 @@
                     <option value="" selected="@(Model.EntityType == "")">Hamısı</option>
                     <option value="Room" selected="@(Model.EntityType == "Room")">Otaq</option>
                     <option value="Event" selected="@(Model.EntityType == "Event")">Tədbir</option>
+                    <option value="Floor" selected="@(Model.EntityType == "Floor")">Mərtəbə</option>
+                    <option value="Equipment" selected="@(Model.EntityType == "Equipment")">Avadanlıq</option>
+                    <option value="User" selected="@(Model.EntityType == "User")">İstifadəçi</option>
+                    <option value="Review" selected="@(Model.EntityType == "Review")">Rəy</option>
                 </select>
             </div>
             <div class="col-6 col-md-2">
                 <label class="form-label small mb-1" for="auAction">Hərəkət</label>
                 <select id="auAction" name="kind" class="form-select form-select-sm">
                     <option value="" selected="@(Model.Action == "")">Hamısı</option>
-                    @foreach (var a in new[] { "Created", "Updated", "Archived", "Restored", "Deleted", "Cancelled", "ImageChanged" })
+                    @foreach (var a in new[] { "Created", "Updated", "Archived", "Restored", "Deleted", "Cancelled", "ImageChanged", "MainPhotoChanged", "Blocked", "Unblocked", "Hidden", "Shown" })
                     {
                         <option value="@a" selected="@(Model.Action == a)">@ActionLabel(a)</option>
                     }
@@ -78,6 +105,10 @@
             @if (Model.EntityId.HasValue)
             {
                 <input type="hidden" name="entityId" value="@Model.EntityId" />
+            }
+            @if (!string.IsNullOrEmpty(Model.EntityKey))
+            {
+                <input type="hidden" name="entityKey" value="@Model.EntityKey" />
             }
         </form>
     </div>
@@ -114,26 +145,36 @@ else
                             <td class="small">@(string.IsNullOrWhiteSpace(e.ActorName) ? "—" : e.ActorName)</td>
                             <td>
                                 <i class="bi @TypeIcon(e.EntityType) text-muted me-1"></i>
-                                <span class="small text-muted">@TypeLabel(e.EntityType) #@e.EntityId</span><br />
+                                <span class="small text-muted">@TypeLabel(e.EntityType)@(e.EntityType == "User" || e.EntityType == "Review" ? "" : " #" + e.EntityId)</span><br />
                                 @if (e.EntityType == "Room" && e.Action != "Deleted")
                                 {
                                     <button type="button" class="btn btn-link p-0 fw-semibold text-decoration-none text-start align-baseline"
                                             title="Otağın bronlarını göstər"
                                             data-bs-toggle="modal" data-bs-target="#roomBookingsModal"
                                             data-room-name="@e.EntityName"
-                                            data-bookings-url="@Url.Action("Bookings", "Rooms", new { area = "Admin", id = e.EntityId })">
-                                        @e.EntityName
-                                    </button>
+                                            data-bookings-url="@Url.Action("Bookings", "Rooms", new { area = "Admin", id = e.EntityId })">@e.EntityName</button>
                                 }
                                 else if (e.EntityType == "Event" && e.Action != "Deleted")
                                 {
                                     <a class="fw-semibold text-decoration-none" asp-area="Admin" asp-controller="Events" asp-action="Details" asp-route-id="@e.EntityId">@e.EntityName</a>
                                 }
+                                else if (e.EntityType == "Floor" && e.Action != "Deleted")
+                                {
+                                    <a class="fw-semibold text-decoration-none" asp-area="Admin" asp-controller="Floors" asp-action="Edit" asp-route-id="@e.EntityId">@e.EntityName</a>
+                                }
+                                else if (e.EntityType == "Equipment" && e.Action != "Deleted")
+                                {
+                                    <a class="fw-semibold text-decoration-none" asp-area="Admin" asp-controller="Equipment" asp-action="Edit" asp-route-id="@e.EntityId">@e.EntityName</a>
+                                }
+                                else if (e.EntityType == "User" && !string.IsNullOrEmpty(e.EntityKey))
+                                {
+                                    <a class="fw-semibold text-decoration-none" asp-area="Admin" asp-controller="Users" asp-action="Details" asp-route-id="@e.EntityKey">@e.EntityName</a>
+                                }
                                 else
                                 {
                                     <span class="fw-semibold">@e.EntityName</span>
                                 }
-                                <a class="ms-1 text-muted" title="Yalnız bu obyektin tarixçəsi" asp-action="Index" asp-route-entityType="@e.EntityType" asp-route-entityId="@e.EntityId"><i class="bi bi-funnel"></i></a>
+                                <a class="ms-1 text-muted" title="Yalnız bu obyektin tarixçəsi" asp-action="Index" asp-route-entityType="@e.EntityType" asp-route-entityId="@(string.IsNullOrEmpty(e.EntityKey) ? e.EntityId.ToString() : null)" asp-route-entityKey="@e.EntityKey"><i class="bi bi-funnel"></i></a>
                             </td>
                             <td><span class="badge @ActionBadge(e.Action)">@ActionLabel(e.Action)</span></td>
                             <td class="small">
@@ -176,10 +217,10 @@ else
                     var next = Math.Min(Model.TotalPages, Model.Page.Page + 1);
                 }
                 <a class="btn btn-outline-secondary @(Model.Page.Page <= 1 ? "disabled" : "")" asp-action="Index"
-                   asp-route-page="@prev" asp-route-entityType="@Model.EntityType" asp-route-entityId="@Model.EntityId" asp-route-kind="@Model.Action"
+                   asp-route-page="@prev" asp-route-entityType="@Model.EntityType" asp-route-entityId="@Model.EntityId" asp-route-entityKey="@Model.EntityKey" asp-route-kind="@Model.Action"
                    asp-route-search="@Model.Search" asp-route-from="@Model.From" asp-route-to="@Model.To">‹ Əvvəlki</a>
                 <a class="btn btn-outline-secondary @(Model.Page.Page >= Model.TotalPages ? "disabled" : "")" asp-action="Index"
-                   asp-route-page="@next" asp-route-entityType="@Model.EntityType" asp-route-entityId="@Model.EntityId" asp-route-kind="@Model.Action"
+                   asp-route-page="@next" asp-route-entityType="@Model.EntityType" asp-route-entityId="@Model.EntityId" asp-route-entityKey="@Model.EntityKey" asp-route-kind="@Model.Action"
                    asp-route-search="@Model.Search" asp-route-from="@Model.From" asp-route-to="@Model.To">Növbəti ›</a>
             </div>
         </div>

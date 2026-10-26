@@ -23,12 +23,13 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
 
         [HttpGet]
         public async Task<IActionResult> Index(
-            string? entityType, long? entityId, string? kind, string? search, string? from, string? to, int page = 1)
+            string? entityType, long? entityId, string? entityKey, string? kind, string? search, string? from, string? to, int page = 1)
         {
             var vm = new AuditViewModel
             {
-                EntityType = entityType is "Room" or "Event" ? entityType : string.Empty,
+                EntityType = entityType is "Room" or "Event" or "Floor" or "Equipment" or "User" or "Review" ? entityType : string.Empty,
                 EntityId = entityId,
+                EntityKey = entityKey,
                 Action = kind ?? string.Empty,
                 Search = search,
                 From = from,
@@ -38,6 +39,7 @@ namespace MeetingRoomSystem.Web.Areas.Admin.Controllers
             var parts = new List<string> { $"page={Math.Max(1, page)}", "pageSize=30" };
             if (!string.IsNullOrEmpty(vm.EntityType)) parts.Add($"entityType={vm.EntityType}");
             if (entityId.HasValue) parts.Add($"entityId={entityId.Value}");
+            if (!string.IsNullOrWhiteSpace(entityKey)) parts.Add($"entityKey={Uri.EscapeDataString(entityKey)}");
             if (!string.IsNullOrWhiteSpace(kind)) parts.Add($"action={Uri.EscapeDataString(kind)}");
             if (!string.IsNullOrWhiteSpace(search)) parts.Add($"search={Uri.EscapeDataString(search.Trim())}");
 

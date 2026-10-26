@@ -1,4 +1,5 @@
 ﻿using MediatR;
+using MeetingRoomSystem.Shared.Contracts;
 using Microsoft.EntityFrameworkCore;
 using MeetingRoomSystem.Modules.Rooms.Data;
 using MeetingRoomSystem.Modules.Rooms.Entities;
@@ -12,9 +13,11 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.HardDelete
     {
         private readonly IRoomsDbContext _context;
         private readonly IWebHostEnvironment _env;
+        private readonly IMediator _mediator;
 
-        public HardDeleteEquipmentHandler(IRoomsDbContext context, IWebHostEnvironment env)
+        public HardDeleteEquipmentHandler(IRoomsDbContext context, IWebHostEnvironment env, IMediator mediator)
         {
+            _mediator = mediator;
             _context = context;
             _env = env;
         }
@@ -61,6 +64,10 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.HardDelete
             await _context.SaveChangesAsync(cancellationToken);
 
             PhotoStorage.DeleteIfExists(photoUrl, _env);
+
+            await _mediator.Publish(
+                new AuditNotification(AuditEntityTypes.Equipment, log.OriginalEquipmentId, log.Name, AuditActions.Deleted, new AuditChangeList().Set("Ad", log.Name).Items),
+                cancellationToken);
 
             return new HardDeleteEquipmentResponse(true);
         }

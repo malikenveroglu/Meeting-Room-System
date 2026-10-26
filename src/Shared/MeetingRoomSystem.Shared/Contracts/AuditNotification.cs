@@ -10,12 +10,17 @@ namespace MeetingRoomSystem.Shared.Contracts
         long EntityId,
         string EntityName,
         string Action,
-        IReadOnlyList<AuditChange> Changes) : INotification;
+        IReadOnlyList<AuditChange> Changes,
+        string? EntityKey = null) : INotification;
 
     public static class AuditEntityTypes
     {
         public const string Room = "Room";
         public const string Event = "Event";
+        public const string Floor = "Floor";
+        public const string Equipment = "Equipment";
+        public const string User = "User";
+        public const string Review = "Review";
     }
 
     public static class AuditActions
@@ -27,6 +32,11 @@ namespace MeetingRoomSystem.Shared.Contracts
         public const string Deleted = "Deleted";
         public const string Cancelled = "Cancelled";
         public const string ImageChanged = "ImageChanged";
+        public const string MainPhotoChanged = "MainPhotoChanged";
+        public const string Blocked = "Blocked";
+        public const string Unblocked = "Unblocked";
+        public const string Hidden = "Hidden";
+        public const string Shown = "Shown";
     }
 
     public class AuditChangeList
@@ -49,7 +59,8 @@ namespace MeetingRoomSystem.Shared.Contracts
 
         public AuditChangeList Set(string field, object? value)
         {
-            _items.Add(new AuditChange(field, null, Format(value)));
+            var formatted = Format(value);
+            if (formatted != null) _items.Add(new AuditChange(field, null, formatted));
             return this;
         }
 
