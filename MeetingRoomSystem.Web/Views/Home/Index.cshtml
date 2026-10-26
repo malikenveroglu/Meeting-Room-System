@@ -234,35 +234,8 @@
     </div>
 </section>
 
-<section class="finale">
-    <div class="rainbow" aria-hidden="true">
-        <svg viewBox="0 0 400 210">
-            <g fill="none" stroke-width="14">
-                <path d="M16 210a184 184 0 0 1 368 0" stroke="#E4572E" />
-                <path d="M30 210a170 170 0 0 1 340 0" stroke="#F2A541" />
-                <path d="M44 210a156 156 0 0 1 312 0" stroke="#F2D45C" />
-                <path d="M58 210a142 142 0 0 1 284 0" stroke="#7FC6A4" />
-                <path d="M72 210a128 128 0 0 1 256 0" stroke="#4E9FD8" />
-                <path d="M86 210a114 114 0 0 1 228 0" stroke="#7C6FD6" />
-            </g>
-            <g transform="translate(172 92)">
-                <g class="dove">
-                    <path d="M0 14c8-12 22-14 34-8 8-10 20-12 28-6-6 2-10 6-12 10 10 2 16 8 18 14-10-4-20-4-30 0-8 6-24 8-38-2z" fill="#fff" stroke="#d8d2c0" stroke-width="1" />
-                    <path d="M62 20c10-2 16 0 22 6" fill="none" stroke="#6E8B3D" stroke-width="2" stroke-linecap="round" />
-                    <ellipse cx="72" cy="20" rx="3" ry="1.6" fill="#6E8B3D" /><ellipse cx="78" cy="23" rx="3" ry="1.6" fill="#6E8B3D" />
-                </g>
-            </g>
-        </svg>
-    </div>
-    <div class="container finale-inner">
-        <h2>Tufan bitdi. <em>Yerin hazırdır.</em></h2>
-        <p>Aylıq ofis və ya coworking üçün bizə yazın, sizə ən yaxşı kayutanı ayıraq.</p>
-        <div class="hero-actions center-actions">
-            <a asp-controller="Contact" asp-action="Index" class="btn btn-dark">Bizimlə əlaqə</a>
-            <a href="/Rooms" class="btn btn-outline-dark">Otaqlara bax</a>
-        </div>
-    </div>
-</section>
+<partial name="_HomeFinale" />
+
 
 @section Scripts {
     <script src="~/js/ark-decks.js" asp-append-version="true"></script>
