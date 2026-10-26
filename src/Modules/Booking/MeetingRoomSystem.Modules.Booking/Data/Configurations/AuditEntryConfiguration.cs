@@ -15,6 +15,7 @@ namespace MeetingRoomSystem.Modules.Booking.Data.Configurations
             builder.Property(a => a.ActorId).HasMaxLength(450);
             builder.Property(a => a.ActorName).HasMaxLength(200);
             builder.Property(a => a.EntityType).IsRequired().HasMaxLength(50);
+            builder.Property(a => a.EntityKey).HasMaxLength(450);
             builder.Property(a => a.EntityName).IsRequired().HasMaxLength(300);
             builder.Property(a => a.Action).IsRequired().HasMaxLength(50);
             builder.Property(a => a.ChangesJson);

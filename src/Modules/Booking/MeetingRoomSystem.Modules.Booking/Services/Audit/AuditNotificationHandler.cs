@@ -15,6 +15,6 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Audit
         public Task Handle(AuditNotification notification, CancellationToken cancellationToken) =>
             _audit.RecordAsync(
                 notification.EntityType, notification.EntityId, notification.EntityName,
-                notification.Action, notification.Changes, cancellationToken);
+                notification.Action, notification.Changes, cancellationToken, notification.EntityKey);
     }
 }

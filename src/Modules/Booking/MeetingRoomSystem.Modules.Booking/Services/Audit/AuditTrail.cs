@@ -10,7 +10,7 @@ using MeetingRoomSystem.Shared.Contracts;
 namespace MeetingRoomSystem.Modules.Booking.Services.Audit
 {
     public record AuditEntryDto(
-        long Id, DateTime At, string? ActorName, string EntityType, long EntityId, string EntityName,
+        long Id, DateTime At, string? ActorName, string EntityType, long EntityId, string? EntityKey, string EntityName,
         string Action, IReadOnlyList<AuditChange> Changes);
 
     public record AuditPageDto(IReadOnlyList<AuditEntryDto> Items, int Total, int Page, int PageSize);
@@ -19,10 +19,10 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Audit
     {
         Task RecordAsync(
             string entityType, long entityId, string entityName, string action,
-            IReadOnlyList<AuditChange> changes, CancellationToken ct = default);
+            IReadOnlyList<AuditChange> changes, CancellationToken ct = default, string? entityKey = null);
 
         Task<AuditPageDto> ListAsync(
-            string? entityType, long? entityId, string? action, string? search,
+            string? entityType, long? entityId, string? entityKey, string? action, string? search,
             DateTime? fromUtc, DateTime? toUtc, int page, int pageSize, CancellationToken ct);
     }
 
@@ -43,7 +43,7 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Audit
 
         public async Task RecordAsync(
             string entityType, long entityId, string entityName, string action,
-            IReadOnlyList<AuditChange> changes, CancellationToken ct = default)
+            IReadOnlyList<AuditChange> changes, CancellationToken ct = default, string? entityKey = null)
         {
             try
             {
@@ -63,6 +63,7 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Audit
                     ActorName = actorName,
                     EntityType = entityType,
                     EntityId = entityId,
+                    EntityKey = Trim(entityKey, 450),
                     EntityName = Trim(entityName, 300) ?? string.Empty,
                     Action = action,
                     ChangesJson = changes.Count == 0 ? null : JsonSerializer.Serialize(changes, Json),
@@ -77,7 +78,7 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Audit
         }
 
         public async Task<AuditPageDto> ListAsync(
-            string? entityType, long? entityId, string? action, string? search,
+            string? entityType, long? entityId, string? entityKey, string? action, string? search,
             DateTime? fromUtc, DateTime? toUtc, int page, int pageSize, CancellationToken ct)
         {
             page = Math.Max(1, page);
@@ -87,6 +88,7 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Audit
 
             if (!string.IsNullOrWhiteSpace(entityType)) query = query.Where(a => a.EntityType == entityType);
             if (entityId.HasValue) query = query.Where(a => a.EntityId == entityId.Value);
+            if (!string.IsNullOrWhiteSpace(entityKey)) query = query.Where(a => a.EntityKey == entityKey);
             if (!string.IsNullOrWhiteSpace(action)) query = query.Where(a => a.Action == action);
             if (fromUtc.HasValue) query = query.Where(a => a.At >= fromUtc.Value);
             if (toUtc.HasValue) query = query.Where(a => a.At < toUtc.Value);
@@ -104,7 +106,7 @@ namespace MeetingRoomSystem.Modules.Booking.Services.Audit
                 .ToListAsync(ct);
 
             var items = rows.Select(a => new AuditEntryDto(
-                a.Id, DateTime.SpecifyKind(a.At, DateTimeKind.Utc), a.ActorName, a.EntityType, a.EntityId, a.EntityName,
+                a.Id, DateTime.SpecifyKind(a.At, DateTimeKind.Utc), a.ActorName, a.EntityType, a.EntityId, a.EntityKey, a.EntityName,
                 a.Action, ReadChanges(a.ChangesJson))).ToList();
 
             return new AuditPageDto(items, total, page, pageSize);

@@ -1,4 +1,5 @@
 using MediatR;
+using MeetingRoomSystem.Shared.Contracts;
 using MeetingRoomSystem.Modules.Rooms.Data;
 using MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.CreateEquipment;
 using MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.DeleteEquipment;
@@ -95,7 +96,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
         }
 
         private static async Task<IResult> UploadEquipmentPhoto(
-            long id, IFormFile photo, IRoomsDbContext context, IWebHostEnvironment env, CancellationToken cancellationToken)
+            long id, IFormFile photo, IRoomsDbContext context, IWebHostEnvironment env, IMediator mediator, CancellationToken cancellationToken)
         {
             var equipment = await context.Equipment.FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
             if (equipment == null)
@@ -105,25 +106,40 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
             if (savedUrl == null)
                 return Results.BadRequest(new { error = "Yalnız jpg, jpeg, png və ya webp formatlı, 5MB-dan kiçik şəkil yükləyə bilərsiniz." });
 
+            var hadPhoto = !string.IsNullOrWhiteSpace(equipment.PhotoUrl);
             PhotoStorage.DeleteIfExists(equipment.PhotoUrl, env);
             equipment.PhotoUrl = savedUrl;
             equipment.UpdatedAt = DateTime.UtcNow;
             await context.SaveChangesAsync(cancellationToken);
 
+            var uploaded = new AuditChangeList().Diff("Şəkil", hadPhoto ? "var" : "yoxdur", hadPhoto ? "dəyişdirildi" : "əlavə edildi");
+            await mediator.Publish(
+                new AuditNotification(AuditEntityTypes.Equipment, equipment.Id, equipment.Name, AuditActions.ImageChanged, uploaded.Items),
+                cancellationToken);
+
             return Results.Ok(new { photoUrl = equipment.PhotoUrl });
         }
 
         private static async Task<IResult> DeleteEquipmentPhoto(
-            long id, IRoomsDbContext context, IWebHostEnvironment env, CancellationToken cancellationToken)
+            long id, IRoomsDbContext context, IWebHostEnvironment env, IMediator mediator, CancellationToken cancellationToken)
         {
             var equipment = await context.Equipment.FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
             if (equipment == null)
                 return Results.NotFound(new { error = "Avadanlıq tapılmadı." });
 
+            var hadPhotoBefore = !string.IsNullOrWhiteSpace(equipment.PhotoUrl);
             PhotoStorage.DeleteIfExists(equipment.PhotoUrl, env);
             equipment.PhotoUrl = null;
             equipment.UpdatedAt = DateTime.UtcNow;
             await context.SaveChangesAsync(cancellationToken);
+
+            if (hadPhotoBefore)
+            {
+                var removed = new AuditChangeList().Diff("Şəkil", "var", "silindi");
+                await mediator.Publish(
+                    new AuditNotification(AuditEntityTypes.Equipment, equipment.Id, equipment.Name, AuditActions.ImageChanged, removed.Items),
+                    cancellationToken);
+            }
 
             return Results.Ok(new { photoUrl = (string?)null });
         }

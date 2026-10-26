@@ -14,6 +14,7 @@
         public string? ActorName { get; set; }
         public string EntityType { get; set; } = string.Empty;
         public long EntityId { get; set; }
+        public string? EntityKey { get; set; }
         public string EntityName { get; set; } = string.Empty;
         public string Action { get; set; } = string.Empty;
         public List<AuditChangeDto> Changes { get; set; } = new();
@@ -31,6 +32,7 @@
     {
         public string EntityType { get; set; } = string.Empty;
         public long? EntityId { get; set; }
+        public string? EntityKey { get; set; }
         public string Action { get; set; } = string.Empty;
         public string? Search { get; set; }
         public string? From { get; set; }

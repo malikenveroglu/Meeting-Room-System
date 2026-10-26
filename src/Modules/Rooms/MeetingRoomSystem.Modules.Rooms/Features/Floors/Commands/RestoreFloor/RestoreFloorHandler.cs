@@ -1,4 +1,5 @@
 ﻿using MediatR;
+using MeetingRoomSystem.Shared.Contracts;
 using MeetingRoomSystem.Modules.Rooms.Data;
 using MeetingRoomSystem.Shared.Exceptions;
 using Microsoft.EntityFrameworkCore;
@@ -8,9 +9,11 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Floors.Commands.RestoreFloor
     public class RestoreFloorHandler : IRequestHandler<RestoreFloorCommand, RestoreFloorResponse>
     {
         private readonly IRoomsDbContext _context;
+        private readonly IMediator _mediator;
 
-        public RestoreFloorHandler(IRoomsDbContext context)
+        public RestoreFloorHandler(IRoomsDbContext context, IMediator mediator)
         {
+            _mediator = mediator;
             _context = context;
         }
 
@@ -29,6 +32,11 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Floors.Commands.RestoreFloor
             floor.IsDeleted = false;
             floor.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync(cancellationToken);
+
+
+            await _mediator.Publish(
+                new AuditNotification(AuditEntityTypes.Floor, floor.Id, floor.Name, AuditActions.Restored, Array.Empty<AuditChange>()),
+                cancellationToken);
 
             return new RestoreFloorResponse(true);
         }

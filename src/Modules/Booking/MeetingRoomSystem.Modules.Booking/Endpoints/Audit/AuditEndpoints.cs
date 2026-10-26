@@ -13,9 +13,9 @@ namespace MeetingRoomSystem.Modules.Booking.Endpoints
 
             group.MapGet("/", async (
                 IAuditTrail audit, CancellationToken ct,
-                string? entityType = null, long? entityId = null, string? action = null, string? search = null,
+                string? entityType = null, long? entityId = null, string? entityKey = null, string? action = null, string? search = null,
                 DateTime? from = null, DateTime? to = null, int page = 1, int pageSize = 30) =>
-                Results.Ok(await audit.ListAsync(entityType, entityId, action, search, from, to, page, pageSize, ct)));
+                Results.Ok(await audit.ListAsync(entityType, entityId, entityKey, action, search, from, to, page, pageSize, ct)));
         }
     }
 }

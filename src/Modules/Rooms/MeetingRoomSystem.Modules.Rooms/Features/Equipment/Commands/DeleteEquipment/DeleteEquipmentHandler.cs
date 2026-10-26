@@ -1,4 +1,5 @@
 using MediatR;
+using MeetingRoomSystem.Shared.Contracts;
 using MeetingRoomSystem.Modules.Rooms.Data;
 using MeetingRoomSystem.Shared.Exceptions;
 using Microsoft.EntityFrameworkCore;
@@ -8,9 +9,11 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.DeleteEqui
     public class DeleteEquipmentHandler : IRequestHandler<DeleteEquipmentCommand, DeleteEquipmentResponse>
     {
         private readonly IRoomsDbContext _context;
+        private readonly IMediator _mediator;
 
-        public DeleteEquipmentHandler(IRoomsDbContext context)
+        public DeleteEquipmentHandler(IRoomsDbContext context, IMediator mediator)
         {
+            _mediator = mediator;
             _context = context;
         }
 
@@ -38,6 +41,11 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Equipment.Commands.DeleteEqui
             equipment.IsDeleted = true;
             equipment.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync(cancellationToken);
+
+
+            await _mediator.Publish(
+                new AuditNotification(AuditEntityTypes.Equipment, equipment.Id, equipment.Name, AuditActions.Archived, Array.Empty<AuditChange>()),
+                cancellationToken);
 
             return new DeleteEquipmentResponse(true);
         }

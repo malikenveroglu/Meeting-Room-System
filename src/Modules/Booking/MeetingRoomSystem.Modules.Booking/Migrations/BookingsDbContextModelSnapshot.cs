@@ -53,6 +53,10 @@ namespace MeetingRoomSystem.Modules.Booking.Migrations
                     b.Property<long>("EntityId")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("EntityKey")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<string>("EntityName")
                         .IsRequired()
                         .HasMaxLength(300)

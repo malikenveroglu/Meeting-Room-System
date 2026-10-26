@@ -1,4 +1,5 @@
 using MediatR;
+using MeetingRoomSystem.Shared.Contracts;
 using MeetingRoomSystem.Modules.Rooms.Data;
 using MeetingRoomSystem.Modules.Rooms.Entities;
 using MeetingRoomSystem.Modules.Rooms.Features.Rooms.Commands.CreateRoom;
@@ -260,7 +261,7 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
         private const int MaxPhotosPerRoom = 4;
 
         private static async Task<IResult> SetMainRoomPhoto(
-            long id, long photoId, IRoomsDbContext context, CancellationToken cancellationToken)
+            long id, long photoId, IRoomsDbContext context, IMediator mediator, CancellationToken cancellationToken)
         {
             var photos = await context.RoomPhotos
                 .Where(p => p.RoomId == id)
@@ -270,17 +271,29 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
             if (target == null)
                 return Results.NotFound(new { error = "Şəkil tapılmadı." });
 
+            var oldMain = photos.FirstOrDefault(p => p.IsMain)?.Id;
             foreach (var p in photos)
                 p.IsMain = p.Id == photoId;
 
             await context.SaveChangesAsync(cancellationToken);
+
+            if (oldMain != photoId)
+            {
+                var roomName = await context.Rooms.IgnoreQueryFilters()
+                    .Where(r => r.Id == id).Select(r => r.Name).FirstOrDefaultAsync(cancellationToken) ?? $"#{id}";
+                var changes = new AuditChangeList()
+                    .Diff("Əsas şəkil", oldMain.HasValue ? $"şəkil #{oldMain}" : null, $"şəkil #{photoId}");
+                await mediator.Publish(
+                    new AuditNotification(AuditEntityTypes.Room, id, roomName, AuditActions.MainPhotoChanged, changes.Items),
+                    cancellationToken);
+            }
 
             return Results.Ok();
         }
 
         private static async Task<IResult> ReplaceRoomPhoto(
     long id, long photoId, IFormFile photo, IRoomsDbContext context,
-    IWebHostEnvironment env, CancellationToken cancellationToken)
+    IWebHostEnvironment env, IMediator mediator, CancellationToken cancellationToken)
         {
             var existing = await context.RoomPhotos
                 .FirstOrDefaultAsync(p => p.Id == photoId && p.RoomId == id, cancellationToken);
@@ -309,6 +322,13 @@ namespace MeetingRoomSystem.Modules.Rooms.Endpoints
             }
 
             PhotoStorage.DeleteIfExists(oldUrl, env);
+
+            var replacedRoomName = await context.Rooms.IgnoreQueryFilters()
+                .Where(r => r.Id == id).Select(r => r.Name).FirstOrDefaultAsync(cancellationToken) ?? $"#{id}";
+            var replaced = new AuditChangeList().Set("Şəkil", $"şəkil #{existing.Id} dəyişdirildi");
+            await mediator.Publish(
+                new AuditNotification(AuditEntityTypes.Room, id, replacedRoomName, AuditActions.ImageChanged, replaced.Items),
+                cancellationToken);
 
             return Results.Ok(new RoomPhotoResponse(existing.Id, existing.PhotoUrl, existing.IsMain));
         }

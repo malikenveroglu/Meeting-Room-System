@@ -1,4 +1,5 @@
 ﻿using MediatR;
+using MeetingRoomSystem.Shared.Contracts;
 using Microsoft.EntityFrameworkCore;
 using MeetingRoomSystem.Modules.Rooms.Data;
 using MeetingRoomSystem.Modules.Rooms.Entities;
@@ -9,9 +10,11 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Floors.Commands.HardDeleteFlo
     public class HardDeleteFloorHandler : IRequestHandler<HardDeleteFloorCommand, HardDeleteFloorResponse>
     {
         private readonly IRoomsDbContext _context;
+        private readonly IMediator _mediator;
 
-        public HardDeleteFloorHandler(IRoomsDbContext context)
+        public HardDeleteFloorHandler(IRoomsDbContext context, IMediator mediator)
         {
+            _mediator = mediator;
             _context = context;
         }
 
@@ -45,6 +48,11 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Floors.Commands.HardDeleteFlo
             _context.Floors.Remove(floor);
 
             await _context.SaveChangesAsync(cancellationToken);
+
+
+            await _mediator.Publish(
+                new AuditNotification(AuditEntityTypes.Floor, log.OriginalFloorId, log.Name, AuditActions.Deleted, new AuditChangeList().Set("Ad", log.Name).Items),
+                cancellationToken);
 
             return new HardDeleteFloorResponse(true);
         }

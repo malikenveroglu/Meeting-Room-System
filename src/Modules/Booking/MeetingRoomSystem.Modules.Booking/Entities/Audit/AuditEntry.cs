@@ -7,6 +7,7 @@
         public string? ActorName { get; set; }
         public string EntityType { get; set; } = string.Empty;
         public long EntityId { get; set; }
+        public string? EntityKey { get; set; }
         public string EntityName { get; set; } = string.Empty;
         public string Action { get; set; } = string.Empty;
         public string? ChangesJson { get; set; }

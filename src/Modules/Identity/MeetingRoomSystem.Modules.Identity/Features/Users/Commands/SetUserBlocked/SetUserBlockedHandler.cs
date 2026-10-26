@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using MeetingRoomSystem.Modules.Identity.DTOs;
 using MeetingRoomSystem.Modules.Identity.Entities;
 using MeetingRoomSystem.Modules.Identity.Options;
+using MeetingRoomSystem.Shared.Contracts;
 using MeetingRoomSystem.Shared.Exceptions;
 
 namespace MeetingRoomSystem.Modules.Identity.Features.Users.Commands.SetUserBlocked
@@ -10,10 +11,12 @@ namespace MeetingRoomSystem.Modules.Identity.Features.Users.Commands.SetUserBloc
     public class SetUserBlockedHandler : IRequestHandler<SetUserBlockedCommand, UserDto>
     {
         private readonly UserManager<AppUser> _userManager;
+        private readonly IMediator _mediator;
 
-        public SetUserBlockedHandler(UserManager<AppUser> userManager)
+        public SetUserBlockedHandler(UserManager<AppUser> userManager, IMediator mediator)
         {
             _userManager = userManager;
+            _mediator = mediator;
         }
 
         public async Task<UserDto> Handle(SetUserBlockedCommand request, CancellationToken cancellationToken)
@@ -39,6 +42,13 @@ namespace MeetingRoomSystem.Modules.Identity.Features.Users.Commands.SetUserBloc
 
             if (!request.Block)
                 await _userManager.ResetAccessFailedCountAsync(user);
+
+            var fullName = $"{user.Name} {user.Surname}".Trim();
+            await _mediator.Publish(
+                new AuditNotification(
+                    AuditEntityTypes.User, 0, string.IsNullOrWhiteSpace(fullName) ? user.Email! : $"{fullName} ({user.Email})",
+                    request.Block ? AuditActions.Blocked : AuditActions.Unblocked, Array.Empty<AuditChange>(), user.Id),
+                cancellationToken);
 
             var roles = await _userManager.GetRolesAsync(user);
             var role = roles.FirstOrDefault() ?? AppRoles.Employee;

@@ -1,4 +1,5 @@
 using MediatR;
+using MeetingRoomSystem.Shared.Contracts;
 using MeetingRoomSystem.Modules.Rooms.Data;
 using MeetingRoomSystem.Shared.Exceptions;
 
@@ -7,9 +8,11 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Floors.Commands.DeleteFloor
     public class DeleteFloorHandler : IRequestHandler<DeleteFloorCommand, DeleteFloorResponse>
     {
         private readonly IRoomsDbContext _context;
+        private readonly IMediator _mediator;
 
-        public DeleteFloorHandler(IRoomsDbContext context)
+        public DeleteFloorHandler(IRoomsDbContext context, IMediator mediator)
         {
+            _mediator = mediator;
             _context = context;
         }
 
@@ -23,10 +26,14 @@ namespace MeetingRoomSystem.Modules.Rooms.Features.Floors.Commands.DeleteFloor
             if (hasRooms)
                 throw new ConflictException("Bu mərtəbədə otaqlar var, əvvəlcə otaqları silin və ya başqa mərtəbəyə köçürün.");
 
-            // Soft delete — F1/F8 tarixçəsi üçün fiziki silmirik
             floor.IsDeleted = true;
             floor.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync(cancellationToken);
+
+
+            await _mediator.Publish(
+                new AuditNotification(AuditEntityTypes.Floor, floor.Id, floor.Name, AuditActions.Archived, Array.Empty<AuditChange>()),
+                cancellationToken);
 
             return new DeleteFloorResponse(true);
         }
