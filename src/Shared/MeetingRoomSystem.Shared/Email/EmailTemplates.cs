@@ -365,6 +365,14 @@ namespace MeetingRoomSystem.Shared.Email
                     $"Salam, {E(name)}! Hesabınızın parolu dəyişdirildi.",
                     @"<p style=""text-align:center;margin:0;"">Bunu siz etməmisinizsə, dərhal administrasiya ilə əlaqə saxlayın.</p>"));
 
+        // 9a. Parolun bərpası (link, bir dəfəlik)
+        public static EmailMessage PasswordReset(string to, string name, string resetUrl, int minutes) =>
+            new(to, $"{Brand} — parolun bərpası",
+                Layout("Parolu bərpa edin",
+                    $"Salam, {E(name)}! Hesabınız üçün parolun sıfırlanması sorğusu aldıq.",
+                    $@"<p style=""text-align:center;margin:0;"">Yeni parol təyin etmək üçün aşağıdakı düyməyə klikləyin. Link <b>{minutes} dəqiqə</b> ərzində etibarlıdır və yalnız bir dəfə işləyir. Bu sorğunu siz göndərməmisinizsə, məktubu nəzərə almayın, parolunuz dəyişməyəcək.</p>",
+                    "Yeni parol təyin et", resetUrl));
+
         // 10. Tədbir biletləri (ödənişdən sonra, QR ilə)
         public static EmailMessage EventTicketsPurchased(
             string to, string name, EventEmailInfo e, IReadOnlyList<EventTicketEmailLine> tickets, decimal amount, string ticketsUrl)

@@ -180,6 +180,90 @@ namespace MeetingRoomSystem.Web.Controllers
             return RedirectToAction(nameof(Login));
         }
 
+        [HttpGet]
+        public IActionResult ForgotPassword()
+        {
+            return View(new ForgotPasswordVM());
+        }
+
+        [HttpPost]
+        [RateLimit("ForgotPassword")]
+        public async Task<IActionResult> ForgotPassword(ForgotPasswordVM model)
+        {
+            model.Sent = false;
+            if (!ModelState.IsValid) return View(model);
+
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+
+            HttpResponseMessage response;
+            try
+            {
+                response = await client.PostAsJsonAsync("api/accounts/forgot-password", new { Email = model.Email.Trim() });
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+            {
+                ModelState.AddModelError(string.Empty, ServerUnavailableMessage);
+                return View(model);
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var error = await TryReadErrorAsync(response);
+                ModelState.AddModelError(string.Empty, error ?? "Sorğu göndərilmədi.");
+                return View(model);
+            }
+
+            // Email-in sistemdə olub-olmamasından asılı olmayaraq eyni cavab göstərilir.
+            model.Sent = true;
+            return View(model);
+        }
+
+        [HttpGet]
+        public IActionResult ResetPassword(string? uid, string? token)
+        {
+            if (string.IsNullOrWhiteSpace(uid) || string.IsNullOrWhiteSpace(token))
+                return View(new ResetPasswordVM { InvalidLink = true });
+
+            return View(new ResetPasswordVM { UserId = uid, Token = token });
+        }
+
+        [HttpPost]
+        [RateLimit("ResetPassword")]
+        public async Task<IActionResult> ResetPassword(ResetPasswordVM model)
+        {
+            model.InvalidLink = false;
+            if (!ModelState.IsValid) return View(model);
+
+            var client = _httpClientFactory.CreateClient("MeetingRoomApi");
+
+            HttpResponseMessage response;
+            try
+            {
+                response = await client.PostAsJsonAsync("api/accounts/reset-password", new
+                {
+                    UserId = model.UserId,
+                    Token = model.Token,
+                    NewPassword = model.NewPassword,
+                    ConfirmNewPassword = model.ConfirmNewPassword
+                });
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+            {
+                ModelState.AddModelError(string.Empty, ServerUnavailableMessage);
+                return View(model);
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var error = await TryReadErrorAsync(response);
+                ModelState.AddModelError(string.Empty, error ?? "Parol yenilənmədi.");
+                return View(model);
+            }
+
+            TempData["LoginInfo"] = "Parolunuz yeniləndi. İndi yeni parolla daxil ola bilərsiniz.";
+            return RedirectToAction(nameof(Login));
+        }
+
         [HttpPost]
         public async Task<IActionResult> Logout()
         {
