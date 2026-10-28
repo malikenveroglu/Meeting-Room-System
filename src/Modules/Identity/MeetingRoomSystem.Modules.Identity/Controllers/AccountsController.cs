@@ -22,21 +22,27 @@ namespace MeetingRoomSystem.Modules.Identity.Controllers
     {
         private readonly IAuthenticationService _authenticationService;
         private readonly IRegistrationService _registrationService;
+        private readonly IPasswordResetService _passwordResetService;
         private readonly IValidator<RegisterDto> _registerValidator;
         private readonly IValidator<LoginDto> _loginValidator;
+        private readonly IValidator<ResetPasswordRequest> _resetPasswordValidator;
         private readonly IMediator _mediator;
 
         public AccountsController(
             IAuthenticationService authenticationService,
             IRegistrationService registrationService,
+            IPasswordResetService passwordResetService,
             IValidator<RegisterDto> registerValidator,
             IValidator<LoginDto> loginValidator,
+            IValidator<ResetPasswordRequest> resetPasswordValidator,
             IMediator mediator)
         {
             _authenticationService = authenticationService;
             _registrationService = registrationService;
+            _passwordResetService = passwordResetService;
             _registerValidator = registerValidator;
             _loginValidator = loginValidator;
+            _resetPasswordValidator = resetPasswordValidator;
             _mediator = mediator;
         }
 
@@ -74,6 +80,24 @@ namespace MeetingRoomSystem.Modules.Identity.Controllers
 
             var response = await _authenticationService.LoginAsync(request);
             return Ok(response);
+        }
+
+        [AllowAnonymous]
+        [HttpPost("forgot-password")]
+        public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request)
+        {
+            await _passwordResetService.RequestAsync(request.Email);
+            return Accepted();
+        }
+
+        [AllowAnonymous]
+        [HttpPost("reset-password")]
+        public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request)
+        {
+            await _resetPasswordValidator.ValidateAndThrowAsync(request);
+
+            await _passwordResetService.ResetAsync(request);
+            return NoContent();
         }
 
         [Authorize]

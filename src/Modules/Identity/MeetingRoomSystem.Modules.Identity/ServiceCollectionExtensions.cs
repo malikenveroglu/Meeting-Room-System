@@ -107,6 +107,15 @@ namespace MeetingRoomSystem.Modules.Identity
                 options.WebBaseUrl = configuration["WebClientUrl"] ?? options.WebBaseUrl;
             });
             services.AddScoped<IRegistrationService, RegistrationService>();
+
+            services.Configure<PasswordResetOptions>(configuration.GetSection(PasswordResetOptions.SectionName));
+            services.Configure<DataProtectionTokenProviderOptions>(options =>
+            {
+                var reset = configuration.GetSection(PasswordResetOptions.SectionName).Get<PasswordResetOptions>();
+                options.TokenLifespan = TimeSpan.FromMinutes(reset?.ExpiresInMinutes ?? 60);
+            });
+            services.AddMemoryCache();
+            services.AddScoped<IPasswordResetService, PasswordResetService>();
             services.AddHostedService<PendingRegistrationCleanupService>();
             services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(ServiceCollectionExtensions).Assembly));
             services.AddValidatorsFromAssembly(typeof(ServiceCollectionExtensions).Assembly);
