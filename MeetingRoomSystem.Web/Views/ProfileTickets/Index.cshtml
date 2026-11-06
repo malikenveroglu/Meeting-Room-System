@@ -1,0 +1,63 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Events.ProfileTicketsVM
+@using MeetingRoomSystem.Web.Models
+@using MeetingRoomSystem.Web.Utilities
+
+@section Title {
+    Event biletlərim
+}
+
+@functions {
+    static List<IGrouping<long, EventTicketDto>> ByOrder(List<EventTicketDto> items) =>
+        items.GroupBy(t => t.OrderId).ToList();
+}
+
+<link rel="stylesheet" href="~/css/events.css" asp-append-version="true" />
+
+<partial name="~/Views/Profile/_ProfileHero.cshtml" model="Model" />
+
+<div class="pf-body container ev-pf" id="evTickets" data-open="@Model.OpenOrderId">
+    <partial name="~/Views/Profile/_ProfileFlash.cshtml" />
+
+    @if (Model.LoadFailed)
+    {
+        <div class="pf-error" role="alert">Biletlər yüklənmədi. Bir az sonra yenidən cəhd edin.</div>
+    }
+
+    <div class="ev-tabs" role="tablist" aria-label="Biletlər">
+        <button type="button" role="tab" class="on" data-ev-tab="up" aria-selected="true">Gələcək <span>@Model.Upcoming.Count</span></button>
+        <button type="button" role="tab" data-ev-tab="past" aria-selected="false">Keçmiş <span>@Model.Past.Count</span></button>
+    </div>
+
+    <div data-ev-panel="up">
+        @if (Model.Upcoming.Count == 0)
+        {
+            <div class="ev-empty ev-empty-light">
+                <h2>Gələcək tədbir üçün biletiniz yoxdur</h2>
+                <p>Yaxınlaşan tədbirlərə baxın və yerinizi xəritədən seçin.</p>
+                <a class="btn btn-lantern" href="/Events">Tədbirlərə bax</a>
+            </div>
+        }
+        @foreach (var order in ByOrder(Model.Upcoming))
+        {
+            <partial name="_OrderBlock" model="order" />
+        }
+    </div>
+
+    <div data-ev-panel="past" hidden>
+        @if (Model.Past.Count == 0)
+        {
+            <div class="ev-empty ev-empty-light">
+                <h2>Keçmiş tədbir biletiniz yoxdur</h2>
+                <p>İştirak etdiyiniz tədbirlərin biletləri burada saxlanılır.</p>
+            </div>
+        }
+        @foreach (var order in ByOrder(Model.Past))
+        {
+            <partial name="_OrderBlock" model="order" />
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/events.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,216 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Profiles.ProfilePaymentsVM
+@using MeetingRoomSystem.Web.Utilities
+@using MeetingRoomSystem.Web.Utilities.Enums
+@using MeetingRoomSystem.Web.Utilities.Extensions
+
+@section Title {
+    Ödənişlərim
+}
+
+@{
+    var r = Model.Result;
+    var from = Model.DateFrom?.ToString("yyyy-MM-dd");
+    var to = Model.DateTo?.ToString("yyyy-MM-dd");
+    var infoIcon = "<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5M12 8h.01\"/></svg>";
+}
+
+<style>
+    .pf-stats-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    @@media (max-width: 1000px) { .pf-stats-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @@media (max-width: 560px) { .pf-stats-4 { grid-template-columns: 1fr; } }
+    .pf-await { display: grid; gap: 12px; margin-bottom: 20px; }
+    .pf-await .pf-alert { margin: 0; }
+    .pf-await .pf-timer { font-size: 1.6rem; }
+    .pf-await-btns { display: flex; align-items: center; gap: 10px; }
+    .pf-info-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 1px solid currentColor; background: transparent; color: inherit; cursor: pointer; opacity: .8; }
+    .pf-info-btn:hover, .pf-info-btn:focus-visible { opacity: 1; }
+    .pf-table td.act { text-align: right; white-space: nowrap; }
+    .pf-pay-dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0; }
+    .pf-pay-dl dt { opacity: .7; }
+    .pf-pay-dl dd { margin: 0; text-align: right; font-weight: 600; word-break: break-word; }
+</style>
+
+<partial name="_ProfileHero" model="Model" />
+
+<div class="pf-body container">
+    <partial name="_ProfileFlash" />
+
+    @if (Model.Awaiting.Count > 0)
+    {
+        <div class="pf-await">
+            @foreach (var a in Model.Awaiting)
+            {
+                var ab = a.Booking;
+                <div class="pf-alert">
+                    <div class="pf-alert-t">
+                        <h3>@(a.IsTopUp ? "Əlavə ödəniş gözlənilir" : "Ödəniş gözlənilir")</h3>
+                        <span>@ab.Title · @ab.RoomName · @a.Amount.ToString("0.##") ₼@(a.IsTopUp ? " (dəyişiklik/uzatma fərqi)" : "")</span>
+                    </div>
+                    <div class="pf-timer" data-pf-timer data-seconds="@a.Seconds">—</div>
+                    <div class="pf-await-btns">
+                        <button type="button" class="pf-info-btn" title="Ətraflı" aria-label="Ətraflı"
+                                data-pay-d
+                                data-booking="@ab.Title" data-room="@ab.RoomName"
+                                data-when="@BookingDisplay.When(ab)"
+                                data-amount="@a.Amount.ToString("0.##") ₼"
+                                data-status="@(a.IsTopUp ? "Əlavə ödəniş gözlənilir" : "Ödəniş gözlənilir")"
+                                data-booking-id="@ab.Id">@Html.Raw(infoIcon)</button>
+                        <a class="btn btn-lantern" asp-controller="Payment" asp-action="Checkout" asp-route-id="@ab.Id">Ödəniş et</a>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    <div class="pf-stats pf-stats-4">
+        <div class="pf-stat"><span>Ümumi ödənilən</span><b>@r.TotalCharged.ToString("0.##") ₼</b><small>geri qaytarılanlar çıxılmamış</small></div>
+        <div class="pf-stat"><span>Geri qaytarılan</span><b>@r.TotalRefunded.ToString("0.##") ₼</b><small>@(r.RefundPending > 0 ? $"+ {r.RefundPending:0.##} ₼ geri ödəniş gözləyir" : "filtrə uyğun")</small></div>
+        <div class="pf-stat"><span>Net ödənilən</span><b>@r.TotalNet.ToString("0.##") ₼</b><small>ümumi − geri qaytarılan</small></div>
+        <div class="pf-stat"><span>Əməliyyat sayı</span><b>@r.OperationCount</b><small>ödənilən + geri qaytarılan, uğursuzlar sayılmır</small></div>
+    </div>
+
+    <form method="get" asp-controller="Profile" asp-action="Payments" class="pf-filters">
+        <label>Status
+            <select name="status">
+                <option value="">Hamısı</option>
+                <option value="Paid" selected="@(Model.Status == PaymentState.Paid)">Ödənilib</option>
+                <option value="Refunded" selected="@(Model.Status == PaymentState.Refunded)">Geri qaytarılıb</option>
+                <option value="Failed" selected="@(Model.Status == PaymentState.Failed)">Uğursuz</option>
+                <option value="RefundFailed" selected="@(Model.Status == PaymentState.RefundFailed)">Geri ödəniş gözləyir</option>
+            </select>
+        </label>
+        <label>Tarixdən<input type="date" name="dateFrom" value="@from" /></label>
+        <label>Tarixədək<input type="date" name="dateTo" value="@to" /></label>
+        <div class="pf-filter-btns">
+            <button type="submit" class="btn btn-wood btn-sm">Filtrlə</button>
+            @if (Model.HasFilter)
+            {
+                <a class="pf-clear" asp-action="Payments">Təmizlə</a>
+            }
+        </div>
+    </form>
+
+    @if (r.Items.Count > 0)
+    {
+        <partial name="_ProfileExport" model="@("Payments")" />
+    }
+
+    @if (r.Items.Count == 0)
+    {
+        <div class="pf-card">
+            <p class="pf-empty">@(Model.HasFilter ? "Bu filtrə uyğun ödəniş tapılmadı." : "Hələ ödənişiniz yoxdur.")</p>
+        </div>
+    }
+    else
+    {
+        <div class="pf-table-wrap">
+            <table class="pf-table">
+                <thead>
+                    <tr>
+                        <th>Ödəniş tarixi</th>
+                        <th>Bron</th>
+                        <th>Bronun vaxtı</th>
+                        <th class="num">Məbləğ</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in r.Items)
+                    {
+                        <tr>
+                            <td>@BookingDisplay.UtcToBaku(p.CreatedAt).ToString("dd.MM.yyyy HH:mm")</td>
+                            <td>@p.BookingTitle<small class="pf-sub">@p.RoomName</small></td>
+                            <td>@p.BookingStartTime.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td class="num">@p.Amount.ToString("0.##") ₼</td>
+                            <td>
+                                <span class="pf-st @p.Status.CssClass()">@p.Status.Label()</span>
+                                @if (p.Status == PaymentState.Refunded && p.RefundedAt.HasValue)
+                                {
+                                    <small class="pf-sub">@((p.RefundedAmount ?? p.Amount).ToString("0.##")) ₼ · @BookingDisplay.UtcToBaku(p.RefundedAt.Value).ToString("dd.MM.yyyy")</small>
+                                }
+                            </td>
+                            <td class="act">
+                                <button type="button" class="pf-info-btn" title="Ətraflı" aria-label="Ətraflı"
+                                        data-pay-d
+                                        data-payment="№ @p.Id"
+                                        data-booking="@p.BookingTitle" data-room="@p.RoomName"
+                                        data-when="@(p.BookingStartTime.ToString("dd.MM.yyyy HH:mm") + " – " + p.BookingEndTime.ToString("dd.MM.yyyy HH:mm"))"
+                                        data-amount="@p.Amount.ToString("0.##") ₼"
+                                        data-status="@p.Status.Label()"
+                                        data-created="@BookingDisplay.UtcToBaku(p.CreatedAt).ToString("dd.MM.yyyy HH:mm")"
+                                        data-paid="@(p.PaidAt.HasValue ? BookingDisplay.UtcToBaku(p.PaidAt.Value).ToString("dd.MM.yyyy HH:mm") : "")"
+                                        data-refunded="@(p.RefundedAt.HasValue || (p.RefundedAmount ?? 0m) > 0m ? ((p.RefundedAmount ?? p.Amount).ToString("0.##") + " ₼" + (p.RefundedAt.HasValue ? " · " + BookingDisplay.UtcToBaku(p.RefundedAt.Value).ToString("dd.MM.yyyy HH:mm") : "")) : "")"
+                                        data-reason="@((p.Status == PaymentState.Failed || p.Status == PaymentState.RefundFailed) ? p.FailureReason : "")"
+                                        data-booking-id="@p.BookingId">@Html.Raw(infoIcon)</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (r.TotalPages > 1)
+        {
+            <div class="pf-pager">
+                @if (r.Page > 1)
+                {
+                    <a asp-action="Payments" asp-route-page="@(r.Page - 1)" asp-route-status="@Model.Status" asp-route-dateFrom="@from" asp-route-dateTo="@to">‹ Əvvəlki</a>
+                }
+                <span>Səhifə @r.Page / @r.TotalPages · @r.TotalCount əməliyyat</span>
+                @if (r.Page < r.TotalPages)
+                {
+                    <a asp-action="Payments" asp-route-page="@(r.Page + 1)" asp-route-status="@Model.Status" asp-route-dateFrom="@from" asp-route-dateTo="@to">Növbəti ›</a>
+                }
+            </div>
+        }
+    }
+</div>
+
+<dialog id="payDialog" style="max-width:min(520px,92vw);width:100%;border:1px solid rgba(128,128,128,.4);border-radius:10px;padding:0">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid rgba(128,128,128,.3)">
+        <strong>Ödəniş detalları</strong>
+        <button type="button" id="payClose" class="pf-link-btn" aria-label="Bağla">Bağla</button>
+    </div>
+    <div style="padding:16px;max-height:70vh;overflow:auto">
+        <dl class="pf-pay-dl" id="payBody"></dl>
+        <p style="margin:16px 0 0"><button type="button" id="payHistory" class="pf-link-btn" data-history="">Bron tarixçəsi</button></p>
+    </div>
+</dialog>
+
+@section Scripts {
+    <script src="~/js/profile.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            var dlg = document.getElementById('payDialog');
+            var body = document.getElementById('payBody');
+            var history = document.getElementById('payHistory');
+            if (!dlg) return;
+            var rows = [
+                ['payment', 'Ödəniş'], ['booking', 'Bron'], ['room', 'Otaq'], ['when', 'Bronun vaxtı'],
+                ['amount', 'Məbləğ'], ['status', 'Status'], ['created', 'Əməliyyat tarixi'],
+                ['paid', 'Ödəniş alındı'], ['refunded', 'Geri qaytarıldı'], ['reason', 'Səbəb']
+            ];
+            document.getElementById('payClose').addEventListener('click', function () { dlg.close(); });
+            dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+            // Tarixçə pəncərəsi (ümumi _HistoryDialog) açılmazdan əvvəl detallar pəncərəsi bağlanır.
+            history.addEventListener('click', function () { dlg.close(); });
+            document.addEventListener('click', function (e) {
+                var btn = e.target.closest('[data-pay-d]');
+                if (!btn) return;
+                body.textContent = '';
+                rows.forEach(function (r) {
+                    var v = btn.getAttribute('data-' + r[0]);
+                    if (!v) return;
+                    var dt = document.createElement('dt'); dt.textContent = r[1];
+                    var dd = document.createElement('dd'); dd.textContent = v;
+                    body.appendChild(dt); body.appendChild(dd);
+                });
+                history.setAttribute('data-history', btn.getAttribute('data-booking-id') || '');
+                dlg.showModal();
+            });
+        })();
+    </script>
+}
+
+@await Html.PartialAsync("_HistoryDialog")

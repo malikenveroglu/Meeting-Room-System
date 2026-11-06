@@ -1,0 +1,111 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Profiles.ProfileOverviewVM
+@using MeetingRoomSystem.Web.Utilities
+@using MeetingRoomSystem.Web.Utilities.Enums
+@using MeetingRoomSystem.Web.Utilities.Extensions
+
+@section Title {
+    Profilim
+}
+
+<partial name="_ProfileHero" model="Model" />
+
+<div class="pf-body container">
+    <partial name="_ProfileFlash" />
+
+    @if (Model.AwaitingPayment is { } ap)
+    {
+        <div class="pf-alert">
+            <div class="pf-alert-t">
+                <h3>@(Model.AwaitingIsTopUp ? "Fərqi ödəyin: dəyişiklik təsdiqləndi" : "Ödənişi tamamlayın: otaq sizin üçün saxlanılır")</h3>
+                <span>@ap.RoomName · @BookingDisplay.When(ap) · @Model.AwaitingAmount.ToString("0.##") ₼@(Model.AwaitingIsTopUp ? " (əlavə ödəniş)" : "")</span>
+            </div>
+            <div class="pf-timer" data-pf-timer data-seconds="@Model.AwaitingSeconds">—</div>
+            <a class="btn btn-lantern" asp-controller="Payment" asp-action="Checkout" asp-route-id="@ap.Id">Ödənişə keç</a>
+        </div>
+    }
+
+    <div class="pf-stats">
+        <div class="pf-stat"><span>Gələcək bronlar</span><b>@Model.UpcomingCount</b><small>@(Model.AwaitingCount > 0 ? $"{Model.AwaitingCount} ödəniş gözləyir" : "Ödəniş gözləyən yoxdur")</small></div>
+        <div class="pf-stat"><span>Bu ay ödənilib</span><b>@Model.PaidThisMonth.ToString("0.##") ₼</b><small>@Model.PaidThisMonthCount əməliyyat</small></div>
+        @if (Model.NextBooking is { } next)
+        {
+            <div class="pf-stat pf-stat-wide" style="position:relative">
+                <span>Növbəti bron</span><b>@next.StartTime.ToString("dd.MM.yyyy")</b><small>@next.StartTime.ToString("HH:mm") · @next.RoomName</small>
+                <div style="position:absolute;top:14px;right:14px"><partial name="_BookingInfoButton" model="next.Id" /></div>
+            </div>
+        }
+        else
+        {
+            <div class="pf-stat pf-stat-wide"><span>Növbəti bron</span><b>Yoxdur</b><small>Yeni bron üçün otaqlara baxın</small></div>
+        }
+    </div>
+
+    @if (Model.Ongoing.Count > 0)
+    {
+        <div class="pf-card" style="margin-bottom:20px">
+            <div class="pf-card-h"><h2>Hazırda aktiv</h2><a asp-action="Bookings">Hamısına bax</a></div>
+            <div class="pf-tl">
+                @foreach (var b in Model.Ongoing)
+                {
+                    <div class="pf-tl-i">
+                        <div class="pf-tl-d">@((b.Type == BookingType.Monthly ? b.EndTime.AddDays(-1) : b.EndTime).ToString("dd.MM"))<small>tarixədək</small></div>
+                        <div class="pf-tl-t"><b>@b.Title</b><span>@b.RoomName · @BookingDisplay.When(b)</span></div>
+                        <span class="pf-st @BookingDisplay.StatusCss(b.Status)">@b.Status.Label()</span>
+                        <partial name="_BookingInfoButton" model="b.Id" />
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    <div class="pf-cols">
+        <div class="pf-card">
+            <div class="pf-card-h"><h2>Yaxınlaşan bronlar</h2><a asp-action="Bookings">Hamısına bax</a></div>
+            @if (Model.Upcoming.Count == 0)
+            {
+                <p class="pf-empty">Yaxınlaşan bronunuz yoxdur.</p>
+            }
+            else
+            {
+                <div class="pf-tl">
+                    @foreach (var b in Model.Upcoming)
+                    {
+                        <div class="pf-tl-i">
+                            <div class="pf-tl-d">@b.StartTime.ToString("dd.MM")<small>@(b.Type == BookingType.Monthly ? "aylıq" : b.StartTime.ToString("HH:mm") + "–" + b.EndTime.ToString("HH:mm"))</small></div>
+                            <div class="pf-tl-t"><b>@b.Title</b><span>@b.RoomName · @b.TotalPrice.ToString("0.##") ₼</span></div>
+                            <span class="pf-st @BookingDisplay.StatusCss(b.Status)">@b.Status.Label()</span>
+                            <partial name="_BookingInfoButton" model="b.Id" />
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="pf-card">
+            <div class="pf-card-h"><h2>Son ödənişlər</h2><a asp-action="Payments">Hamısı</a></div>
+            @if (Model.RecentPayments.Count == 0)
+            {
+                <p class="pf-empty">Hələ ödəniş yoxdur.</p>
+            }
+            else
+            {
+                <div>
+                    @foreach (var p in Model.RecentPayments)
+                    {
+                        <div class="pf-pay-r">
+                            <span>@p.BookingTitle<small>@BookingDisplay.UtcToBaku(p.CreatedAt).ToString("dd.MM.yyyy HH:mm") · @p.Status.Label()</small></span>
+                            <span>@(p.Status == PaymentState.Refunded ? "+" : "")@((p.Status == PaymentState.Refunded ? (p.RefundedAmount ?? p.Amount) : p.Amount).ToString("0.##")) ₼</span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/profile.js" asp-append-version="true"></script>
+}
+
+@await Html.PartialAsync("_BookingDetailsDialog")
+@await Html.PartialAsync("_HistoryDialog")

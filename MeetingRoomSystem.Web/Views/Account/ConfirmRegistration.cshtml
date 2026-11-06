@@ -1,0 +1,19 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Accounts.ConfirmRegistrationVM
+@{
+    Layout = "_AuthLayout";
+}
+
+@section Title {
+    Hesabın təsdiqi
+}
+
+<h1>Hesabın təsdiqi</h1>
+
+@if (!string.IsNullOrEmpty(Model.Error))
+{
+    <div class="auth-alert auth-alert-err">@Model.Error</div>
+}
+
+<a asp-controller="Account" asp-action="Register" class="auth-btn">Yenidən qeydiyyatdan keç</a>
+
+<p class="auth-alt"><a asp-controller="Account" asp-action="Login">Giriş səhifəsinə qayıt</a></p>

@@ -1,0 +1,676 @@
+﻿@model MeetingRoomSystem.Web.Models.PagedResultDto<MeetingRoomSystem.Web.Models.BookingDto>
+@using MeetingRoomSystem.Web.Models
+@using MeetingRoomSystem.Web.Utilities.Enums
+@{
+    var status = ViewData["Status"] as BookingStatus?;
+    var dateFrom = ViewData["DateFrom"] as DateTime?;
+    var dateTo = ViewData["DateTo"] as DateTime?;
+    var roomId = ViewData["RoomId"] as long?;
+    var organiserId = ViewData["OrganiserId"] as string;
+    var search = ViewData["Search"] as string;
+    var rooms = (List<RoomDto>)(ViewData["Rooms"] ?? new List<RoomDto>());
+    var organisers = (List<UserDto>)(ViewData["Organisers"] ?? new List<UserDto>());
+    var bakuNow = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Asia/Baku"));
+    var todayBookings = (List<BookingDto>)(ViewData["TodayBookings"] ?? new List<BookingDto>());
+    var upcomingResult = ViewData["UpcomingBookings"] as PagedResultDto<BookingDto>
+        ?? new PagedResultDto<BookingDto>(new List<BookingDto>(), 1, 10, 0);
+    var cancelledResult = ViewData["CancelledBookings"] as PagedResultDto<BookingDto>
+        ?? new PagedResultDto<BookingDto>(new List<BookingDto>(), 1, 10, 0);
+    var pendingResult = ViewData["PendingBookings"] as PagedResultDto<BookingDto>
+        ?? new PagedResultDto<BookingDto>(new List<BookingDto>(), 1, 20, 0);
+    var changeRequests = ViewData["ChangeRequests"] as PagedResultDto<BookingDto>
+        ?? new PagedResultDto<BookingDto>(new List<BookingDto>(), 1, 20, 0);
+    var rejectedResult = ViewData["RejectedBookings"] as PagedResultDto<BookingDto>
+        ?? new PagedResultDto<BookingDto>(new List<BookingDto>(), 1, 10, 0);
+}
+
+@section Title {
+    Bronlar
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Bookings</h3>
+    <a asp-area="Admin" asp-controller="Bookings" asp-action="Create" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>Yeni bron
+    </a>
+</div>
+<div class="card mb-3 border-warning" id="pending-bookings">
+    <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-hourglass-split me-1"></i>Gözləyən sorğular</span>
+        <span class="badge text-bg-warning">@pendingResult.TotalCount</span>
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-sm table-hover mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th>Otaq</th>
+                    <th>Təşkilatçı</th>
+                    <th>Başlıq</th>
+                    <th>Başlanğıc</th>
+                    <th>Bitmə</th>
+                    <th>Tip</th>
+                    <th>Qiymət</th>
+                    <th class="text-end" style="width: 170px;">Əməliyyatlar</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (pendingResult.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-3">Gözləyən sorğu yoxdur.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var b in pendingResult.Items)
+                    {
+                        <tr>
+                            <td>@b.RoomName</td>
+                            <td>@b.OrganiserName</td>
+                            <td><partial name="_BookingTitle" model="b" /></td>
+                            <td>@b.StartTime.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td>@b.EndTime.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td>@(b.Type == BookingType.Hourly ? "Saatlıq" : "Aylıq")</td>
+                            <td>@b.TotalPrice.ToString("N2") ₼</td>
+                            <td class="text-end">
+                                @await Html.PartialAsync("_DetailsButton", b.Id)
+                                <form asp-area="Admin" asp-controller="Bookings" asp-action="Approve" asp-route-id="@b.Id"
+                                      method="post" class="d-inline"
+                                      data-confirm="«@b.Title» sorğusunu təsdiqləmək istədiyinizə əminsiniz?" onsubmit="return confirm(this.dataset.confirm);">
+                                    <button type="submit" class="btn btn-sm btn-outline-success me-1" title="Təsdiqlə">
+                                        <i class="bi bi-check-lg"></i>
+                                    </button>
+                                </form>
+                                <button type="button" class="btn btn-sm btn-outline-danger" title="Rədd et"
+                                        data-bs-toggle="modal" data-bs-target="#rejectModal"
+                                        data-booking-id="@b.Id" data-booking-title="@b.Title">
+                                    <i class="bi bi-x-circle"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (pendingResult.TotalCount > pendingResult.Items.Count)
+    {
+        <div class="card-footer">
+            <small class="text-muted">Ən yaxın @pendingResult.Items.Count sorğu göstərilir, cəmi: @pendingResult.TotalCount.</small>
+        </div>
+    }
+</div>
+
+<div class="card mb-3 border-info" id="change-requests">
+    <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-arrow-left-right me-1"></i>Dəyişiklik sorğuları (ödənilmiş bronlar)</span>
+        <span class="badge text-bg-info">@changeRequests.TotalCount</span>
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-sm table-hover mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th>Təşkilatçı</th>
+                    <th>Başlıq</th>
+                    <th>Hazırkı otaq və vaxt</th>
+                    <th>İstənilən otaq və vaxt</th>
+                    <th>Ödənilib</th>
+                    <th>Fərq</th>
+                    <th>Status</th>
+                    <th class="text-end" style="width: 170px;">Əməliyyatlar</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (changeRequests.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-3">Gözləyən dəyişiklik sorğusu yoxdur.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var b in changeRequests.Items.Where(x => x.PendingChange != null))
+                    {
+                        var c = b.PendingChange!;
+                        var awaitingTopUp = c.Status == BookingChangeStatus.AwaitingPayment;
+                        <tr>
+                            <td>@b.OrganiserName</td>
+                            <td>@b.Title@(c.PlanMonths != null ? " (plan yüksəltmə → " + c.PlanMonths + " ay)" : c.IsExtension ? " (uzatma)" : "")</td>
+                            <td>@b.RoomName<br /><small class="text-muted">@b.StartTime.ToString("dd.MM.yyyy HH:mm") – @b.EndTime.ToString("dd.MM.yyyy HH:mm")</small></td>
+                            <td>@c.RoomName<br /><small class="text-muted">@c.StartTime.ToString("dd.MM.yyyy HH:mm") – @c.EndTime.ToString("dd.MM.yyyy HH:mm")</small></td>
+                            <td>@b.TotalPrice.ToString("N2") ₼</td>
+                            <td>
+                                @if (c.Difference > 0)
+                                {
+                                    <span class="text-danger">+@c.Difference.ToString("N2") ₼</span><br /><small class="text-muted">müştəri ödəyəcək</small>
+                                }
+                                else if (c.Difference < 0)
+                                {
+                                    <span class="text-success">@c.Difference.ToString("N2") ₼</span><br /><small class="text-muted">müştəriyə qaytarılacaq</small>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">0.00 ₼</span>
+                                }
+                            </td>
+                            <td>
+                                @if (awaitingTopUp)
+                                {
+                                    <span class="badge text-bg-warning">Əlavə ödəniş gözlənilir</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-info">Təsdiq gözləyir</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                @if (!awaitingTopUp)
+                                {
+                                    <form asp-area="Admin" asp-controller="Bookings" asp-action="ApproveChange" asp-route-id="@b.Id"
+                                          method="post" class="d-inline"
+                                          data-confirm="«@b.Title» üçün dəyişikliyi təsdiqləmək istədiyinizə əminsiniz?" onsubmit="return confirm(this.dataset.confirm);">
+                                        <button type="submit" class="btn btn-sm btn-outline-success me-1" title="Təsdiqlə">
+                                            <i class="bi bi-check-lg"></i>
+                                        </button>
+                                    </form>
+                                }
+                                <button type="button" class="btn btn-sm btn-outline-danger" title="@(awaitingTopUp ? "Dəyişikliyi ləğv et" : "Rədd et")"
+                                        data-bs-toggle="modal" data-bs-target="#rejectChangeModal"
+                                        data-booking-id="@b.Id" data-booking-title="@b.Title">
+                                    <i class="bi bi-x-circle"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="rejectChangeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form asp-area="Admin" asp-controller="Bookings" asp-action="RejectChange" method="post" class="modal-content">
+            <input type="hidden" name="id" id="rejectChangeBookingId" />
+            <div class="modal-header">
+                <h5 class="modal-title">Dəyişiklik sorğusunu rədd et</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Bağla"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">«<span id="rejectChangeBookingTitle"></span>» üçün dəyişiklik rədd ediləcək. Bron köhnə vaxt və otaqla qüvvədə qalır.</p>
+                <label class="form-label" for="rejectChangeReason">Rədd səbəbi</label>
+                <textarea name="reason" id="rejectChangeReason" class="form-control" rows="3" maxlength="300" required></textarea>
+                <div class="form-text">Müştəri bu səbəbi görəcək. Maksimum 300 simvol.</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Bağla</button>
+                <button type="submit" class="btn btn-danger">Rədd et</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    document.getElementById('rejectChangeModal').addEventListener('show.bs.modal', function (e) {
+        var btn = e.relatedTarget;
+        document.getElementById('rejectChangeBookingId').value = btn.getAttribute('data-booking-id');
+        document.getElementById('rejectChangeBookingTitle').textContent = btn.getAttribute('data-booking-title');
+        document.getElementById('rejectChangeReason').value = '';
+    });
+</script>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label">Status</label>
+                <select name="status" class="form-select">
+                    <option value="">Hamısı</option>
+                    <option value="Confirmed" selected="@(status == BookingStatus.Confirmed)">Təsdiqlənib</option>
+                    <option value="Cancelled" selected="@(status == BookingStatus.Cancelled)">Ləğv edilib</option>
+                    <option value="Pending" selected="@(status == BookingStatus.Pending)">Gözləyir</option>
+                    <option value="Rejected" selected="@(status == BookingStatus.Rejected)">Rədd edilib</option>
+                    <option value="AwaitingPayment" selected="@(status == BookingStatus.AwaitingPayment)">Ödəniş gözlənilir</option>
+                    <option value="PaymentExpired" selected="@(status == BookingStatus.PaymentExpired)">Ödəniş vaxtı bitib</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Tarixdən</label>
+                <input type="date" name="dateFrom" value="@(dateFrom?.ToString("yyyy-MM-dd"))" class="form-control" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Tarixədək</label>
+                <input type="date" name="dateTo" value="@(dateTo?.ToString("yyyy-MM-dd"))" class="form-control" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Otaq</label>
+                <select name="roomId" class="form-select">
+                    <option value="">Hamısı</option>
+                    @foreach (var r in rooms)
+                    {
+                        <option value="@r.Id" selected="@(roomId == r.Id)">@r.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Təşkilatçı</label>
+                <select name="organiserId" class="form-select">
+                    <option value="">Hamısı</option>
+                    @foreach (var o in organisers)
+                    {
+                        <option value="@o.Id" selected="@(organiserId == o.Id)">@o.Name @o.Surname</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Axtarış</label>
+                <input type="text" name="search" value="@search" class="form-control" placeholder="Başlıq və ya bron №..." />
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-outline-secondary">
+                    <i class="bi bi-search me-1"></i>Filtrlə
+                </button>
+                <a asp-area="Admin" asp-controller="Bookings" asp-action="Index" class="btn btn-outline-danger">
+                    <i class="bi bi-x-lg me-1"></i>Təmizlə
+                </a>
+                <small class="text-muted ms-2">
+                    Status yalnız "Bütün bronlar" cədvəlinə, tarix isə "Bugünə olan bronlar"-dan başqa bütün cədvəllərə tətbiq olunur.
+                </small>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card" id="all-bookings">
+    <div class="card-header fw-semibold">
+        <i class="bi bi-list-ul me-1"></i>Bütün bronlar
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th>Otaq</th>
+                    <th>Təşkilatçı</th>
+                    <th>Başlıq</th>
+                    <th>Başlanğıc</th>
+                    <th>Bitmə</th>
+                    <th>Tip</th>
+                    <th>Qiymət</th>
+                    <th>Status</th>
+                    <th class="text-end" style="width: 170px;">Əməliyyatlar</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="9" class="text-center text-muted py-4">Heç bir bron tapılmadı.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var b in Model.Items)
+                    {
+                        <tr>
+                            <td>@b.RoomName</td>
+                            <td>@b.OrganiserName</td>
+                            <td><partial name="_BookingTitle" model="b" /></td>
+                            <td>@b.StartTime.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td>
+                                @b.EndTime.ToString("dd.MM.yyyy HH:mm")
+                                @if (MeetingRoomSystem.Web.Utilities.BookingDisplay.ExtensionInfo(b) is { } extInfo)
+                                {
+                                    <br /><span class="badge text-bg-info" title="@extInfo">Uzadılıb</span>
+                                    <small class="text-muted"><s>@MeetingRoomSystem.Web.Utilities.BookingDisplay.ExtensionOldEnd(b)</s></small>
+                                }
+                            </td>
+                            <td>@(b.Type == BookingType.Hourly ? "Saatlıq" : "Aylıq")</td>
+                            <td>@b.TotalPrice.ToString("N2") ₼</td>
+                            <td>
+                                <span class="badge @b.Status.BadgeClass()">@b.Status.Label()</span>
+                                @await Html.PartialAsync("~/Areas/Admin/Views/Bookings/_PaymentBadge.cshtml", b)
+                                @await Html.PartialAsync("~/Areas/Admin/Views/Bookings/_LastChange.cshtml", b)
+                            </td>
+                            <td class="text-end">
+                                @await Html.PartialAsync("_DetailsButton", b.Id)
+                                @if (b.Status is BookingStatus.Confirmed or BookingStatus.AwaitingPayment)
+                                {
+                                    if (b.EndTime >= bakuNow)
+                                    {
+                                        var cancelConfirm = b.StartTime <= bakuNow
+                                            ? $"«{b.Title}» bronu artıq başlayıb. Ləğv etsəniz, gəlirdən tam çıxarılacaq. Davam edək?"
+                                            : $"«{b.Title}» bronunu ləğv etmək istədiyinizə əminsiniz?";
+                                        if (b.Status == BookingStatus.Confirmed)
+                                        {
+                                            <a asp-area="Admin" asp-controller="Bookings" asp-action="Edit" asp-route-id="@b.Id"
+                                               class="btn btn-sm btn-outline-primary me-1" title="Redaktə et">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                        }
+                                        <button type="button" class="btn btn-sm btn-outline-danger" title="Ləğv et"
+                                                data-bs-toggle="modal" data-bs-target="#cancelModal"
+                                                data-booking-id="@b.Id" data-booking-warning="@cancelConfirm">
+                                            <i class="bi bi-x-lg"></i>
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted" title="Bitmiş bron dəyişdirilə bilməz">
+                                            <i class="bi bi-lock"></i>
+                                        </span>
+                                    }
+                                }
+
+                                @if (b.Status == BookingStatus.Pending)
+                                {
+                                    <form asp-area="Admin" asp-controller="Bookings" asp-action="Approve" asp-route-id="@b.Id"
+                                          method="post" class="d-inline"
+                                          data-confirm="«@b.Title» sorğusunu təsdiqləmək istədiyinizə əminsiniz?" onsubmit="return confirm(this.dataset.confirm);">
+                                        <button type="submit" class="btn btn-sm btn-outline-success me-1" title="Təsdiqlə">
+                                            <i class="bi bi-check-lg"></i>
+                                        </button>
+                                    </form>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" title="Rədd et"
+                                            data-bs-toggle="modal" data-bs-target="#rejectModal"
+                                            data-booking-id="@b.Id" data-booking-title="@b.Title">
+                                        <i class="bi bi-x-circle"></i>
+                                    </button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        <small class="text-muted">Cəmi: @Model.TotalCount bron</small>
+        @if (Model.TotalPages > 1)
+        {
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    @for (var p = 1; p <= Model.TotalPages; p++)
+                    {
+                        <li class="page-item @(p == Model.Page ? "active" : "")">
+                            <a class="page-link"
+                               asp-action="Index"
+                               asp-route-status="@status"
+                               asp-route-dateFrom="@dateFrom"
+                               asp-route-dateTo="@dateTo"
+                               asp-route-roomId="@roomId"
+                               asp-route-organiserId="@organiserId"
+                               asp-route-search="@search"
+                               asp-route-page="@p"
+                               asp-route-upcomingPage="@upcomingResult.Page"
+                               asp-route-cancelledPage="@cancelledResult.Page"
+                               asp-route-rejectedPage="@rejectedResult.Page">@p</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
+    </div>
+</div>
+
+<div class="card mt-4" id="today-bookings">
+    <div class="card-header fw-semibold">
+        <i class="bi bi-calendar-day me-1"></i>Bugünə olan bronlar (@MeetingRoomSystem.Web.Utilities.BakuTime.Today.ToString("dd.MM.yyyy"))
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-sm table-hover mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th>Otaq</th>
+                    <th>Başlıq</th>
+                    <th>Təşkilatçı</th>
+                    <th>Vaxt</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (todayBookings.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-3">Bu gün üçün bron yoxdur.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var b in todayBookings.OrderBy(x => x.StartTime))
+                    {
+                        <tr>
+                            <td>@b.RoomName</td>
+                            <td><partial name="_BookingTitle" model="b" /></td>
+                            <td>@b.OrganiserName</td>
+                            <td>@b.StartTime.ToString("HH:mm") – @b.EndTime.ToString("HH:mm")</td>
+                            <td>
+                                <span class="badge @b.Status.BadgeClass()">@b.Status.Label()</span>
+                                @await Html.PartialAsync("~/Areas/Admin/Views/Bookings/_PaymentBadge.cshtml", b)
+                                @await Html.PartialAsync("~/Areas/Admin/Views/Bookings/_LastChange.cshtml", b)
+                            </td>
+                            <td class="text-end">@await Html.PartialAsync("_DetailsButton", b.Id)</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer">
+        <small class="text-muted">Cəmi: @todayBookings.Count bron</small>
+    </div>
+</div>
+
+<div class="card mt-4" id="upcoming-bookings">
+    <div class="card-header fw-semibold">
+        <i class="bi bi-calendar-plus me-1"></i>Gələcək bronlar
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-sm table-hover mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th>Otaq</th>
+                    <th>Başlıq</th>
+                    <th>Təşkilatçı</th>
+                    <th>Tarix</th>
+                    <th>Vaxt</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (upcomingResult.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-3">Gələcək bron yoxdur.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var b in upcomingResult.Items)
+                    {
+                        <tr>
+                            <td>@b.RoomName</td>
+                            <td><partial name="_BookingTitle" model="b" /></td>
+                            <td>@b.OrganiserName</td>
+                            <td>@b.StartTime.ToString("dd.MM.yyyy")</td>
+                            <td>@b.StartTime.ToString("HH:mm") – @b.EndTime.ToString("HH:mm")</td>
+                            <td><span class="badge text-bg-success">Təsdiqlənib</span></td>
+                            <td class="text-end">@await Html.PartialAsync("_DetailsButton", b.Id)</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        <small class="text-muted">Cəmi: @upcomingResult.TotalCount gələcək bron</small>
+        @if (upcomingResult.TotalPages > 1)
+        {
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    @for (var p = 1; p <= upcomingResult.TotalPages; p++)
+                    {
+                        <li class="page-item @(p == upcomingResult.Page ? "active" : "")">
+                            <a class="page-link"
+                               asp-action="Index"
+                               asp-route-status="@status"
+                               asp-route-dateFrom="@dateFrom"
+                               asp-route-dateTo="@dateTo"
+                               asp-route-roomId="@roomId"
+                               asp-route-organiserId="@organiserId"
+                               asp-route-search="@search"
+                               asp-route-page="@Model.Page"
+                               asp-route-upcomingPage="@p"
+                               asp-route-cancelledPage="@cancelledResult.Page"
+                               asp-route-rejectedPage="@rejectedResult.Page">@p</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
+    </div>
+</div>
+
+<div class="card mt-4" id="cancelled-bookings">
+    <div class="card-header fw-semibold">
+        <i class="bi bi-calendar-x me-1"></i>Ləğv edilmiş bronlar
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-sm table-hover mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th>Otaq</th>
+                    <th>Başlıq</th>
+                    <th>Təşkilatçı</th>
+                    <th>Tarix</th>
+                    <th>Vaxt</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (cancelledResult.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-3">Ləğv edilmiş bron yoxdur.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var b in cancelledResult.Items)
+                    {
+                        <tr>
+                            <td>@b.RoomName</td>
+                            <td><partial name="_BookingTitle" model="b" /></td>
+                            <td>@b.OrganiserName</td>
+                            <td>@b.StartTime.ToString("dd.MM.yyyy")</td>
+                            <td>@b.StartTime.ToString("HH:mm") – @b.EndTime.ToString("HH:mm")</td>
+                            <td class="text-end">@await Html.PartialAsync("_DetailsButton", b.Id)</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        <small class="text-muted">Cəmi: @cancelledResult.TotalCount ləğv edilmiş bron</small>
+        @if (cancelledResult.TotalPages > 1)
+        {
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    @for (var p = 1; p <= cancelledResult.TotalPages; p++)
+                    {
+                        <li class="page-item @(p == cancelledResult.Page ? "active" : "")">
+                            <a class="page-link"
+                               asp-action="Index"
+                               asp-route-status="@status"
+                               asp-route-dateFrom="@dateFrom"
+                               asp-route-dateTo="@dateTo"
+                               asp-route-roomId="@roomId"
+                               asp-route-organiserId="@organiserId"
+                               asp-route-search="@search"
+                               asp-route-page="@Model.Page"
+                               asp-route-upcomingPage="@upcomingResult.Page"
+                               asp-route-cancelledPage="@p"
+                               asp-route-rejectedPage="@rejectedResult.Page">@p</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
+    </div>
+</div>
+
+<div class="card mt-4" id="rejected-bookings">
+    <div class="card-header fw-semibold">
+        <i class="bi bi-slash-circle me-1"></i>Rədd edilmiş bronlar
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-sm table-hover mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th>Otaq</th>
+                    <th>Başlıq</th>
+                    <th>Təşkilatçı</th>
+                    <th>Tarix</th>
+                    <th>Vaxt</th>
+                    <th>Rədd səbəbi</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (rejectedResult.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-3">Rədd edilmiş bron yoxdur.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var b in rejectedResult.Items)
+                    {
+                        <tr>
+                            <td>@b.RoomName</td>
+                            <td><partial name="_BookingTitle" model="b" /></td>
+                            <td>@b.OrganiserName</td>
+                            <td>@b.StartTime.ToString("dd.MM.yyyy")</td>
+                            <td>@b.StartTime.ToString("HH:mm") – @b.EndTime.ToString("HH:mm")</td>
+                            <td>@b.RejectionReason</td>
+                            <td class="text-end">@await Html.PartialAsync("_DetailsButton", b.Id)</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        <small class="text-muted">Cəmi: @rejectedResult.TotalCount rədd edilmiş bron</small>
+        @if (rejectedResult.TotalPages > 1)
+        {
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    @for (var p = 1; p <= rejectedResult.TotalPages; p++)
+                    {
+                        <li class="page-item @(p == rejectedResult.Page ? "active" : "")">
+                            <a class="page-link"
+                               asp-action="Index"
+                               asp-route-status="@status"
+                               asp-route-dateFrom="@dateFrom"
+                               asp-route-dateTo="@dateTo"
+                               asp-route-roomId="@roomId"
+                               asp-route-organiserId="@organiserId"
+                               asp-route-search="@search"
+                               asp-route-page="@Model.Page"
+                               asp-route-upcomingPage="@upcomingResult.Page"
+                               asp-route-cancelledPage="@cancelledResult.Page"
+                               asp-route-rejectedPage="@p">@p</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
+    </div>
+</div>
+
+@await Html.PartialAsync("_RejectModal")
+@await Html.PartialAsync("_CancelModal")

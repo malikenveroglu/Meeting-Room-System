@@ -1,0 +1,74 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Admin.Rooms.RoomFormVM
+
+@section Title {
+    Coworking məkanı yarat
+}
+
+<div class="mb-3">
+    <h3 class="mb-0">Coworking məkanı yarat</h3>
+</div>
+
+<div class="card" style="max-width: 640px;">
+    <div class="card-body">
+        <form asp-area="Admin" asp-controller="Coworking" asp-action="Create" method="post" enctype="multipart/form-data">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="mb-3">
+                <label asp-for="Name" class="form-label">Ad</label>
+                <input asp-for="Name" class="form-control" autofocus />
+                <span asp-validation-for="Name" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Capacity" class="form-label">Yer sayı</label>
+                <input asp-for="Capacity" type="number" min="1" class="form-control" />
+                <span asp-validation-for="Capacity" class="text-danger"></span>
+                <div class="form-text">Yalnız məlumat üçündür, giriş bu say ilə məhdudlaşdırılmır.</div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="FloorId" class="form-label"></label>
+                <select asp-for="FloorId" class="form-select">
+                    <option value="">— Mərtəbə seçin —</option>
+                    @foreach (var floor in Model.AvailableFloors)
+                    {
+                        <option value="@floor.Id" selected="@(floor.Id == Model.FloorId)">@floor.Name</option>
+                    }
+                </select>
+                <span asp-validation-for="FloorId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Avadanlıqlar</label>
+                <div class="row">
+                    @foreach (var eq in Model.AvailableEquipment)
+                    {
+                        <div class="col-6 col-md-4">
+                            <div class="form-check">
+                                <input type="checkbox" name="SelectedEquipmentIds" value="@eq.Id"
+                                       class="form-check-input" id="eq_@eq.Id"
+                                       checked="@(Model.SelectedEquipmentIds.Contains(eq.Id))" />
+                                <label class="form-check-label" for="eq_@eq.Id">@eq.Name</label>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Photos" class="form-label"></label>
+                <input asp-for="Photos" type="file" multiple required accept="image/*" class="form-control" />
+                <span asp-validation-for="Photos" class="text-danger"></span>
+                <div class="form-text">
+                    Məcburidir: 4 şəkil seçin (hər biri 5MB-dan kiçik, jpg/png/webp).
+                    <strong>Seçdiyiniz 1-ci şəkil əsas şəkil olacaq.</strong>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Yadda saxla</button>
+                <a asp-area="Admin" asp-controller="Coworking" asp-action="Index" class="btn btn-secondary">Ləğv et</a>
+            </div>
+        </form>
+    </div>
+</div>

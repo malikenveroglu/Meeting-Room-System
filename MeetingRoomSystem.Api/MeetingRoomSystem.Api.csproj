@@ -1,0 +1,37 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+	<PropertyGroup>
+		<TargetFramework>net8.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<UserSecretsId>4da1cb71-f6ce-4e1b-94c2-fdbd4f26e0ac</UserSecretsId>
+	</PropertyGroup>
+
+	<ItemGroup>
+	  <None Remove="Email\Assets\ark-logo.png" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="MailKit" Version="4.18.1" />
+		<PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="8.0.30" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.30">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+		<PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
+		<PackageReference Include="Serilog.AspNetCore" Version="8.0.3" />
+	</ItemGroup>
+
+	<ItemGroup>
+			<EmbeddedResource Include="Email\Assets\ark-logo.png" LogicalName="ark-logo.png" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\src\Modules\Analytics\Analytics\Analytics.csproj" />
+		<ProjectReference Include="..\src\Modules\Identity\MeetingRoomSystem.Modules.Identity\MeetingRoomSystem.Modules.Identity.csproj" />
+		<ProjectReference Include="..\src\Modules\Rooms\MeetingRoomSystem.Modules.Rooms\MeetingRoomSystem.Modules.Rooms.csproj" />
+		<ProjectReference Include="..\src\Modules\Booking\MeetingRoomSystem.Modules.Booking\MeetingRoomSystem.Modules.Booking.csproj" />
+		<ProjectReference Include="..\src\Shared\MeetingRoomSystem.Shared\MeetingRoomSystem.Shared.csproj" />
+	</ItemGroup>
+
+</Project>

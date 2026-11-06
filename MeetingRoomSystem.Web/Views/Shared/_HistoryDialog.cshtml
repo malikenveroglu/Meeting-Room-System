@@ -1,0 +1,26 @@
+﻿<dialog id="bhDialog" style="max-width:min(560px,92vw);width:100%;border:1px solid rgba(128,128,128,.4);border-radius:10px;padding:0">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid rgba(128,128,128,.3)">
+        <strong>Bron tarixçəsi</strong>
+        <button type="button" id="bhClose" class="pf-link-btn" aria-label="Bağla">Bağla</button>
+    </div>
+    <div id="bhBody" style="padding:16px;max-height:70vh;overflow:auto"></div>
+</dialog>
+<script>
+    (function () {
+        var dlg = document.getElementById('bhDialog');
+        var body = document.getElementById('bhBody');
+        if (!dlg) return;
+        document.getElementById('bhClose').addEventListener('click', function () { dlg.close(); });
+        dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+        document.addEventListener('click', function (e) {
+            var btn = e.target.closest('[data-history]');
+            if (!btn) return;
+            body.textContent = 'Yüklənir…';
+            dlg.showModal();
+            fetch('/Booking/History/' + btn.getAttribute('data-history'), { credentials: 'same-origin' })
+                .then(function (r) { if (!r.ok) throw new Error(); return r.text(); })
+                .then(function (html) { body.innerHTML = html; })
+                .catch(function () { body.textContent = 'Tarixçə yüklənə bilmədi.'; });
+        });
+    })();
+</script>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>
+        @if (IsSectionDefined("Title"))
+        {
+            @await RenderSectionAsync("Title")
+        }
+        else
+        {
+            @:Ark Business Center
+        }
+    </title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,700;0,800;1,700;1,800&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <partial name="_SiteHeader" />
+
+    <main role="main">
+        @RenderBody()
+    </main>
+
+    <footer class="site-footer" id="contact">
+        <div class="container footer-grid">
+            <div>
+                <div class="footer-brand">Ark Business Center</div>
+                <p>Otaqlar, ofislər və coworking, bir gəmidə.</p>
+            </div>
+            <div>
+                <div class="footer-title">Ünvan</div>
+                <span>Mariana Çökəkliyi</span>
+                <span>Sakit Okean (Hələ ki)</span>
+            </div>
+            <div>
+                <div class="footer-title">İş saatları</div>
+                <span>Yağış Bitənədək</span>
+            </div>
+            <div>
+                <div class="footer-title">Əlaqə</div>
+                <span>+994507526000</span>
+                <span>	
+arkbusinesscenterdemo@gmail.com</span>
+            </div>
+        </div>
+    </footer>
+
+    <script src="~/js/site-header.js" asp-append-version="true"></script>
+    <script src="~/js/notifications.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,209 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Admin.Bookings.BookingEditVM
+@using MeetingRoomSystem.Web.Utilities.Enums
+
+@section Title {
+    Bronu redaktə et
+}
+
+<h3 class="mb-3">Bronu redaktə et</h3>
+
+<div class="card">
+    <div class="card-body">
+        <dl class="row mb-4">
+            <dt class="col-sm-2">Hazırkı otaq</dt>
+            <dd class="col-sm-10">@Model.RoomName</dd>
+            <dt class="col-sm-2">Hazırkı qiymət</dt>
+            <dd class="col-sm-10">@Model.CurrentPrice.ToString("N2") ₼</dd>
+            <dt class="col-sm-2">Təşkilatçı</dt>
+            <dd class="col-sm-10">@Model.OrganiserName</dd>
+        </dl>
+
+        <form asp-area="Admin" asp-controller="Bookings" asp-action="Edit" asp-route-id="@Model.Id" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <input type="hidden" asp-for="Id" />
+            <input type="hidden" asp-for="RoomName" />
+            <input type="hidden" asp-for="OrganiserName" />
+            <input type="hidden" asp-for="CurrentPrice" />
+
+            <div class="mb-3">
+                <label asp-for="Title" class="form-label"></label>
+                <input asp-for="Title" class="form-control" />
+                <span asp-validation-for="Title" class="text-danger"></span>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Başlanğıc</label>
+                    <input type="datetime-local" name="StartTime" value="@Model.StartTime.ToString("yyyy-MM-ddTHH:mm")" class="form-control" />
+                    <span asp-validation-for="StartTime" class="text-danger"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Bitmə</label>
+                    <input type="datetime-local" name="EndTime" value="@Model.EndTime.ToString("yyyy-MM-ddTHH:mm")" class="form-control" />
+                    <span asp-validation-for="EndTime" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Type" class="form-label"></label>
+                <select asp-for="Type" asp-items="Html.GetEnumSelectList<BookingType>()" class="form-select"></select>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="RoomId" class="form-label">Otaq</label>
+                <select asp-for="RoomId" id="roomSelect" class="form-select"
+                        data-options-url="@Url.Action("EditOptions", "Bookings", new { area = "Admin", id = Model.Id })">
+                    <option value="@Model.RoomId" selected>@Model.RoomName</option>
+                </select>
+                <div id="roomHint" class="form-text"></div>
+            </div>
+
+            <div id="priceBox" class="alert alert-secondary py-2" style="display:none"></div>
+
+            <div class="mb-3">
+                <label asp-for="ParticipantsRaw" class="form-label"></label>
+                <input asp-for="ParticipantsRaw" class="form-control" placeholder="Ad Soyad, Ad Soyad, ..." />
+            </div>
+
+            <button type="submit" id="saveBtn" class="btn btn-primary">
+                <i class="bi bi-check-lg me-1"></i>Yadda saxla
+            </button>
+            <a asp-area="Admin" asp-controller="Bookings" asp-action="Index" class="btn btn-outline-secondary">
+                Ləğv et
+            </a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const roomSelect = document.getElementById('roomSelect');
+            const roomHint = document.getElementById('roomHint');
+            const priceBox = document.getElementById('priceBox');
+            const saveBtn = document.getElementById('saveBtn');
+            const startInput = document.querySelector('[name="StartTime"]');
+            const endInput = document.querySelector('[name="EndTime"]');
+            const typeSelect = document.getElementById('Type');
+            const participantsInput = document.getElementById('ParticipantsRaw');
+            const url = roomSelect.dataset.optionsUrl;
+            const currentPrice = parseFloat('@Model.CurrentPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)');
+            const currentRoomId = '@Model.RoomId';
+
+            const money = function (v) { return Number(v).toFixed(2) + ' ₼'; };
+            let timer = null;
+            let requestId = 0;
+
+            function participantCount() {
+                const v = participantsInput.value.trim();
+                if (!v) return 0;
+                return v.split(',').map(function (s) { return s.trim(); }).filter(Boolean).length;
+            }
+
+            function renderPrice() {
+                const opt = roomSelect.selectedOptions[0];
+                if (!opt || !opt.dataset.price) { priceBox.style.display = 'none'; return; }
+
+                const price = parseFloat(opt.dataset.price);
+                const diff = price - currentPrice;
+                let diffText = 'qiymət dəyişmir';
+                let cls = 'alert-secondary';
+                if (Math.abs(diff) >= 0.005) {
+                    diffText = (diff > 0 ? 'Fərq: +' : 'Fərq: −') + Math.abs(diff).toFixed(2) + ' ₼';
+                    cls = diff > 0 ? 'alert-warning' : 'alert-success';
+                }
+                priceBox.className = 'alert py-2 ' + cls;
+                priceBox.innerHTML = 'Köhnə qiymət: <strong>' + money(currentPrice) + '</strong> &rarr; ' +
+                    'Yeni qiymət: <strong>' + money(price) + '</strong> (' + diffText + ')';
+                priceBox.style.display = '';
+            }
+
+            function setRooms(data, keepValue) {
+                roomSelect.innerHTML = '';
+                const rooms = data.rooms || [];
+
+                if (rooms.length === 0) {
+                    roomHint.textContent = 'Bu vaxt və bron tipi üçün uyğun boş otaq yoxdur.';
+                    saveBtn.disabled = true;
+                    priceBox.style.display = 'none';
+                    return;
+                }
+
+                const currentAvailable = rooms.some(function (r) { return String(r.roomId) === currentRoomId; });
+                if (!currentAvailable) {
+                    const ph = document.createElement('option');
+                    ph.value = '';
+                    ph.textContent = '— otaq seçin —';
+                    roomSelect.appendChild(ph);
+                    roomHint.textContent = 'Hazırkı otaq seçilmiş vaxtda uyğun deyil, başqa otaq seçin.';
+                } else {
+                    roomHint.textContent = '';
+                }
+
+                rooms.forEach(function (r) {
+                    const o = document.createElement('option');
+                    o.value = r.roomId;
+                    o.dataset.price = r.price;
+                    o.textContent = r.roomName + ' · ' + r.floorName + ' · tutum ' + r.capacity +
+                        ' · ' + money(r.price) + (r.isCurrent ? ' (hazırkı)' : '');
+                    roomSelect.appendChild(o);
+                });
+
+                const wanted = keepValue && rooms.some(function (r) { return String(r.roomId) === keepValue; })
+                    ? keepValue
+                    : (currentAvailable ? currentRoomId : '');
+                roomSelect.value = wanted;
+
+                saveBtn.disabled = !roomSelect.value;
+                renderPrice();
+            }
+
+            function load() {
+                if (!startInput.value || !endInput.value) return;
+
+                const id = ++requestId;
+                const keep = roomSelect.value;
+                const qs = new URLSearchParams({
+                    startTime: startInput.value,
+                    endTime: endInput.value,
+                    type: typeSelect.value,
+                    participantCount: participantCount()
+                });
+
+                fetch(url + '?' + qs.toString(), { headers: { 'Accept': 'application/json' } })
+                    .then(function (res) {
+                        return res.json().then(function (body) { return { ok: res.ok, body: body }; });
+                    })
+                    .then(function (r) {
+                        if (id !== requestId) return;
+                        if (!r.ok) {
+                            roomHint.textContent = (r.body && r.body.error) || 'Uyğun otaqlar yüklənmədi.';
+                            saveBtn.disabled = true;
+                            priceBox.style.display = 'none';
+                            return;
+                        }
+                        setRooms(r.body, keep);
+                    })
+                    .catch(function () {
+                        if (id !== requestId) return;
+                        roomHint.textContent = 'Uyğun otaqlar yüklənmədi.';
+                    });
+            }
+
+            function schedule() {
+                clearTimeout(timer);
+                timer = setTimeout(load, 300);
+            }
+
+            [startInput, endInput, typeSelect, participantsInput].forEach(function (el) {
+                el.addEventListener('change', schedule);
+            });
+            roomSelect.addEventListener('change', function () {
+                saveBtn.disabled = !roomSelect.value;
+                renderPrice();
+            });
+
+            load();
+        })();
+    </script>
+}

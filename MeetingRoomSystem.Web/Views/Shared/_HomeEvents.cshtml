@@ -1,0 +1,118 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Events.HomeEventsVM
+@using MeetingRoomSystem.Web.Utilities
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@{
+    var apiBase = (Configuration["ApiBaseUrl"] ?? "https://localhost:7000/").TrimEnd('/');
+}
+
+<link rel="stylesheet" href="~/css/events.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/events-slider.css" asp-append-version="true" />
+<section class="section section-sea ev-home evs" id="events">
+    <div class="container">
+        <div class="tickets-head evs-head">
+            <div>
+                <p class="eyebrow">Tədbirlər</p>
+                <h2 class="section-title">Yaxınlaşan tədbirlər</h2>
+            </div>
+            <a href="/Events" class="more">Bütün tədbirlərə bax →</a>
+        </div>
+
+        <div class="cw-stage evs-stage">
+            <div class="cw-viewport" id="evsViewport" role="region" aria-roledescription="karusel" aria-label="Yaxınlaşan tədbirlər" tabindex="0">
+                @for (var i = 0; i < Model.Items.Count; i++)
+                {
+                    var e = Model.Items[i];
+                    var img = EventDisplay.ImageUrl(e.ImageUrl, apiBase);
+                    <figure class="cw-slide @(i == 0 ? "is-on" : "")" data-index="@i" data-href="/Events/@e.Id">
+                        @if (img != null)
+                        {
+                            <img src="@img" alt="@e.Title" draggable="false" loading="@(i == 0 ? "eager" : "lazy")" />
+                        }
+                        else
+                        {
+                            <div class="cw-empty"><div class="ph"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M8 3v4M16 3v4M3.5 10h17" /></svg></div></div>
+                        }
+                    </figure>
+                }
+
+                <div class="cw-shade" aria-hidden="true"></div>
+
+                @for (var i = 0; i < Model.Items.Count; i++)
+                {
+                    var e = Model.Items[i];
+                    var full = !e.IsPast && e.SeatsLeft <= 0;
+                    var few = !e.IsPast && !full && e.SeatsLeft <= Math.Max(5, e.Capacity / 10);
+                    var tab = i == 0 ? "0" : "-1";
+                    <div class="cw-caption evs-cap @(i == 0 ? "is-on" : "")" data-index="@i">
+                        <span class="chip">@e.Category · @EventDisplay.DateLong(e.StartTime)</span>
+                        <h3 class="evs-title">@e.Title</h3>
+                        <ul class="cw-pills">
+                            <li>@EventDisplay.TimeRange(e.StartTime, e.EndTime)</li>
+                            <li>@e.HallName</li>
+                            <li>@e.SpeakerName</li>
+                        </ul>
+                        <div class="evs-price">
+                            @if (e.IsPast)
+                            {
+                                <b>Keçib</b>
+                            }
+                            else if (full)
+                            {
+                                <b>Yerlər tutulub</b>
+                            }
+                            else if (Model.IsAuthenticated)
+                            {
+                                if (e.MinPrice is decimal min)
+                                {
+                                    <small>Başlayır</small>
+                                    <b>@EventDisplay.Money(min)</b>
+                                }
+                                else
+                                {
+                                    <b>Pulsuz</b>
+                                }
+                                if (few)
+                                {
+                                    <span class="evs-few">Son @e.SeatsLeft yer</span>
+                                }
+                            }
+                            else
+                            {
+                                <span class="evs-locked">
+                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+                                    Qiymət üçün daxil olun
+                                </span>
+                            }
+                        </div>
+                        <div class="evs-actions">
+                            @if (!e.IsPast)
+                            {
+                                <button type="button" class="btn btn-lantern" data-ev-buy tabindex="@tab"
+                                        data-id="@e.Id" data-auth="@(Model.IsAuthenticated ? "1" : "0")" data-full="@(full ? "1" : "0")">
+                                    Bilet al
+                                </button>
+                            }
+                            <a class="btn btn-outline" href="/Events/@e.Id" tabindex="@tab">Ətraflı bax →</a>
+                        </div>
+                    </div>
+                }
+
+                @if (Model.Items.Count > 1)
+                {
+                    <button type="button" class="cw-nav cw-prev" aria-label="Əvvəlki tədbir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg></button>
+                    <button type="button" class="cw-nav cw-next" aria-label="Növbəti tədbir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></button>
+                    <div class="cw-controls">
+                        <div class="cw-bars">
+                            @for (var i = 0; i < Model.Items.Count; i++)
+                            {
+                                <button type="button" class="cw-bar" data-index="@i" aria-label="@(i + 1). tədbir"><i></i></button>
+                            }
+                        </div>
+                        <span class="cw-count" id="evsCount">1 / @Model.Items.Count</span>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+<partial name="_EventLoginModal" />

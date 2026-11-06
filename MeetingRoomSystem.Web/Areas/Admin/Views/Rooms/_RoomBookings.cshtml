@@ -1,0 +1,55 @@
+﻿@model MeetingRoomSystem.Web.Models.PagedResultDto<MeetingRoomSystem.Web.Models.BookingDto>
+@using MeetingRoomSystem.Web.Models
+@using MeetingRoomSystem.Web.Utilities
+@using MeetingRoomSystem.Web.Utilities.Enums
+@using MeetingRoomSystem.Web.Utilities.Extensions
+@{
+    var roomId = ViewData["RoomId"] as long?;
+}
+
+@if (Model.Items.Count == 0)
+{
+    <p class="text-muted mb-0">Bu otaq üçün hələ bron yoxdur.</p>
+}
+else
+{
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <span><strong>@Model.TotalCount</strong> bron</span>
+        <a asp-area="Admin" asp-controller="Bookings" asp-action="Index" asp-route-roomId="@roomId" class="btn btn-sm btn-outline-primary">
+            Bronlar bölməsində aç
+        </a>
+    </div>
+    @if (Model.TotalCount > Model.Items.Count)
+    {
+        <div class="alert alert-info py-1 small">Ən son @Model.Items.Count bron göstərilir. Hamısını görmək üçün «Bronlar bölməsində aç» düyməsindən istifadə edin.</div>
+    }
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Bron №</th>
+                    <th>Təşkilatçı</th>
+                    <th>Başlıq</th>
+                    <th>Vaxt</th>
+                    <th>Status</th>
+                    <th>Ödəniş</th>
+                    <th class="text-end">Məbləğ</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var b in Model.Items)
+                {
+                    <tr>
+                        <td class="text-nowrap">@(b.Code ?? "#" + b.Id)</td>
+                        <td>@b.OrganiserName</td>
+                        <td><partial name="_BookingTitle" model="b" /></td>
+                        <td class="text-nowrap">@BookingDisplay.When(b)</td>
+                        <td><span class="badge @b.Status.BadgeClass()">@b.Status.Label()</span></td>
+                        <td>@await Html.PartialAsync("~/Areas/Admin/Views/Bookings/_PaymentBadge.cshtml", b)</td>
+                        <td class="text-end text-nowrap">@b.TotalPrice.ToString("N2") ₼</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

@@ -1,0 +1,460 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Rooms.RoomDetailsVM
+@using MeetingRoomSystem.Web.Utilities
+@using MeetingRoomSystem.Web.Utilities.Enums
+@using MeetingRoomSystem.Web.Utilities.Extensions
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+
+@section Title {
+    @Model.Room.Name
+}
+
+@{
+    var apiBase = (Configuration["ApiBaseUrl"] ?? "https://localhost:7000/").TrimEnd('/');
+    var r = Model.Room;
+    var photos = r.Photos.OrderByDescending(p => p.IsMain).ToList();
+    var today = BakuTime.Today.ToString("yyyy-MM-dd");
+    var dateStr = Model.Date.ToString("yyyy-MM-dd");
+    var endDateStr = (Model.EndDate ?? Model.Date).ToString("yyyy-MM-dd");
+    var fromStr = Model.From?.ToString(@"hh\:mm") ?? "";
+    var toStr = Model.To?.ToString(@"hh\:mm") ?? "";
+
+    var bookUrl = $"/Booking/Create?roomId={r.Id}&date={dateStr}"
+        + (endDateStr != dateStr ? $"&endDate={endDateStr}" : "")
+        + (fromStr != "" ? $"&from={fromStr}" : "")
+        + (toStr != "" ? $"&to={toStr}" : "");
+
+    var bookingKind = r.Type switch
+    {
+        RoomType.ConferenceHall => "Saatlıq",
+        RoomType.MeetingRoom => "Saatlıq · aylıq",
+        _ => "Aylıq"
+    };
+
+    var scale = new[] { "00", "04", "08", "12", "16", "20", "24" };
+    var hourPrice = Model.PricePerHour ?? 0m;
+    var priceAttr = Model.IsAuthenticated ? hourPrice.ToString(System.Globalization.CultureInfo.InvariantCulture) : "";
+}
+
+<section class="detail-wrap detail" id="detailWrap" data-type="@((int)r.Type)" data-tint-src="@(photos.Count > 0 ? apiBase + photos[0].PhotoUrl : "")">
+    <div class="container">
+        <div class="crumbs"><a asp-controller="Rooms" asp-action="Index">Biletlər</a> › @r.Name</div>
+
+        <div class="detail-grid @(Model.IsAuthenticated ? "" : "detail-grid--single")">
+            <div>
+                @if (Model.IsAuthenticated)
+                {
+                    <div class="gallery-main @(photos.Count > 0 ? "is-zoom" : "")" id="galleryMain" role="button" tabindex="0" aria-label="Şəkli böyüt">
+                        @if (photos.Count > 0)
+                        {
+                            <img id="galleryImg" src="@(apiBase + photos[0].PhotoUrl)" alt="@r.Name" />
+                            <span class="gallery-zoom" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2M11 8.2v5.6M8.2 11h5.6" /></svg>Böyüt</span>
+                        }
+                        else
+                        {
+                            <div class="ph"><partial name="_TypeIcon" model="r.Type" /></div>
+                        }
+                    </div>
+                    @if (photos.Count > 1)
+                    {
+                        <div class="gallery-thumbs">
+                            @for (var i = 0; i < photos.Count; i++)
+                            {
+                                <button type="button" class="@(i == 0 ? "is-on" : "")" data-src="@(apiBase + photos[i].PhotoUrl)" aria-label="Şəkil @(i + 1)">
+                                    <img src="@(apiBase + photos[i].PhotoUrl)" alt="" loading="lazy" />
+                                </button>
+                            }
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="gal" id="gal" data-count="@photos.Count">
+                        <div class="gal-viewport" id="galView">
+                            @if (photos.Count > 0)
+                            {
+                                <div class="gal-track" id="galTrack">
+                                    @for (var i = 0; i < photos.Count; i++)
+                                    {
+                                        <figure class="gal-slide" data-index="@i">
+                                            <img src="@(apiBase + photos[i].PhotoUrl)" alt="@r.Name, şəkil @(i + 1)" loading="@(i == 0 ? "eager" : "lazy")" draggable="false" />
+                                        </figure>
+                                    }
+                                </div>
+                                @if (photos.Count > 1)
+                                {
+                                    <button type="button" class="gal-nav gal-prev" aria-label="Əvvəlki şəkil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg></button>
+                                    <button type="button" class="gal-nav gal-next" aria-label="Növbəti şəkil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></button>
+                                    <span class="gal-count" id="galCount">1 / @photos.Count</span>
+                                }
+                            }
+                            else
+                            {
+                                <div class="ph"><partial name="_TypeIcon" model="r.Type" /></div>
+                            }
+                        </div>
+                        @if (photos.Count > 1)
+                        {
+                            <div class="gal-dots" id="galDots">
+                                @for (var i = 0; i < photos.Count; i++)
+                                {
+                                    <button type="button" class="@(i == 0 ? "is-on" : "")" data-index="@i" aria-label="Şəkil @(i + 1)"></button>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+
+                <div class="detail-title">
+                    <h1>@r.Name</h1>
+                    <span class="chip">@r.Type.Label()</span>
+                </div>
+                @if (Model.Rating != null && Model.Rating.Count > 0)
+                {
+                    <a class="rating-line" href="#reviews">
+                        <partial name="_Stars" model="Model.Rating.Average" />
+                        <b>@Model.Rating.Average.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)</b>
+                        <span>(@Model.Rating.Count rəy)</span>
+                    </a>
+                }
+
+                <div class="facts">
+                    <div class="fact"><small>Tutum</small><b>@r.Capacity nəfər</b></div>
+                    <div class="fact"><small>Mərtəbə</small><b>@r.FloorName</b></div>
+                    <div class="fact"><small>Bron</small><b>@bookingKind</b></div>
+                </div>
+
+                <h2>Avadanlıqlar</h2>
+                @if (r.Equipment.Count > 0)
+                {
+                    <ul class="eq-list">
+                        @foreach (var e in r.Equipment)
+                        {
+                            <li style="background:#F1E6CF;color:#2B1A0E"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg><span style="color:#2B1A0E">@e</span></li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p class="muted-note">Avadanlıq qeyd olunmayıb.</p>
+                }
+
+                @if (Model.IsHourly && Model.IsAuthenticated)
+                {
+                    <h2>Boş vaxtlar</h2>
+                    <div class="timeline-card">
+                        <form method="get" asp-controller="Rooms" asp-action="Details" asp-route-id="@r.Id" class="tl-head">
+                            <input type="hidden" name="from" value="@fromStr" />
+                            <input type="hidden" name="to" value="@toStr" />
+                            @if (endDateStr != dateStr)
+                            {
+                                <input type="hidden" name="endDate" value="@endDateStr" />
+                            }
+                            <div class="fld">
+                                <label for="tlDate">Gün</label>
+                                <input id="tlDate" name="date" type="date" min="@today" value="@dateStr" />
+                            </div>
+                            <button type="submit" class="btn btn-outline-dark btn-sm">Göstər</button>
+                            <span class="tl-hint">Kimin bron etdiyi göstərilmir, yalnız məşğul saatlar.</span>
+                            <button type="button" class="btn btn-lantern btn-sm" data-room-cal>Təqvimlə bax</button>
+                        </form>
+
+                        <div class="tl-strip" role="img" aria-label="Seçilmiş gün üzrə məşğul saatlar">
+                            @foreach (var b in Model.Busy)
+                            {
+                                <div class="tl-busy" style="left:@(b.Left)%;width:@(b.Width)%" title="@b.Text"></div>
+                            }
+                            @if (Model.Selected != null)
+                            {
+                                <div class="tl-sel" style="left:@(Model.Selected.Left)%;width:@(Model.Selected.Width)%"></div>
+                            }
+                        </div>
+                        <div class="tl-scale">
+                            @foreach (var h in scale)
+                            {
+                                <span>@h</span>
+                            }
+                        </div>
+                        <p class="tl-text">
+                            @if (Model.Busy.Count > 0)
+                            {
+                                <text>Məşğul saatlar: @string.Join(", ", Model.Busy.Select(b => b.Text))</text>
+                            }
+                            else
+                            {
+                                <text>Bu gün bütün saatlar boşdur.</text>
+                            }
+                        </p>
+                        <div class="tl-legend">
+                            <span><i class="lg-free"></i>Boş</span>
+                            <span><i class="lg-busy"></i>Məşğul</span>
+                            <span><i class="lg-sel"></i>Seçdiyin vaxt</span>
+                        </div>
+                    </div>
+                }
+
+                @if (!Model.IsHourly && Model.IsAuthenticated && Model.Month != null)
+                {
+                    var mt = Model.Month;
+                    var tick = new[] { 1, 5, 10, 15, 20, 25, mt.Days };
+                    var thisMonthMin = BakuTime.Today.ToString("yyyy-MM");
+                    <h2>Boş vaxtlar</h2>
+                    <div class="timeline-card">
+                        <form method="get" asp-controller="Rooms" asp-action="Details" asp-route-id="@r.Id" class="tl-head">
+                            <input type="hidden" name="date" value="@dateStr" />
+                            @if (endDateStr != dateStr)
+                            {
+                                <input type="hidden" name="endDate" value="@endDateStr" />
+                            }
+                            <div class="fld">
+                                <label for="tlMonth">Ay</label>
+                                <input id="tlMonth" name="month" type="month" min="@thisMonthMin" value="@mt.MonthValue" />
+                            </div>
+                            <button type="submit" class="btn btn-outline-dark btn-sm">Göstər</button>
+                            <span class="tl-hint">Kimin icarəyə götürdüyü göstərilmir, yalnız məşğul günlər.</span>
+                            <button type="button" class="btn btn-lantern btn-sm" data-room-cal>Təqvimlə bax</button>
+                        </form>
+
+                        <div class="tl-strip" id="monthStrip" data-month-start="@mt.StartText" data-days="@mt.Days" role="img" aria-label="Seçilmiş ay üzrə məşğul günlər">
+                            @foreach (var b in mt.Busy)
+                            {
+                                <div class="tl-busy" style="left:@(b.Left)%;width:@(b.Width)%" title="@b.Text"></div>
+                            }
+                            <div class="tl-sel" id="monthSel" hidden></div>
+                        </div>
+                        <div class="tl-scale tl-scale--m">
+                            @foreach (var n in tick.Distinct())
+                            {
+                                var pct = ((n - 1) * 100d / mt.Days).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+                                <span style="left:@(pct)%">@n.ToString("00")</span>
+                            }
+                        </div>
+                        <p class="tl-text">
+                            @if (mt.Busy.Count > 0)
+                            {
+                                <text>Məşğul günlər: @string.Join(", ", mt.Busy.Select(b => b.Text))</text>
+                            }
+                            else
+                            {
+                                <text>Bu ay bütün günlər boşdur.</text>
+                            }
+                        </p>
+                        <div class="tl-legend">
+                            <span><i class="lg-free"></i>Boş</span>
+                            <span><i class="lg-busy"></i>Məşğul</span>
+                            <span><i class="lg-sel"></i>Seçdiyin müddət</span>
+                        </div>
+                    </div>
+                }
+
+                @if (Model.IsAuthenticated)
+                {
+                    <partial name="_Reviews" model="Model" />
+                }
+            </div>
+
+            @if (Model.IsAuthenticated)
+            {
+                <aside class="book-card" id="bookBox" data-room="@r.Id" data-price="@priceAttr">
+                    @if (Model.IsHourly)
+                    {
+                        <h3>Bu otağı tut</h3>
+                        <p class="bk-sub">Sorğu admin təsdiqindən sonra qüvvəyə minir.</p>
+
+                        @if (Model.IsAuthenticated)
+                        {
+                            <form method="get" action="/Booking/Create" data-date-range>
+                                <input type="hidden" name="roomId" value="@r.Id" />
+                                <div class="bk-two">
+                                    <div class="fld"><label for="bd">Başlama tarixi</label><input id="bd" name="date" type="date" min="@today" value="@dateStr" required /></div>
+                                    <div class="fld"><label for="bf">Başlama saatı</label><input id="bf" name="from" type="time" value="@fromStr" required /></div>
+                                </div>
+                                <div class="bk-two">
+                                    <div class="fld"><label for="be">Bitmə tarixi</label><input id="be" name="endDate" type="date" min="@dateStr" value="@endDateStr" required /></div>
+                                    <div class="fld"><label for="bt">Bitmə saatı</label><input id="bt" name="to" type="time" value="@toStr" required /></div>
+                                </div>
+                                <div class="bk-price">
+                                    <span>Təxmini qiymət</span>
+                                    <b id="bkTotal">@(Model.EstimatedTotal.HasValue ? Model.EstimatedTotal.Value.ToString("0.##") + " ₼" : "—")</b>
+                                </div>
+                                <button type="submit" class="btn btn-lantern">Bron et</button>
+                            </form>
+                        }
+                    }
+                    else
+                    {
+                        var offStartDate = Model.Date <= BakuTime.Today ? BakuTime.Today.AddDays(1) : Model.Date;
+                        var offStart = offStartDate.ToString("yyyy-MM-dd");
+                        var offMin = BakuTime.Today.AddDays(1).ToString("yyyy-MM-dd");
+                        var offEnd = (Model.EndDate.HasValue && Model.EndDate.Value >= offStartDate ? Model.EndDate.Value : offStartDate.AddMonths(1)).ToString("yyyy-MM-dd");
+                        <h3>Bu ofisi icarəyə götür</h3>
+                        <p class="bk-sub">Ofislər aylıq verilir (minimum 28 gün). Sorğu admin təsdiqindən sonra qüvvəyə minir.</p>
+                        <form method="get" action="/Booking/Create" data-date-range id="officeForm">
+                            <input type="hidden" name="roomId" value="@r.Id" />
+                            <div class="bk-two">
+                                <div class="fld"><label for="od">Başlama tarixi</label><input id="od" name="date" type="date" min="@offMin" value="@offStart" required /></div>
+                                <div class="fld"><label for="oe">Bitmə tarixi</label><input id="oe" name="endDate" type="date" min="@offStart" value="@offEnd" required /></div>
+                            </div>
+                            <div class="bk-price">
+                                <span>Müddət</span>
+                                <b id="ofSpan">—</b>
+                            </div>
+                            <div class="bk-price">
+                                <span>Qiymət</span>
+                                @if (Model.PricePerMonth.HasValue)
+                                {
+                                    <b>@Model.PricePerMonth.Value.ToString("0.##") <span class="cur">₼</span> / ay</b>
+                                }
+                                else
+                                {
+                                    <b>—</b>
+                                }
+                            </div>
+                            <button type="submit" class="btn btn-lantern">Sorğu göndər</button>
+                        </form>
+                    }
+                </aside>
+            }
+        </div>
+    </div>
+</section>
+
+@if (Model.Similar.Count > 0)
+{
+    <section class="section section-tickets section-similar" id="similar">
+        <div class="container">
+            <div class="tickets-head">
+                <div>
+                    <p class="eyebrow">Eyni kateqoriyadan</p>
+                    <h2 class="section-title">Oxşar otaqlar</h2>
+                </div>
+                <a href="/Rooms?type=@r.Type" class="more">Hamısına bax →</a>
+            </div>
+
+            <div class="top-slider" id="similarSlider">
+                <button type="button" class="ts-btn ts-prev" aria-label="Əvvəlki otaqlar">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+                </button>
+                <div class="ts-track" tabindex="0">
+                    @foreach (var item in Model.Similar)
+                    {
+                        var sr = item.Room;
+                        var sphoto = sr.Photos.FirstOrDefault(p => p.IsMain) ?? sr.Photos.FirstOrDefault();
+                        <a class="ts-card" asp-controller="Rooms" asp-action="Details" asp-route-id="@sr.Id">
+                            <div class="room-photo">
+                                @if (sphoto != null)
+                                {
+                                    <img src="@(apiBase + sphoto.PhotoUrl)" alt="@sr.Name" loading="lazy" />
+                                }
+                                else
+                                {
+                                    <div class="ph"><partial name="~/Views/Rooms/_TypeIcon.cshtml" model="sr.Type" /></div>
+                                }
+                                <span class="chip room-badge">@sr.Type.Label()</span>
+                            </div>
+                            <div class="ts-body">
+                                <h3>@sr.Name</h3>
+                                @if (item.Rating is { Count: > 0 })
+                                {
+                                    <div class="room-rating">
+                                        <partial name="~/Views/Rooms/_Stars.cshtml" model="item.Rating.Average" />
+                                        <b>@item.Rating.Average.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)</b>
+                                        <span>(@item.Rating.Count rəy)</span>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="room-rating"><span>Hələ rəy yoxdur</span></div>
+                                }
+                                <p class="ts-meta">@sr.Capacity nəfər · @sr.FloorName</p>
+                                <span class="ts-go">Ətraflı →</span>
+                            </div>
+                        </a>
+                    }
+                </div>
+                <button type="button" class="ts-btn ts-next" aria-label="Növbəti otaqlar">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+                </button>
+            </div>
+        </div>
+    </section>
+}
+
+@if (photos.Count > 0)
+{
+    <div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Şəkil">
+        <button type="button" class="lb-close" aria-label="Bağla">×</button>
+        @if (photos.Count > 1)
+        {
+            <button type="button" class="lb-nav lb-prev" aria-label="Əvvəlki şəkil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg></button>
+            <button type="button" class="lb-nav lb-next" aria-label="Növbəti şəkil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></button>
+        }
+        <img class="lb-img" id="lbImg" alt="" />
+        <span class="lb-count" id="lbCount"></span>
+    </div>
+}
+
+@if (Model.IsAuthenticated)
+{
+    <partial name="_RoomCalendar" model="Model" />
+}
+
+@section Scripts {
+    @if (Model.Similar.Count > 0)
+    {
+        <script src="~/js/top-slider.js" asp-append-version="true"></script>
+    }
+    @if (!Model.IsAuthenticated && photos.Count > 0)
+    {
+        <script src="~/js/room-gallery.js" asp-append-version="true"></script>
+    }
+    <script src="~/js/room-detail.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            var thumbs = document.querySelectorAll('.gallery-thumbs button');
+            var main = document.getElementById('galleryImg');
+            thumbs.forEach(function (b) {
+                b.addEventListener('click', function () {
+                    if (main) { main.src = b.getAttribute('data-src'); }
+                    thumbs.forEach(function (x) { x.classList.remove('is-on'); });
+                    b.classList.add('is-on');
+                });
+            });
+
+            var box = document.getElementById('bookBox');
+            var d = document.getElementById('bd'), f = document.getElementById('bf'), t = document.getElementById('bt');
+            var e = document.getElementById('be');
+            if (!box || !d || !f || !t) return;
+
+            var price = parseFloat(box.getAttribute('data-price'));
+            var total = document.getElementById('bkTotal');
+
+            function toMinutes(v) {
+                if (!v) return null;
+                var p = v.split(':');
+                return parseInt(p[0], 10) * 60 + parseInt(p[1], 10);
+            }
+
+            function dayNumber(v) {
+                if (!v) return null;
+                var p = v.split('-');
+                return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 86400000);
+            }
+
+            function update() {
+                if (total && !isNaN(price)) {
+                    var a = toMinutes(f.value), b = toMinutes(t.value);
+                    var d1 = dayNumber(d.value), d2 = e ? dayNumber(e.value) : d1;
+                    if (d2 === null) d2 = d1;
+                    var minutes = (a !== null && b !== null && d1 !== null)
+                        ? (d2 - d1) * 1440 + (b - a)
+                        : 0;
+                    total.textContent = minutes > 0
+                        ? (Math.round(minutes / 60 * price * 100) / 100) + ' ₼'
+                        : '—';
+                }
+            }
+
+            [d, e, f, t].forEach(function (el) { if (el) el.addEventListener('input', update); });
+        })();
+    </script>
+}

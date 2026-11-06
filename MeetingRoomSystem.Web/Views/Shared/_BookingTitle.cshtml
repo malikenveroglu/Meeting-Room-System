@@ -1,0 +1,12 @@
+﻿@using MeetingRoomSystem.Web.Models
+@using MeetingRoomSystem.Web.Utilities
+@model BookingDto
+@if (BookingDisplay.IsEventHall(Model))
+{
+    <span class="badge text-bg-info me-1" title="Bilet satışlı tədbir üçün bağlanmış zal">Tədbir @BookingDisplay.EventCode(Model)</span>
+    <span>@BookingDisplay.EventTitle(Model)</span>
+}
+else
+{
+    @Model.Title
+}

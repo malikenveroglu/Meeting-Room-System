@@ -1,0 +1,178 @@
+﻿@using System.Text.Json
+@using MeetingRoomSystem.Web.Models
+@{
+    var dashboard = ViewData["Dashboard"] as DashboardSummaryDto;
+    var stats = dashboard?.Summary;
+    var revenuePoints = dashboard?.RevenueTrend?.Points ?? new List<RevenuePointDto>();
+    var topRooms = dashboard?.TopRooms ?? new List<RoomPerformanceDto>();
+    var topOrganisers = dashboard?.TopOrganisers ?? new List<OrganiserPerformanceDto>();
+    var cancellationTrend = dashboard?.CancellationTrend ?? new List<CancellationPointDto>();
+    var roomCancellations = dashboard?.RoomCancellations ?? new List<RoomCancellationDto>();
+
+    string J(object value) => JsonSerializer.Serialize(value);
+}
+
+@section Title {
+    Qrafiklər
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="mb-0">Graphics</h3>
+        <small class="text-muted">Bron statistikasının qrafik görünüşü.</small>
+    </div>
+</div>
+
+@if (stats == null)
+{
+    <div class="alert alert-warning">Qrafik məlumatları yüklənərkən xəta baş verdi.</div>
+}
+else
+{
+    <div class="row g-3 mb-3">
+        <div class="col-md-6 col-xl-4">
+            <div class="card h-100">
+                <a class="card-header fw-semibold text-decoration-none text-reset d-flex justify-content-between align-items-center" asp-area="Admin" asp-controller="Graphics" asp-action="Detail" asp-route-chart="status"><span><i class="bi bi-pie-chart me-1"></i>Status bölgüsü</span><i class="bi bi-arrow-right-short fs-4"></i></a>
+                <div class="card-body" style="height: 280px;">
+                    <canvas id="statusChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-4">
+            <div class="card h-100">
+                <a class="card-header fw-semibold text-decoration-none text-reset d-flex justify-content-between align-items-center" asp-area="Admin" asp-controller="Graphics" asp-action="Detail" asp-route-chart="top-rooms"><span><i class="bi bi-bar-chart me-1"></i>Ən çox bron edilən otaqlar</span><i class="bi bi-arrow-right-short fs-4"></i></a>
+                <div class="card-body" style="height: 280px;">
+                    <canvas id="topRoomsChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-4">
+            <div class="card h-100">
+                <a class="card-header fw-semibold text-decoration-none text-reset d-flex justify-content-between align-items-center" asp-area="Admin" asp-controller="Graphics" asp-action="Detail" asp-route-chart="room-revenue"><span><i class="bi bi-cash-coin me-1"></i>Otaqlar üzrə gəlir</span><i class="bi bi-arrow-right-short fs-4"></i></a>
+                <div class="card-body" style="height: 280px;">
+                    <canvas id="roomRevenueChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-6">
+            <div class="card h-100">
+                <a class="card-header fw-semibold text-decoration-none text-reset d-flex justify-content-between align-items-center" asp-area="Admin" asp-controller="Graphics" asp-action="Detail" asp-route-chart="revenue-trend"><span><i class="bi bi-graph-up me-1"></i>Gəlir trendi</span><i class="bi bi-arrow-right-short fs-4"></i></a>
+                <div class="card-body" style="height: 280px;">
+                    <canvas id="revenueTrendChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-6">
+            <div class="card h-100">
+                <a class="card-header fw-semibold text-decoration-none text-reset d-flex justify-content-between align-items-center" asp-area="Admin" asp-controller="Graphics" asp-action="Detail" asp-route-chart="cancellation-trend"><span><i class="bi bi-graph-down me-1"></i>Ləğv edilmə trendi</span><i class="bi bi-arrow-right-short fs-4"></i></a>
+                <div class="card-body" style="height: 280px;">
+                    <canvas id="cancellationTrendChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-6">
+            <div class="card h-100">
+                <a class="card-header fw-semibold text-decoration-none text-reset d-flex justify-content-between align-items-center" asp-area="Admin" asp-controller="Graphics" asp-action="Detail" asp-route-chart="top-organisers"><span><i class="bi bi-people me-1"></i>Ən aktiv təşkilatçılar</span><i class="bi bi-arrow-right-short fs-4"></i></a>
+                <div class="card-body" style="height: 280px;">
+                    <canvas id="topOrganisersChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-xl-6">
+            <div class="card h-100">
+                <a class="card-header fw-semibold text-decoration-none text-reset d-flex justify-content-between align-items-center" asp-area="Admin" asp-controller="Graphics" asp-action="Detail" asp-route-chart="room-cancellations"><span><i class="bi bi-door-closed me-1"></i>Otaqlar üzrə ləğv edilmələr</span><i class="bi bi-arrow-right-short fs-4"></i></a>
+                <div class="card-body" style="height: 280px;">
+                    <canvas id="roomCancellationsChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+
+    <script>
+        const palette = ['#0d6efd', '#198754', '#ffc107', '#dc3545', '#6f42c1', '#20c997', '#fd7e14', '#6610f2'];
+
+        (function () {
+            var dark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+            Chart.defaults.color = dark ? '#adb5bd' : '#495057';
+            Chart.defaults.borderColor = dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.1)';
+            Chart.defaults.elements.arc.borderColor = dark ? '#212529' : '#ffffff';
+        })();
+
+        var detailUrl = '@Url.Action("Detail", "Graphics", new { area = "Admin" })';
+        function openDetail(key) { window.location.href = detailUrl + '?chart=' + encodeURIComponent(key); }
+
+        document.addEventListener('admin-theme-changed', function () { location.reload(); });
+
+        Chart.defaults.font.family = "'Source Sans 3', sans-serif";
+
+        @if (stats != null)
+        {
+                @:new Chart(document.getElementById('statusChart'), {
+                @:    type: 'doughnut',
+                @:    data: {
+                @:        labels: ['Təsdiqlənib', 'Ləğv edilib', 'Gözləyir', 'Ödəniş gözlənilir', 'Ödəniş vaxtı bitib', 'Rədd edilib'],
+                @:        datasets: [{ data: [@stats.ConfirmedCount, @stats.CancelledCount, @stats.PendingCount, @stats.AwaitingPaymentCount, @stats.PaymentExpiredCount, @stats.RejectedCount], backgroundColor: ['#198754', '#dc3545', '#ffc107', '#0dcaf0', '#6c757d', '#fd7e14'] }]
+                @:    },
+                @:    options: { onClick: function () { openDetail('status'); }, onHover: function (ev, els) { ev.native.target.style.cursor = els.length ? 'pointer' : 'default'; }, responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+                @:});
+
+                @:new Chart(document.getElementById('topRoomsChart'), {
+                @:    type: 'bar',
+                @:    data: {
+                @:        labels: @Html.Raw(J(topRooms.Select(r => r.RoomName))),
+                @:        datasets: [{ label: 'Bron sayı', data: @Html.Raw(J(topRooms.Select(r => r.BookingCount))), backgroundColor: palette[0] }]
+                @:    },
+                @:    options: { onClick: function () { openDetail('top-rooms'); }, onHover: function (ev, els) { ev.native.target.style.cursor = els.length ? 'pointer' : 'default'; }, responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false } } }
+                @:});
+
+                @:new Chart(document.getElementById('roomRevenueChart'), {
+                @:    type: 'doughnut',
+                @:    data: {
+                @:        labels: @Html.Raw(J(topRooms.Select(r => r.RoomName))),
+                @:        datasets: [{ data: @Html.Raw(J(topRooms.Select(r => r.TotalRevenue))), backgroundColor: palette }]
+                @:    },
+                @:    options: { onClick: function () { openDetail('room-revenue'); }, onHover: function (ev, els) { ev.native.target.style.cursor = els.length ? 'pointer' : 'default'; }, responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+                @:});
+
+                @:new Chart(document.getElementById('revenueTrendChart'), {
+                @:    type: 'line',
+                @:    data: {
+                @:        labels: @Html.Raw(J(revenuePoints.Select(p => p.PeriodStart.ToString("dd.MM")))),
+                @:        datasets: [{ label: 'Gəlir (₼)', data: @Html.Raw(J(revenuePoints.Select(p => p.Revenue))), borderColor: palette[0], backgroundColor: 'rgba(13,110,253,0.15)', fill: true, tension: 0.3 }]
+                @:    },
+                @:    options: { onClick: function () { openDetail('revenue-trend'); }, onHover: function (ev, els) { ev.native.target.style.cursor = els.length ? 'pointer' : 'default'; }, responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+                @:});
+
+                @:new Chart(document.getElementById('cancellationTrendChart'), {
+                @:    type: 'line',
+                @:    data: {
+                @:        labels: @Html.Raw(J(cancellationTrend.Select(p => p.PeriodStart.ToString("dd.MM")))),
+                @:        datasets: [{ label: 'Ləğv edilmə sayı', data: @Html.Raw(J(cancellationTrend.Select(p => p.CancelledCount))), borderColor: palette[3], backgroundColor: 'rgba(220,53,69,0.15)', fill: true, tension: 0.3 }]
+                @:    },
+                @:    options: { onClick: function () { openDetail('cancellation-trend'); }, onHover: function (ev, els) { ev.native.target.style.cursor = els.length ? 'pointer' : 'default'; }, responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+                @:});
+
+                @:new Chart(document.getElementById('topOrganisersChart'), {
+                @:    type: 'bar',
+                @:    data: {
+                @:        labels: @Html.Raw(J(topOrganisers.Select(o => o.OrganiserName))),
+                @:        datasets: [{ label: 'Bron sayı', data: @Html.Raw(J(topOrganisers.Select(o => o.BookingCount))), backgroundColor: palette[4] }]
+                @:    },
+                @:    options: { onClick: function () { openDetail('top-organisers'); }, onHover: function (ev, els) { ev.native.target.style.cursor = els.length ? 'pointer' : 'default'; }, responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false } } }
+                @:});
+
+                @:new Chart(document.getElementById('roomCancellationsChart'), {
+                @:    type: 'bar',
+                @:    data: {
+                @:        labels: @Html.Raw(J(roomCancellations.Select(r => r.RoomName))),
+                @:        datasets: [{ label: 'Ləğv edilmə sayı', data: @Html.Raw(J(roomCancellations.Select(r => r.CancelledCount))), backgroundColor: palette[3] }]
+                @:    },
+                @:    options: { onClick: function () { openDetail('room-cancellations'); }, onHover: function (ev, els) { ev.native.target.style.cursor = els.length ? 'pointer' : 'default'; }, responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+                @:});
+        }
+    </script>
+}

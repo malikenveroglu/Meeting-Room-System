@@ -1,0 +1,46 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Coworking.CoworkingSubscribeVM
+@using MeetingRoomSystem.Web.ViewModels.Rooms
+
+@section Title {
+    Coworking abunəliyi
+}
+
+<section class="detail-wrap detail">
+    <div class="container">
+        <div class="book-card cw-sub">
+            <h1>Coworking abunəliyi</h1>
+            <p class="bk-sub">@Model.Room.Name. Planı və başlama tarixini seçin. Sorğunu admin təsdiqləyir, sonra yer 15 dəqiqəlik saxlanılır və ödəniş linki göndərilir.</p>
+
+            <form method="post" asp-controller="Coworking" asp-action="Subscribe">
+                @if (!string.IsNullOrEmpty(Model.Error))
+                {
+                    <div class="ct-err" role="alert">@Model.Error</div>
+                }
+
+                <div class="cw-plan-grid cw-sub-plans" role="radiogroup" aria-label="Abunəlik planı">
+                    @foreach (var plan in RoomsIndexVM.CoworkingPlans)
+                    {
+                        <label class="cw-plan cw-sub-plan @(plan.Best ? "best" : "")">
+                            <input type="radio" name="months" value="@plan.Months" @(plan.Months == Model.Months ? "checked" : "") />
+                            <b>@plan.Title</b>
+                            <small>@plan.Sub</small>
+                            <span class="cw-plan-price">@plan.Price.ToString("0.##") <span class="cur">₼</span></span>
+                        </label>
+                    }
+                </div>
+
+                <div class="fld cw-sub-date">
+                    <label for="cwStart">Başlama tarixi</label>
+                    <input id="cwStart" name="startDate" type="date" min="@Model.MinDate" max="@Model.MaxDate" value="@Model.StartDate" required />
+                </div>
+
+                <p class="bkp-note">
+                    Admin təsdiqləyəndən sonra 15 dəqiqə ərzində ödəniş etməlisiniz, əks halda sorğu ləğv olunur. Ödənişdən sonra giriş üçün
+                    QR kod e-poçtunuza göndərilir və bron səhifəsində görünür. QR yalnız abunəlik müddətində etibarlıdır.
+                </p>
+
+                <button type="submit" class="btn btn-lantern">Sorğu göndər</button>
+            </form>
+        </div>
+    </div>
+</section>

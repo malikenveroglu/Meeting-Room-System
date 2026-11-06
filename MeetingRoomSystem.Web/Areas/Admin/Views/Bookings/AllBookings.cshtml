@@ -1,0 +1,248 @@
+﻿@model MeetingRoomSystem.Web.Models.PagedResultDto<MeetingRoomSystem.Web.Models.BookingDto>
+@using MeetingRoomSystem.Web.Models
+@using MeetingRoomSystem.Web.Utilities.Enums
+@{
+    var status = ViewData["Status"] as BookingStatus?;
+    var dateFrom = ViewData["DateFrom"] as DateTime?;
+    var dateTo = ViewData["DateTo"] as DateTime?;
+    var roomId = ViewData["RoomId"] as long?;
+    var organiserId = ViewData["OrganiserId"] as string;
+    var search = ViewData["Search"] as string;
+    var rooms = (List<RoomDto>)(ViewData["Rooms"] ?? new List<RoomDto>());
+    var organisers = (List<UserDto>)(ViewData["Organisers"] ?? new List<UserDto>());
+    var bakuNow = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Asia/Baku"));
+
+    var pageTitle = status switch
+    {
+        BookingStatus.Confirmed => "Təsdiqlənmiş bronlar",
+        BookingStatus.Cancelled => "Ləğv edilmiş bronlar",
+        BookingStatus.Pending => "Gözləyən sorğular",
+        BookingStatus.Rejected => "Rədd edilmiş bronlar",
+        BookingStatus.AwaitingPayment => "Ödəniş gözləyən bronlar",
+        BookingStatus.PaymentExpired => "Ödəniş vaxtı bitmiş bronlar",
+        _ => "Bütün bronlar"
+    };
+    var pageSubtitle = status switch
+    {
+        BookingStatus.Confirmed => "Status filtri: Təsdiqlənib. Tarix və digər filtrlərlə dəqiqləşdirə bilərsiniz.",
+        BookingStatus.Cancelled => "Status filtri: Ləğv edilib. Tarix və digər filtrlərlə dəqiqləşdirə bilərsiniz.",
+        BookingStatus.Pending => "Status filtri: Gözləyir. Təsdiq və ya rədd üçün sətirdəki düymələrdən istifadə edin.",
+        BookingStatus.Rejected => "Status filtri: Rədd edilib. Rədd səbəbi status sütununda görünür.",
+        BookingStatus.AwaitingPayment => "Status filtri: Ödəniş gözlənilir. Otaq müvəqqəti saxlanılıb, link 15 dəqiqə etibarlıdır.",
+        BookingStatus.PaymentExpired => "Status filtri: Ödəniş vaxtı bitib. Ödəniş edilmədiyi üçün avtomatik ləğv olunanlar.",
+        _ => "Status, tarix və digər filtrlərlə bütün bronların siyahısı."
+    };
+}
+
+@section Title {
+    @pageTitle
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="mb-0">@pageTitle</h3>
+        <small class="text-muted">@pageSubtitle</small>
+    </div>
+    <div>
+        <a asp-area="Admin" asp-controller="Bookings" asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i>Yeni bron
+        </a>
+        <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Dashboard
+        </a>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label">Status</label>
+                <select name="status" class="form-select">
+                    <option value="">Hamısı</option>
+                    <option value="Confirmed" selected="@(status == BookingStatus.Confirmed)">Təsdiqlənib</option>
+                    <option value="Cancelled" selected="@(status == BookingStatus.Cancelled)">Ləğv edilib</option>
+                    <option value="Pending" selected="@(status == BookingStatus.Pending)">Gözləyir</option>
+                    <option value="Rejected" selected="@(status == BookingStatus.Rejected)">Rədd edilib</option>
+                    <option value="AwaitingPayment" selected="@(status == BookingStatus.AwaitingPayment)">Ödəniş gözlənilir</option>
+                    <option value="PaymentExpired" selected="@(status == BookingStatus.PaymentExpired)">Ödəniş vaxtı bitib</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Tarixdən</label>
+                <input type="date" name="dateFrom" value="@(dateFrom?.ToString("yyyy-MM-dd"))" class="form-control" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Tarixədək</label>
+                <input type="date" name="dateTo" value="@(dateTo?.ToString("yyyy-MM-dd"))" class="form-control" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Otaq</label>
+                <select name="roomId" class="form-select">
+                    <option value="">Hamısı</option>
+                    @foreach (var r in rooms)
+                    {
+                        <option value="@r.Id" selected="@(roomId == r.Id)">@r.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Təşkilatçı</label>
+                <select name="organiserId" class="form-select">
+                    <option value="">Hamısı</option>
+                    @foreach (var o in organisers)
+                    {
+                        <option value="@o.Id" selected="@(organiserId == o.Id)">@o.Name @o.Surname</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Axtarış</label>
+                <input type="text" name="search" value="@search" class="form-control" placeholder="Başlıq və ya bron №..." />
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-outline-secondary">
+                    <i class="bi bi-search me-1"></i>Filtrlə
+                </button>
+                <a asp-area="Admin" asp-controller="Bookings" asp-action="AllBookings" class="btn btn-outline-danger">
+                    <i class="bi bi-x-lg me-1"></i>Təmizlə
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@await Html.PartialAsync("_ExportButtons", new MeetingRoomSystem.Web.ViewModels.Admin.ExportButtonsVM("Bookings", "all"))
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th>Otaq</th>
+                    <th>Təşkilatçı</th>
+                    <th>Başlıq</th>
+                    <th>Başlanğıc</th>
+                    <th>Bitmə</th>
+                    <th>Tip</th>
+                    <th>Qiymət</th>
+                    <th>Status</th>
+                    <th class="text-end" style="width: 170px;">Əməliyyatlar</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="9" class="text-center text-muted py-4">Heç bir bron tapılmadı.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var b in Model.Items)
+                    {
+                        <tr>
+                            <td>@b.RoomName</td>
+                            <td>@b.OrganiserName</td>
+                            <td><partial name="_BookingTitle" model="b" /></td>
+                            <td>@b.StartTime.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td>
+                                @b.EndTime.ToString("dd.MM.yyyy HH:mm")
+                                @if (MeetingRoomSystem.Web.Utilities.BookingDisplay.ExtensionInfo(b) is { } extInfo)
+                                {
+                                    <br /><span class="badge text-bg-info" title="@extInfo">Uzadılıb</span>
+                                    <small class="text-muted"><s>@MeetingRoomSystem.Web.Utilities.BookingDisplay.ExtensionOldEnd(b)</s></small>
+                                }
+                            </td>
+                            <td>@(b.Type == BookingType.Hourly ? "Saatlıq" : "Aylıq")</td>
+                            <td>@b.TotalPrice.ToString("N2") ₼</td>
+                            <td>
+                                <span class="badge @b.Status.BadgeClass()">@b.Status.Label()</span>
+                                @await Html.PartialAsync("~/Areas/Admin/Views/Bookings/_PaymentBadge.cshtml", b)
+                                @await Html.PartialAsync("~/Areas/Admin/Views/Bookings/_LastChange.cshtml", b)
+                                @if (b.Status is BookingStatus.Rejected or BookingStatus.Cancelled && !string.IsNullOrWhiteSpace(b.RejectionReason))
+                                {
+                                    <div class="small text-muted mt-1">@b.RejectionReason</div>
+                                }
+                            </td>
+                            <td class="text-end">
+                                @await Html.PartialAsync("_DetailsButton", b.Id)
+                                @if (b.Status is BookingStatus.Confirmed or BookingStatus.AwaitingPayment)
+                                {
+                                    if (b.EndTime >= bakuNow)
+                                    {
+                                        var cancelConfirm = b.StartTime <= bakuNow
+                                            ? $"«{b.Title}» bronu artıq başlayıb. Ləğv etsəniz, gəlirdən tam çıxarılacaq. Davam edək?"
+                                            : $"«{b.Title}» bronunu ləğv etmək istədiyinizə əminsiniz?";
+                                        if (b.Status == BookingStatus.Confirmed)
+                                        {
+                                            <a asp-area="Admin" asp-controller="Bookings" asp-action="Edit" asp-route-id="@b.Id"
+                                               class="btn btn-sm btn-outline-primary me-1" title="Redaktə et">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                        }
+                                        <button type="button" class="btn btn-sm btn-outline-danger" title="Ləğv et"
+                                                data-bs-toggle="modal" data-bs-target="#cancelModal"
+                                                data-booking-id="@b.Id" data-booking-warning="@cancelConfirm">
+                                            <i class="bi bi-x-lg"></i>
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted" title="Bitmiş bron dəyişdirilə bilməz">
+                                            <i class="bi bi-lock"></i>
+                                        </span>
+                                    }
+                                }
+
+                                @if (b.Status == BookingStatus.Pending)
+                                {
+                                    <form asp-area="Admin" asp-controller="Bookings" asp-action="Approve" asp-route-id="@b.Id"
+                                          method="post" class="d-inline"
+                                          data-confirm="«@b.Title» sorğusunu təsdiqləmək istədiyinizə əminsiniz?" onsubmit="return confirm(this.dataset.confirm);">
+                                        <button type="submit" class="btn btn-sm btn-outline-success me-1" title="Təsdiqlə">
+                                            <i class="bi bi-check-lg"></i>
+                                        </button>
+                                    </form>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" title="Rədd et"
+                                            data-bs-toggle="modal" data-bs-target="#rejectModal"
+                                            data-booking-id="@b.Id" data-booking-title="@b.Title">
+                                        <i class="bi bi-x-circle"></i>
+                                    </button>
+                                }
+
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        <small class="text-muted">Cəmi: @Model.TotalCount bron</small>
+        @if (Model.TotalPages > 1)
+        {
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    @for (var p = 1; p <= Model.TotalPages; p++)
+                    {
+                        <li class="page-item @(p == Model.Page ? "active" : "")">
+                            <a class="page-link"
+                               asp-action="AllBookings"
+                               asp-route-status="@status"
+                               asp-route-dateFrom="@dateFrom"
+                               asp-route-dateTo="@dateTo"
+                               asp-route-roomId="@roomId"
+                               asp-route-organiserId="@organiserId"
+                               asp-route-search="@search"
+                               asp-route-page="@p">@p</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
+    </div>
+</div>
+
+@await Html.PartialAsync("_RejectModal")
+@await Html.PartialAsync("_CancelModal")

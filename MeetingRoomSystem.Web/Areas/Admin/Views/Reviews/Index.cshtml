@@ -1,0 +1,142 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Admin.Reviews.AdminReviewsIndexVM
+@{
+    var res = Model.Result;
+    var returnUrl = Context.Request.Path.Value + Context.Request.QueryString.Value;
+}
+
+@section Title {
+    Rəylər
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Rəylər</h3>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">İstifadəçi</label>
+                <input type="text" name="reviewer" value="@Model.Reviewer" class="form-control" placeholder="Rəy verənin adı..." />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Rəy mətni</label>
+                <input type="text" name="text" value="@Model.Text" class="form-control" placeholder="Rəydə axtar..." />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Otaq</label>
+                <select name="roomId" class="form-select">
+                    <option value="">Hamısı</option>
+                    @foreach (var room in Model.Rooms)
+                    {
+                        <option value="@room.Id" selected="@(Model.RoomId == room.Id)">@room.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Bal</label>
+                <select name="rating" class="form-select">
+                    <option value="">Hamısı</option>
+                    @for (var i = 5; i >= 1; i--)
+                    {
+                        <option value="@i" selected="@(Model.Rating == i)">@i ulduz</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Status</label>
+                <select name="hidden" class="form-select">
+                    <option value="">Hamısı</option>
+                    <option value="false" selected="@(Model.Hidden == false)">Görünən</option>
+                    <option value="true" selected="@(Model.Hidden == true)">Gizlədilmiş</option>
+                </select>
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-outline-secondary">
+                    <i class="bi bi-search me-1"></i>Filtrlə
+                </button>
+                <a asp-area="Admin" asp-controller="Reviews" asp-action="Index" class="btn btn-outline-danger">
+                    <i class="bi bi-x-lg me-1"></i>Təmizlə
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th>Tarix</th>
+                    <th>Otaq</th>
+                    <th>İstifadəçi</th>
+                    <th>Bal</th>
+                    <th>Rəy</th>
+                    <th>Status</th>
+                    <th class="text-end" style="width: 120px;">Əməliyyat</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (res.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">Rəy tapılmadı.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var x in res.Items)
+                    {
+                        <tr class="@(x.IsHidden ? "table-secondary" : "")">
+                            <td>@x.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td>@x.RoomName</td>
+                            <td>@x.ReviewerName</td>
+                            <td class="text-warning text-nowrap">@(new string('★', x.Rating))<span class="text-muted">@(new string('★', 5 - x.Rating))</span></td>
+                            <td style="max-width: 360px;">@(string.IsNullOrWhiteSpace(x.Comment) ? "—" : x.Comment)</td>
+                            <td>
+                                @if (x.IsHidden)
+                                {
+                                    <span class="badge text-bg-secondary">Gizli</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-success">Görünür</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <form asp-area="Admin" asp-controller="Reviews" asp-action="SetHidden" method="post" class="d-inline">
+                                    <input type="hidden" name="id" value="@x.Id" />
+                                    <input type="hidden" name="hidden" value="@(x.IsHidden ? "false" : "true")" />
+                                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                    <button type="submit" class="btn btn-sm @(x.IsHidden ? "btn-outline-success" : "btn-outline-danger")"
+                                            title="@(x.IsHidden ? "Yenidən göstər" : "Gizlət")">
+                                        <i class="bi @(x.IsHidden ? "bi-eye" : "bi-eye-slash")"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (res.TotalPages > 1)
+    {
+        <div class="card-footer d-flex justify-content-between align-items-center">
+            <small class="text-muted">Cəmi: @res.TotalCount rəy</small>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    @for (var p = 1; p <= res.TotalPages; p++)
+                    {
+                        <li class="page-item @(p == res.Page ? "active" : "")">
+                            <a class="page-link" asp-action="Index" asp-route-page="@p"
+                               asp-route-hidden="@Model.Hidden" asp-route-rating="@Model.Rating" asp-route-roomId="@Model.RoomId"
+                               asp-route-reviewer="@Model.Reviewer" asp-route-text="@Model.Text">@p</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        </div>
+    }
+</div>

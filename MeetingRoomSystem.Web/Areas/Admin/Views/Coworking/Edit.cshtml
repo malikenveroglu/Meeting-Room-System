@@ -1,0 +1,110 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Admin.Rooms.RoomFormVM
+@inject IConfiguration Configuration
+@{
+    var apiBaseUrl = (Configuration["ApiBaseUrl"] ?? "https://localhost:7000/").TrimEnd('/');
+}
+
+@section Title {
+    Coworking məkanını redaktə et
+}
+
+<div class="mb-3">
+    <h3 class="mb-0">Coworking məkanını redaktə et</h3>
+</div>
+
+<div class="card" style="max-width: 640px;">
+    <div class="card-body">
+        <form asp-area="Admin" asp-controller="Coworking" asp-action="Edit" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="mb-3">
+                <label asp-for="Name" class="form-label">Ad</label>
+                <input asp-for="Name" class="form-control" autofocus />
+                <span asp-validation-for="Name" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Capacity" class="form-label">Yer sayı</label>
+                <input asp-for="Capacity" type="number" min="1" class="form-control" />
+                <span asp-validation-for="Capacity" class="text-danger"></span>
+                <div class="form-text">Yalnız məlumat üçündür, giriş bu say ilə məhdudlaşdırılmır.</div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="FloorId" class="form-label"></label>
+                <select asp-for="FloorId" class="form-select">
+                    <option value="">— Mərtəbə seçin —</option>
+                    @foreach (var floor in Model.AvailableFloors)
+                    {
+                        <option value="@floor.Id" selected="@(floor.Id == Model.FloorId)">@floor.Name</option>
+                    }
+                </select>
+                <span asp-validation-for="FloorId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Avadanlıqlar</label>
+                <div class="row">
+                    @foreach (var eq in Model.AvailableEquipment)
+                    {
+                        <div class="col-6 col-md-4">
+                            <div class="form-check">
+                                <input type="checkbox" name="SelectedEquipmentIds" value="@eq.Id"
+                                       class="form-check-input" id="eq_@eq.Id"
+                                       checked="@(Model.SelectedEquipmentIds.Contains(eq.Id))" />
+                                <label class="form-check-label" for="eq_@eq.Id">@eq.Name</label>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Şəkillər (@Model.ExistingPhotos.Count / 4)</label>
+                <div class="d-flex flex-wrap gap-3">
+                    @foreach (var photo in Model.ExistingPhotos)
+                    {
+                        <div class="text-center">
+                            <img src="@(apiBaseUrl + photo.PhotoUrl)" alt="Coworking şəkli"
+                                 style="width:96px;height:96px;object-fit:cover;" class="rounded border d-block mb-1" />
+
+                            @if (photo.IsMain)
+                            {
+                                <span class="badge text-bg-success d-block mb-1">Əsas</span>
+                            }
+                            else
+                            {
+                                <button type="submit" form="setmain_@photo.Id"
+                                        class="btn btn-sm btn-outline-secondary d-block mx-auto mb-1">
+                                    Əsas et
+                                </button>
+                            }
+
+                            <input type="file" name="photo" form="replace_@photo.Id" accept="image/*"
+                                   class="d-none" id="file_@photo.Id"
+                                   onchange="if (this.files.length) this.form.submit()" />
+                            <label for="file_@photo.Id" class="btn btn-sm btn-outline-primary mb-0">Dəyiş</label>
+                        </div>
+                    }
+                </div>
+                <div class="form-text">
+                    Həmişə 4 şəkil olmalıdır. Şəkil dəyişikliyi dərhal tətbiq olunur.
+                </div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Yadda saxla</button>
+                <a asp-area="Admin" asp-controller="Coworking" asp-action="Index" class="btn btn-secondary">Ləğv et</a>
+            </div>
+        </form>
+
+        @foreach (var photo in Model.ExistingPhotos)
+        {
+            <form id="setmain_@photo.Id" asp-area="Admin" asp-controller="Coworking" asp-action="SetMainPhoto"
+                  asp-route-photoId="@photo.Id" method="post"></form>
+
+            <form id="replace_@photo.Id" asp-area="Admin" asp-controller="Coworking" asp-action="ReplacePhoto"
+                  asp-route-photoId="@photo.Id" method="post" enctype="multipart/form-data"></form>
+        }
+    </div>
+</div>

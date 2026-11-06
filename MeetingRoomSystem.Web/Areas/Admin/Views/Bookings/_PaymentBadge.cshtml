@@ -1,0 +1,8 @@
+﻿@model MeetingRoomSystem.Web.Models.BookingDto
+@using MeetingRoomSystem.Web.Utilities.Enums
+@using MeetingRoomSystem.Web.Utilities.Extensions
+
+@if (Model.PaymentStatus is { } ps && ps != BookingPaymentStatus.NotRequired)
+{
+    <span class="badge @ps.BadgeClass() ms-1" title="Ödəniş vəziyyəti">@ps.Label()</span>
+}

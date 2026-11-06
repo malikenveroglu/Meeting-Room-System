@@ -1,0 +1,318 @@
+﻿/* Ana səhifə finalı: yağışlı havada heyvanların cüt-cüt gəmiyə minməsi */
+.finale-ark {
+    position: relative;
+    background: #0a1424;
+    text-align: center;
+    padding: 0 0 90px;
+    overflow: hidden;
+}
+
+.fa-stage {
+    position: relative;
+    width: 100%;
+    height: clamp(320px, 46.7vw, 680px);
+    background: #050b16;
+    overflow: hidden;
+}
+
+.fa-svg, .fa-rain {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.fa-rain {
+    pointer-events: none;
+}
+
+.finale-ark .finale-inner {
+    position: relative;
+    margin-top: -40px;
+}
+
+.finale-ark h2 {
+    font-size: clamp(2.1rem, 6vw, 3.8rem);
+    color: #fff;
+    margin-bottom: .25em;
+    text-wrap: balance;
+}
+
+    .finale-ark h2 em {
+        color: var(--lantern);
+    }
+
+.finale-ark p {
+    max-width: 30em;
+    margin: 0 auto 26px;
+    color: #dbe6ec;
+    font-size: 1.1rem;
+}
+
+/* ---------- gəmi və su ---------- */
+.fa-ark-bob {
+    animation: faArk 5s ease-in-out infinite;
+}
+
+@keyframes faArk {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(2.5px); }
+}
+
+.fa-wave {
+    --wl: 150px;
+    animation: faWave 9s linear infinite;
+}
+
+    .fa-wave.w2 {
+        --wl: 130px;
+        animation-duration: 6.5s;
+        animation-direction: reverse;
+    }
+
+    .fa-wave.w3 {
+        --wl: 170px;
+        animation-duration: 5s;
+    }
+
+@keyframes faWave {
+    from { transform: translateX(0); }
+    to { transform: translateX(calc(var(--wl) * -1)); }
+}
+
+.fa-ripple {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: faRipple 2.6s ease-out infinite;
+}
+
+@keyframes faRipple {
+    0% { transform: scale(.4); opacity: .85; }
+    100% { transform: scale(3.4); opacity: 0; }
+}
+
+.fa-puddle {
+    animation: faPuddle 3.2s ease-in-out infinite;
+}
+
+@keyframes faPuddle {
+    0%, 100% { opacity: .4; }
+    50% { opacity: .65; }
+}
+
+.fa-cloud {
+    animation: faCloud var(--d, 100s) ease-in-out infinite alternate;
+}
+
+@keyframes faCloud {
+    from { transform: translateX(-70px); }
+    to { transform: translateX(110px); }
+}
+
+.fa-lit {
+    animation: faLit 3.4s ease-in-out infinite;
+}
+
+@keyframes faLit {
+    0%, 100% { opacity: 1; }
+    45% { opacity: .72; }
+    60% { opacity: .95; }
+}
+
+.fa-lantern {
+    animation: faSwing 4s ease-in-out infinite alternate;
+}
+
+@keyframes faSwing {
+    from { transform: rotate(-4deg); }
+    to { transform: rotate(4deg); }
+}
+
+.fa-flag {
+    animation: faFlag 2.2s ease-in-out infinite alternate;
+}
+
+@keyframes faFlag {
+    from { transform: skewY(-3deg) scaleX(1); }
+    to { transform: skewY(3deg) scaleX(.94); }
+}
+
+.fa-tree {
+    animation: faTree 4.2s ease-in-out infinite alternate;
+}
+
+@keyframes faTree {
+    from { transform: rotate(-1.4deg); }
+    to { transform: rotate(1.8deg); }
+}
+
+.fa-grass {
+    animation: faGrass 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes faGrass {
+    from { transform: rotate(-6deg); }
+    to { transform: rotate(8deg); }
+}
+
+/* ---------- yağış, şimşək ---------- */
+.fa-sky-flash {
+    transition: opacity .09s linear;
+}
+
+.fa-bolt {
+    transition: opacity .09s linear;
+    filter: drop-shadow(0 0 6px #bcd8ff);
+}
+
+.finale-ark.fa-flash .fa-sky-flash {
+    opacity: .5;
+}
+
+.finale-ark.fa-flash .fa-bolt {
+    opacity: 1;
+}
+
+.fa-animals {
+    transition: filter .09s linear;
+    filter: brightness(.86) saturate(.92);
+}
+
+.finale-ark.fa-flash .fa-animals {
+    filter: brightness(1.35) saturate(1);
+}
+
+/* ---------- heyvanlar ---------- */
+.fa-walker {
+    animation: faWalk var(--cycle, 56s) linear infinite both;
+}
+
+@keyframes faWalk {
+    0% { transform: translate(-260px, 0) rotate(0deg); opacity: 1; }
+    28% { transform: translate(462px, 0) rotate(0deg); }
+    29% { transform: translate(476px, -2px) rotate(calc(-19.4deg * var(--tilt, 1))); }
+    34.4% { transform: translate(632px, -57px) rotate(calc(-19.4deg * var(--tilt, 1))); }
+    35.5% { transform: translate(648px, -60px) rotate(0deg); }
+    45.3% { transform: translate(900px, -60px) rotate(0deg); opacity: 1; }
+    45.4% { opacity: 0; }
+    100% { transform: translate(-260px, 0) rotate(0deg); opacity: 0; }
+}
+
+.fa-thigh {
+    transform-origin: 0 0;
+    animation: faThigh var(--stride, 1.5s) ease-in-out infinite;
+    animation-delay: calc(var(--stride, 1.5s) * var(--ph, 0) * -1);
+}
+
+@keyframes faThigh {
+    0% { transform: rotate(var(--amp, 18deg)); }
+    50% { transform: rotate(calc(var(--amp, 18deg) * -1)); }
+    100% { transform: rotate(var(--amp, 18deg)); }
+}
+
+.fa-shin {
+    animation: faShin var(--stride, 1.5s) ease-in-out infinite;
+    animation-delay: calc(var(--stride, 1.5s) * var(--ph, 0) * -1);
+}
+
+@keyframes faShin {
+    0% { transform: rotate(0deg); }
+    20% { transform: rotate(var(--bend, 26deg)); }
+    50% { transform: rotate(0deg); }
+    100% { transform: rotate(0deg); }
+}
+
+.fa-body {
+    animation: faBody calc(var(--stride, 1.5s) / 2) ease-in-out infinite;
+}
+
+@keyframes faBody {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(calc(var(--bob, 1.6px) * -1)); }
+}
+
+.fa-neck, .fa-head {
+    animation: faNod var(--stride, 1.5s) ease-in-out infinite;
+}
+
+@keyframes faNod {
+    0%, 100% { transform: rotate(-1.6deg); }
+    50% { transform: rotate(1.6deg); }
+}
+
+.fa-tail {
+    animation: faTail 1.7s ease-in-out infinite alternate;
+}
+
+@keyframes faTail {
+    from { transform: rotate(-9deg); }
+    to { transform: rotate(11deg); }
+}
+
+.fa-ear {
+    animation: faEar 2.2s ease-in-out infinite alternate;
+}
+
+@keyframes faEar {
+    from { transform: rotate(-4deg); }
+    to { transform: rotate(5deg); }
+}
+
+/* ---------- quşlar ---------- */
+.fa-bird {
+    animation: faBird 38s linear infinite both;
+    opacity: 0;
+}
+
+    .fa-bird.b1 { animation-delay: -4s; }
+    .fa-bird.b2 { animation-delay: -2.6s; --dy: 22px; }
+    .fa-bird.b3 { animation-delay: -21s; --dy: 70px; }
+    .fa-bird.b4 { animation-delay: -19.4s; --dy: 96px; }
+
+@keyframes faBird {
+    0% { transform: translate(-80px, calc(150px + var(--dy, 0px))); opacity: 0; }
+    3% { opacity: 1; }
+    30% { transform: translate(330px, calc(104px + var(--dy, 0px) * .8)); }
+    55% { transform: translate(690px, calc(66px + var(--dy, 0px) * .4)); }
+    66% { transform: translate(905px, 44px); opacity: 1; }
+    68% { transform: translate(925px, 40px); opacity: 0; }
+    100% { transform: translate(925px, 40px); opacity: 0; }
+}
+
+.fa-wing {
+    animation: faFlap .42s ease-in-out infinite alternate;
+    transform-origin: -2px -1px;
+}
+
+    .fa-wing.wing-b {
+        animation-delay: -.12s;
+    }
+
+@keyframes faFlap {
+    from { transform: rotate(22deg) scaleY(1); }
+    to { transform: rotate(-34deg) scaleY(.7); }
+}
+
+.finale-ark.fa-paused *, .finale-ark.fa-paused {
+    animation-play-state: paused !important;
+}
+
+@media (max-width: 700px) {
+    .finale-ark .finale-inner { margin-top: -24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .finale-ark *, .finale-ark *::before {
+        animation: none !important;
+        transition: none !important;
+    }
+
+    .fa-walker {
+        transform: translate(var(--rx, 0px), 0);
+    }
+
+    .fa-bird {
+        display: none;
+    }
+}

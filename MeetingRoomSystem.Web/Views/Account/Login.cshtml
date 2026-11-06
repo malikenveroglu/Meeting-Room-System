@@ -1,0 +1,41 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Accounts.LoginVM
+@{
+    Layout = "_AuthLayout";
+}
+
+@section Title {
+    Daxil ol
+}
+
+<h1>Gəmiyə qalx</h1>
+<p class="auth-sub">Hesabına daxil ol və bron etməyə başla.</p>
+
+@if (TempData["LoginInfo"] is string info)
+{
+    <div class="auth-alert auth-alert-ok">@info</div>
+}
+
+<form asp-controller="Account" asp-action="Login" method="post">
+    <div asp-validation-summary="ModelOnly" class="auth-error"></div>
+    <input type="hidden" asp-for="ReturnUrl" />
+
+    <div class="auth-row">
+        <label asp-for="UserName" class="auth-label">İstifadəçi adı</label>
+        <input asp-for="UserName" class="auth-input" autocomplete="username" autofocus />
+        <span asp-validation-for="UserName" class="auth-error"></span>
+    </div>
+
+    <div class="auth-row">
+        <label asp-for="Password" class="auth-label">Parol</label>
+        <input asp-for="Password" class="auth-input" autocomplete="current-password" />
+        <span asp-validation-for="Password" class="auth-error"></span>
+    </div>
+
+    <p class="auth-note" style="text-align:right;margin-top:-6px;">
+        <a asp-controller="Account" asp-action="ForgotPassword">Parolu unutmusan?</a>
+    </p>
+
+    <button type="submit" class="auth-btn">Daxil ol</button>
+</form>
+
+<p class="auth-alt">Hesabın yoxdur? <a asp-controller="Account" asp-action="Register">Qeydiyyatdan keç</a></p>

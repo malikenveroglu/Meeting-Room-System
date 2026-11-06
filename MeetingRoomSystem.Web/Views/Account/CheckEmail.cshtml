@@ -1,0 +1,27 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Accounts.CheckEmailVM
+@{
+    Layout = "_AuthLayout";
+}
+
+@section Title {
+    E-poçtunu yoxla
+}
+
+<h1>E-poçtunu yoxla</h1>
+<p class="auth-sub">Təsdiq linki <strong>@Model.Email</strong> ünvanına göndərildi.</p>
+
+<p class="auth-text">Hesabın link açılandan sonra yaradılacaq. Link 24 saat etibarlıdır.</p>
+<p class="auth-note">E-poçt gəlmədisə, spam qovluğunu da yoxla.</p>
+
+@if (!string.IsNullOrEmpty(Model.Info))
+{
+    <div class="auth-alert auth-alert-ok">@Model.Info</div>
+}
+
+<form asp-controller="Account" asp-action="CheckEmail" method="post">
+    <div asp-validation-summary="ModelOnly" class="auth-error"></div>
+    <input type="hidden" asp-for="Email" />
+    <button type="submit" class="auth-btn auth-btn-ghost">Linki yenidən göndər</button>
+</form>
+
+<p class="auth-alt"><a asp-controller="Account" asp-action="Login">Giriş səhifəsinə qayıt</a></p>

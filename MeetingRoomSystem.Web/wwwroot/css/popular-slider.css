@@ -1,0 +1,150 @@
+﻿/* Ana səhifə: «Ən yüksək qiymətləndirilən otaqlar» slaydı.
+   Əsas görünüş Coworking slaydı ilə eynidir (.cw-* qaydaları site.css-dədir). */
+
+/* Başlıq slaydla eyni enlidir; yazı slaydın içindəki mətnlə eyni xətdə başlayır */
+.pr-head {
+    position: relative;
+    width: min(1480px, calc(100vw - 32px));
+    left: 50%;
+    transform: translateX(-50%);
+    padding-left: clamp(20px, 7vw, 100px);
+    padding-right: clamp(20px, 4vw, 56px);
+    margin-bottom: 26px;
+}
+
+.pr-stage {
+    margin-top: 0;
+}
+
+    .pr-stage .cw-viewport {
+        height: clamp(420px, 66vh, 700px);
+        cursor: pointer;
+    }
+
+        .pr-stage .cw-viewport:focus-visible {
+            outline: 3px solid var(--lantern, #F2C14E);
+            outline-offset: 3px;
+        }
+
+/* Hər otağın öz başlığı var; yalnız aktiv olan görünür */
+.pr-cap {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(10px);
+    transition: opacity .55s ease, transform .55s ease, visibility 0s linear .55s;
+}
+
+    .pr-cap.is-on {
+        opacity: 1;
+        visibility: visible;
+        transform: none;
+        transition-delay: .3s, .3s, 0s;
+    }
+
+.pr-title {
+    font-size: clamp(1.9rem, 4vw, 3.1rem);
+    color: #fff;
+    margin: 10px 0 .25em;
+    text-shadow: 0 3px 18px rgba(0,0,0,.5);
+}
+
+.pr-rating {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 14px;
+    color: rgba(251,246,234,.92);
+    text-shadow: 0 2px 10px rgba(0,0,0,.5);
+}
+
+    .pr-rating b {
+        color: #fff;
+        font-size: 1.1rem;
+    }
+
+    .pr-rating .stars {
+        font-size: 1.15rem;
+    }
+
+.pr-go {
+    margin-top: 18px;
+    pointer-events: none;
+}
+
+.pr-cap.is-on .pr-go {
+    pointer-events: auto;
+}
+
+@media (max-width: 700px) {
+    .pr-stage .cw-viewport {
+        height: clamp(400px, 70svh, 600px);
+    }
+
+    .pr-go {
+        margin-top: 14px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pr-cap {
+        transition: none;
+        transform: none;
+    }
+}
+
+
+/* Otaq kartlarındakı kimi sarı «fənər» çərçivəsi: işıqlı kontur, parıltı və künc işarələri */
+.pr-stage .cw-viewport {
+    box-shadow: 0 0 0 1.5px var(--lantern, #F2C14E), 0 0 30px rgba(242,193,78,.32), 0 26px 60px rgba(0,0,0,.5);
+    transition: box-shadow .3s ease;
+}
+
+    .pr-stage .cw-viewport:hover {
+        box-shadow: 0 0 0 1.5px var(--lantern, #F2C14E), 0 0 42px rgba(242,193,78,.5), 0 26px 60px rgba(0,0,0,.55);
+    }
+
+    .pr-stage .cw-viewport::before, .pr-stage .cw-viewport::after {
+        content: "";
+        position: absolute;
+        top: 14px;
+        width: 40px;
+        height: 40px;
+        z-index: 5;
+        pointer-events: none;
+        border: 2px solid var(--lantern, #F2C14E);
+        border-bottom: 0;
+    }
+
+    .pr-stage .cw-viewport::before {
+        left: 14px;
+        border-right: 0;
+        border-radius: 14px 0 0 0;
+    }
+
+    .pr-stage .cw-viewport::after {
+        right: 14px;
+        border-left: 0;
+        border-radius: 0 14px 0 0;
+    }
+
+@media (max-width: 700px) {
+    .pr-stage .cw-viewport::before, .pr-stage .cw-viewport::after {
+        top: 10px;
+        width: 28px;
+        height: 28px;
+    }
+
+    .pr-stage .cw-viewport::before {
+        left: 10px;
+    }
+
+    .pr-stage .cw-viewport::after {
+        right: 10px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pr-stage .cw-viewport {
+        transition: none;
+    }
+}

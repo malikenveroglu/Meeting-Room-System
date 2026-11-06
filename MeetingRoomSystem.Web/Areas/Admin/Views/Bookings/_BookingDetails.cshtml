@@ -1,0 +1,149 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Admin.Bookings.BookingDetailsVM
+@using MeetingRoomSystem.Web.Models
+@using MeetingRoomSystem.Web.Utilities.Enums
+@{
+    var b = Model.Booking;
+    var duration = b.EndTime - b.StartTime;
+    var durationText = b.Type == BookingType.Hourly
+        ? $"{(int)duration.TotalHours} saat {duration.Minutes} dəq"
+        : $"{(int)duration.TotalDays} gün";
+
+    string? createdText = null;
+    if (b.CreatedAt.HasValue)
+    {
+        var utc = DateTime.SpecifyKind(b.CreatedAt.Value, DateTimeKind.Utc);
+        createdText = TimeZoneInfo.ConvertTimeFromUtc(utc, TimeZoneInfo.FindSystemTimeZoneById("Asia/Baku"))
+            .ToString("dd.MM.yyyy HH:mm");
+    }
+
+    string RoomTypeText(RoomType t) => t switch
+    {
+        RoomType.ConferenceHall => "Konfrans zalı",
+        RoomType.MeetingRoom => "Görüş otağı",
+        RoomType.Coworking => "Coworking",
+        _ => "Ofis"
+    };
+}
+
+<div class="d-flex justify-content-between align-items-start mb-3">
+    <h5 class="mb-0"><partial name="_BookingTitle" model="b" /></h5>
+    <span class="badge @b.Status.BadgeClass()">@b.Status.Label()</span>
+    @await Html.PartialAsync("~/Areas/Admin/Views/Bookings/_PaymentBadge.cshtml", b)
+</div>
+
+@if (!string.IsNullOrWhiteSpace(b.Code))
+{
+    <div class="text-muted small mb-2">Bron №: <b class="text-body">@b.Code</b></div>
+}
+
+@if (b.Status == BookingStatus.Rejected && !string.IsNullOrWhiteSpace(b.RejectionReason))
+{
+    <div class="alert alert-danger py-2">
+        <strong>Rədd səbəbi:</strong> @b.RejectionReason
+    </div>
+}
+else if (b.Status == BookingStatus.AwaitingPayment)
+{
+    <div class="alert alert-info py-2">
+        Otaq müvəqqəti saxlanılıb, müştərinin ödənişi gözlənilir. Ödəniş
+        @(b.PaymentDueAt.HasValue ? TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(b.PaymentDueAt.Value, DateTimeKind.Utc), TimeZoneInfo.FindSystemTimeZoneById("Asia/Baku")).ToString("HH:mm") : "")
+        vaxtına qədər edilməzsə, bron avtomatik ləğv olunacaq.
+    </div>
+}
+else if (b.Status == BookingStatus.PaymentExpired)
+{
+    <div class="alert alert-dark py-2">
+        Ödəniş vaxtında edilmədiyi üçün bron avtomatik ləğv olunub.
+    </div>
+}
+else if (b.Status == BookingStatus.Cancelled && !string.IsNullOrWhiteSpace(b.RejectionReason))
+{
+    <div class="alert alert-secondary py-2">
+        <strong>Ləğv səbəbi:</strong> @b.RejectionReason
+    </div>
+}
+
+<h6 class="text-muted text-uppercase small mt-3">Otaq</h6>
+<dl class="row mb-2">
+    <dt class="col-4">Ad</dt>
+    <dd class="col-8">@b.RoomName</dd>
+    @if (Model.Room != null)
+    {
+        <dt class="col-4">Tip</dt>
+        <dd class="col-8">@RoomTypeText(Model.Room.Type) · @Model.Room.Tier</dd>
+        <dt class="col-4">Mərtəbə</dt>
+        <dd class="col-8">@Model.Room.FloorName</dd>
+        <dt class="col-4">Tutum</dt>
+        <dd class="col-8">@Model.Room.Capacity nəfər</dd>
+    }
+</dl>
+
+<h6 class="text-muted text-uppercase small mt-3">Təşkilatçı</h6>
+<dl class="row mb-2">
+    <dt class="col-4">Ad</dt>
+    <dd class="col-8">
+        <a asp-area="Admin" asp-controller="Users" asp-action="Details" asp-route-id="@b.OrganiserId">@b.OrganiserName</a>
+    </dd>
+    @if (Model.Organiser != null)
+    {
+        <dt class="col-4">Email</dt>
+        <dd class="col-8">@Model.Organiser.Email</dd>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.Company))
+    {
+        <dt class="col-4">Şirkət</dt>
+        <dd class="col-8">@Model.Company</dd>
+    }
+</dl>
+
+<h6 class="text-muted text-uppercase small mt-3">Vaxt və qiymət</h6>
+<dl class="row mb-2">
+    <dt class="col-4">Başlanğıc</dt>
+    <dd class="col-8">@b.StartTime.ToString("dd.MM.yyyy HH:mm")</dd>
+    <dt class="col-4">Bitmə</dt>
+    <dd class="col-8">@b.EndTime.ToString("dd.MM.yyyy HH:mm")</dd>
+    @if (b.Extension is { } ext)
+    {
+        <dt class="col-4">Uzadılıb</dt>
+        <dd class="col-8">
+            <span class="badge text-bg-info">@ext.Count dəfə</span>
+            <div class="small text-muted mt-1">
+                Əvvəlki bitmə: <s>@ext.OriginalEndTime.ToString("dd.MM.yyyy HH:mm")</s> → @b.EndTime.ToString("dd.MM.yyyy HH:mm")<br />
+                Əvvəlki məbləğ: <s>@ext.OriginalPrice.ToString("N2") ₼</s> → @b.TotalPrice.ToString("N2") ₼
+                @if (ext.LastExtendedAt.HasValue)
+                {
+                    <br /><text>Son uzatma: @TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(ext.LastExtendedAt.Value, DateTimeKind.Utc), TimeZoneInfo.FindSystemTimeZoneById("Asia/Baku")).ToString("dd.MM.yyyy HH:mm")</text>
+                }
+            </div>
+        </dd>
+    }
+    <dt class="col-4">Müddət</dt>
+    <dd class="col-8">@durationText</dd>
+    <dt class="col-4">Bron tipi</dt>
+    <dd class="col-8">@(b.Type == BookingType.Hourly ? "Saatlıq" : "Aylıq")</dd>
+    <dt class="col-4">Məbləğ</dt>
+    <dd class="col-8">@b.TotalPrice.ToString("N2") ₼</dd>
+    @if (createdText != null)
+    {
+        <dt class="col-4">Yaradılıb</dt>
+        <dd class="col-8">@createdText</dd>
+    }
+</dl>
+
+<h6 class="text-muted text-uppercase small mt-3">İştirakçılar (@b.Participants.Count)</h6>
+@if (b.Participants.Count == 0)
+{
+    <p class="text-muted mb-0">İştirakçı qeyd edilməyib.</p>
+}
+else
+{
+    <div class="d-flex flex-wrap gap-1">
+        @foreach (var p in b.Participants)
+        {
+            <span class="badge text-bg-light border">@p</span>
+        }
+    </div>
+}
+
+<h6 class="text-muted text-uppercase small mt-4">Tarixçə</h6>
+@await Html.PartialAsync("~/Views/Shared/_BookingHistory.cshtml", Model.History, new ViewDataDictionary(ViewData) { { "ForAdmin", true } })

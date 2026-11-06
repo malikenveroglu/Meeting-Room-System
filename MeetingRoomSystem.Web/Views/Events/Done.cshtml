@@ -1,0 +1,63 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Events.EventDoneVM
+@using MeetingRoomSystem.Web.Utilities
+
+@section Title {
+    Biletləriniz hazırdır
+}
+
+@{
+    var o = Model.Order;
+    var paidAt = o.Tickets.Select(t => t.PaidAt).FirstOrDefault(p => p.HasValue);
+}
+
+<link rel="stylesheet" href="~/css/events.css" asp-append-version="true" />
+
+<section class="ev-hero ev-hero-sm">
+    <div class="container">
+        <span class="ev-done-ic" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+        </span>
+        <p class="eyebrow">Ödəniş uğurludur</p>
+        <h1>Biletləriniz <em>hazırdır</em></h1>
+        <p class="ev-lead">@o.EventTitle · @EventDisplay.DateLong(o.StartTime), @o.StartTime.ToString("HH:mm") · @o.HallName</p>
+    </div>
+</section>
+
+<section class="ev-stage">
+    <div class="container ev-narrow">
+        @if (TempData["Success"] is string ok)
+        {
+            <div class="ev-note" role="status">@ok</div>
+        }
+        @if (TempData["Error"] is string err)
+        {
+            <div class="ev-note is-err" role="alert">@err</div>
+        }
+
+        <p class="ev-done-mail">Biletlər və QR kodlar e-poçt ünvanınıza göndərildi. Girişdə QR kodu telefondan göstərə və ya çap edə bilərsiniz.</p>
+
+        <div class="ev-tk-list">
+            @foreach (var t in o.Tickets)
+            {
+                <partial name="_EventTicketCard" model="t" />
+            }
+        </div>
+
+        <div class="ev-done-sum">
+            <span>Sifariş №@o.Id</span>
+            <span>Cəmi: <b>@EventDisplay.Money(o.Amount)</b></span>
+            @if (paidAt.HasValue)
+            {
+                <span>Ödəniş: @EventDisplay.ToBaku(paidAt.Value).ToString("dd.MM.yyyy HH:mm")</span>
+            }
+        </div>
+
+        <div class="ev-done-actions">
+            <a class="btn btn-lantern" href="/Profile/Tickets?open=@o.Id">Event biletlərim</a>
+            <form method="post" asp-action="Resend" asp-route-orderId="@o.Id">
+                <button type="submit" class="btn btn-outline-dark">E-poçtu yenidən göndər</button>
+            </form>
+            <a class="btn btn-outline-dark" href="/Events">Digər tədbirlər</a>
+        </div>
+    </div>
+</section>

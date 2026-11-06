@@ -1,0 +1,6 @@
+﻿@model long
+<button type="button" class="btn btn-sm btn-outline-secondary me-1" title="Ətraflı"
+        data-bs-toggle="modal" data-bs-target="#bookingDetailsModal"
+        data-details-url="@Url.Action("Details", "Bookings", new { area = "Admin", id = Model })">
+    <i class="bi bi-info-circle"></i>
+</button>

@@ -1,0 +1,366 @@
+﻿/* Tədbirlər (events): siyahı, details, yer seçimi, bilet kartları */
+:root {
+    --ev-vip: #C2478B;
+    --ev-premium: #F2C14E;
+    --ev-standard: #5FA8D3;
+    --ev-taken: #2C4256;
+    --ev-ok: #2f9e6a;
+    --ev-bad: #d9573f;
+}
+
+.cat-V { --cat: var(--ev-vip); }
+.cat-P { --cat: var(--ev-premium); }
+.cat-S { --cat: var(--ev-standard); }
+
+.dot { display: inline-block; width: 12px; height: 12px; border-radius: 4px; background: var(--cat, var(--ev-taken)); flex: none; }
+
+/* ---------- Hero və səhnə ---------- */
+.ev-hero {
+    background: linear-gradient(180deg, var(--night) 0%, #0c2236 60%, var(--sea) 100%);
+    color: var(--parchment);
+    padding: 64px 0 52px;
+    text-align: center;
+}
+.ev-hero-sm { padding: 44px 0 36px; }
+.ev-hero h1 { font-size: clamp(2.1rem, 5.2vw, 3.4rem); color: var(--parchment-2); margin-bottom: .3em; text-wrap: balance; }
+.ev-hero h1 em { color: var(--lantern); font-style: italic; }
+.ev-lead { max-width: 40em; margin: 0 auto; color: var(--muted-dark); }
+.ev-hero .eyebrow { margin-bottom: 12px; }
+
+.ev-back {
+    display: inline-flex; align-items: center; gap: 6px;
+    color: var(--muted-dark); text-decoration: none; font-weight: 700; font-size: .95rem; margin-bottom: 18px;
+}
+.ev-back:hover { color: var(--lantern); }
+
+.ev-stage {
+    background: linear-gradient(180deg, var(--sea) 0%, var(--night) 100%);
+    color: var(--parchment);
+    padding: 40px 0 80px;
+    min-height: 420px;
+}
+.ev-narrow { max-width: 860px; }
+
+.ev-note {
+    background: rgba(242,193,78,.14); border: 1px solid rgba(242,193,78,.45); color: var(--parchment-2);
+    border-radius: 14px; padding: 12px 16px; margin: 0 0 20px; font-weight: 600;
+}
+.ev-note.is-err { background: rgba(217,87,63,.16); border-color: rgba(217,87,63,.55); }
+
+.ev-sub-title { margin: 52px 0 18px; color: var(--parchment-2); font-size: 1.6rem; }
+
+.ev-empty {
+    text-align: center; padding: 48px 20px; border: 1.5px dashed rgba(241,230,207,.3); border-radius: 22px;
+}
+.ev-empty h2 { color: var(--parchment-2); font-size: 1.5rem; }
+.ev-empty p { color: var(--muted-dark); margin: 0 auto 16px; max-width: 34em; }
+.ev-empty a:not(.btn) { color: var(--lantern); }
+.ev-empty-light { border-color: rgba(74,47,27,.3); background: var(--parchment); color: var(--ink); }
+.ev-empty-light h2 { color: var(--ink); }
+.ev-empty-light p { color: var(--muted-parchment); }
+
+.ev-organize {
+    margin-top: 56px; display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center; justify-content: space-between;
+    background: rgba(241,230,207,.07); border: 1px solid rgba(241,230,207,.18); border-radius: 22px; padding: 24px 28px;
+}
+.ev-organize h3 { color: var(--parchment-2); margin-bottom: .2em; }
+.ev-organize p { margin: 0; color: var(--muted-dark); max-width: 40em; }
+
+/* ---------- Kartlar ---------- */
+.ev-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 24px; }
+
+.ev-card {
+    position: relative; display: flex; flex-direction: column;
+    background: var(--parchment); color: var(--ink); border-radius: 22px; overflow: hidden;
+    box-shadow: 0 14px 34px rgba(0,0,0,.4); transition: transform .18s, box-shadow .18s;
+}
+.ev-card:hover { transform: translateY(-3px); box-shadow: 0 20px 40px rgba(0,0,0,.5); }
+.ev-card.is-past { filter: saturate(.55); opacity: .9; }
+
+.ev-card-media {
+    position: relative; aspect-ratio: 16 / 9; background-size: cover; background-position: center;
+    background-color: var(--wave);
+}
+.ev-card-media.no-img {
+    background-image: linear-gradient(135deg, var(--wave) 0%, var(--sea) 55%, var(--night) 100%);
+}
+.ev-card-media.no-img::after {
+    content: ""; position: absolute; inset: 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 24'%3E%3Cpath d='M0 12c10-8 20-8 30 0s20 8 30 0 20-8 30 0 20 8 30 0' fill='none' stroke='%23F1E6CF' stroke-opacity='.22' stroke-width='2'/%3E%3C/svg%3E") center / 120px 24px repeat;
+}
+
+.ev-date {
+    position: absolute; left: 14px; top: 14px; z-index: 1; min-width: 54px; text-align: center;
+    background: var(--parchment-2); color: var(--ink); border-radius: 14px; padding: 6px 10px 5px; box-shadow: 0 6px 14px rgba(0,0,0,.3);
+}
+.ev-date b { display: block; font: 800 1.5rem/1 var(--font-display); }
+.ev-date span { display: block; font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--wood); }
+
+.ev-chip {
+    position: absolute; right: 14px; top: 14px; z-index: 1;
+    background: rgba(10,20,36,.78); color: var(--parchment-2); border-radius: 999px; padding: 4px 12px; font-size: .8rem; font-weight: 700;
+}
+.ev-flag {
+    position: absolute; left: 14px; bottom: 12px; z-index: 1;
+    background: var(--lantern); color: var(--ink); border-radius: 999px; padding: 3px 12px; font-size: .8rem; font-weight: 800;
+}
+.ev-flag.is-full { background: var(--ev-bad); color: #fff; }
+
+.ev-card-body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.ev-card-body h3 { font-size: 1.35rem; margin: 0; text-wrap: balance; }
+.ev-card-open { color: inherit; text-decoration: none; }
+.ev-card-open::after { content: ""; position: absolute; inset: 0; z-index: 0; }
+.ev-card-open:focus-visible { outline: 3px solid var(--wood); outline-offset: -3px; border-radius: 22px; }
+
+.ev-meta { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; color: var(--muted-parchment); font-size: .98rem; }
+.ev-meta li { display: flex; gap: 8px; align-items: flex-start; }
+.ev-meta svg { width: 17px; height: 17px; flex: none; margin-top: 3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.ev-card-foot {
+    margin-top: auto; padding-top: 12px; border-top: 1px dashed rgba(74,47,27,.35);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+}
+.ev-price small { display: block; font-size: .75rem; color: var(--muted-parchment); line-height: 1; }
+.ev-price b { font: 800 1.3rem/1.1 var(--font-display); }
+.ev-locked { display: inline-flex; align-items: center; gap: 6px; color: var(--muted-parchment); font-weight: 700; font-size: .92rem; }
+.ev-buy { position: relative; z-index: 2; }
+
+/* ---------- Home bölməsi ---------- */
+.ev-home .ev-home-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 24px; margin-bottom: 32px; }
+.ev-home .section-title { margin-bottom: .2em; }
+.ev-home-sub { margin: 0; color: var(--muted-dark); max-width: 38em; }
+
+/* ---------- Details ---------- */
+.ev-dhero { position: relative; color: var(--parchment); background-size: cover; background-position: center; background-color: var(--night); }
+.ev-dhero.no-img { background-image: linear-gradient(135deg, var(--wave) 0%, var(--sea) 50%, var(--night) 100%); }
+.ev-dhero-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,20,36,.55) 0%, rgba(10,20,36,.78) 55%, rgba(10,20,36,.94) 100%); }
+.ev-dhero-in { position: relative; padding: 56px 0 52px; max-width: 1120px; }
+.ev-dhero h1 { font-size: clamp(2.2rem, 5.6vw, 3.8rem); color: var(--parchment-2); max-width: 18em; text-wrap: balance; text-shadow: 0 2px 18px rgba(0,0,0,.5); }
+.ev-dhero-meta { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 22px; }
+.ev-dhero-meta li { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: var(--parchment-2); }
+.ev-dhero-meta svg { width: 19px; height: 19px; fill: none; stroke: var(--lantern); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.ev-detail { padding-top: 36px; }
+.ev-dgrid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 32px; align-items: start; }
+
+.ev-block {
+    background: var(--parchment); color: var(--ink); border-radius: 22px; padding: 26px 30px; margin-bottom: 20px;
+    box-shadow: 0 12px 28px rgba(0,0,0,.3);
+}
+.ev-block h2 { font-size: 1.5rem; margin-bottom: .5em; }
+.ev-block p { margin: 0 0 .8em; color: #3b2615; }
+.ev-block p:last-child { margin-bottom: 0; }
+
+.ev-program { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 2px dashed rgba(74,47,27,.4); display: grid; gap: 14px; }
+.ev-program li { display: grid; grid-template-columns: 64px 1fr; gap: 12px; position: relative; }
+.ev-program li::before { content: ""; position: absolute; left: -21px; top: 7px; width: 10px; height: 10px; border-radius: 50%; background: var(--wood); }
+.ev-program time { font-weight: 800; color: var(--wood-dark); font-variant-numeric: tabular-nums; }
+
+.ev-speaker { display: grid; gap: 6px; }
+.ev-speaker b { display: block; font-size: 1.15rem; }
+.ev-speaker span { display: block; color: var(--muted-parchment); }
+.ev-speaker-bio { margin: 6px 0 0; line-height: 1.65; color: #3b2615; white-space: pre-line; max-width: 68ch; }
+.ev-speaker small { display: block; color: var(--muted-parchment); margin-top: 4px; }
+
+.ev-rules { margin: 0; padding-left: 20px; display: grid; gap: 8px; color: #3b2615; }
+
+.ev-ticketbox {
+    position: sticky; top: 92px; background: var(--parchment-2); color: var(--ink); border-radius: 24px; padding: 24px 24px 22px;
+    box-shadow: 0 18px 40px rgba(0,0,0,.45);
+}
+.ev-ticketbox h2 { font-size: 1.5rem; margin-bottom: .4em; }
+
+.ev-fill { height: 8px; border-radius: 99px; background: rgba(74,47,27,.16); overflow: hidden; }
+.ev-fill i { display: block; height: 100%; background: linear-gradient(90deg, var(--wood), var(--lantern)); border-radius: 99px; }
+.ev-fill-t { margin: 6px 0 14px; font-weight: 700; color: var(--muted-parchment); font-size: .95rem; }
+
+.ev-prices { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
+.ev-prices li {
+    display: grid; grid-template-columns: 14px 1fr auto; gap: 10px; align-items: center;
+    border: 1.5px solid rgba(74,47,27,.2); border-radius: 14px; padding: 10px 14px; background: #fff8e8;
+}
+.ev-prices .nm { font-weight: 800; }
+.ev-prices .nm small { display: block; font-weight: 500; color: var(--muted-parchment); font-size: .82rem; }
+.ev-prices b { font: 800 1.15rem var(--font-display); }
+.ev-locked-sm { color: var(--muted-parchment); }
+.ev-locked-note { text-align: center; font-weight: 700; color: var(--muted-parchment); margin: 0 0 12px; }
+
+.ev-big { display: block; width: 100%; text-align: center; }
+.ev-big[disabled] { opacity: .55; cursor: not-allowed; transform: none; }
+.ev-full-msg { margin: 12px 0 0; padding: 10px 14px; border-radius: 12px; background: #fbe4df; color: #8a2f1d; font-weight: 700; text-align: center; }
+.ev-fine { margin: 12px 0 0; font-size: .88rem; color: var(--muted-parchment); text-align: center; }
+
+/* ---------- Yer seçimi ---------- */
+.ev-seatgrid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 28px; align-items: start; }
+
+.ev-mapcard { background: #0d1f30; border: 1px solid rgba(241,230,207,.16); border-radius: 24px; padding: 20px 20px 16px; }
+.ev-legend { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: .92rem; color: var(--muted-dark); }
+.ev-legend li { display: inline-flex; align-items: center; gap: 7px; }
+.ev-legend b { color: var(--parchment-2); }
+.ev-legend .is-taken .dot { background: var(--ev-taken); }
+.ev-legend .is-sel .dot { background: #fff; box-shadow: 0 0 0 2px var(--lantern); }
+
+.ev-map { display: flex; justify-content: center; }
+.ev-svg { width: 100%; height: auto; display: block; }
+
+.ev-stage-fill { fill: #1b3a55; stroke: rgba(241,230,207,.35); stroke-width: 1.5; }
+.ev-stage-txt { fill: var(--parchment); font: 800 15px var(--font-body); letter-spacing: .3em; }
+.ev-row-guide { fill: none; stroke: rgba(241,230,207,.07); stroke-width: 1; }
+.ev-row-lbl { fill: var(--muted-dark); font: 700 11px var(--font-body); opacity: .8; }
+
+.ev-seat { cursor: pointer; outline: none; }
+.ev-seat .s { fill: var(--cat); transition: filter .12s; }
+.ev-seat .b { fill: #000; fill-opacity: .28; }
+.ev-seat:hover .s, .ev-seat:focus-visible .s { filter: brightness(1.25); }
+.ev-seat:focus-visible .s { stroke: #fff; stroke-width: 2; }
+.ev-seat.is-taken { cursor: not-allowed; }
+.ev-seat.is-taken .s { fill: var(--ev-taken); }
+.ev-seat.is-taken .b { fill-opacity: .4; }
+.ev-seat.is-taken:hover .s { filter: none; }
+.ev-seat.is-sel .s { fill: #fff; stroke: var(--lantern); stroke-width: 3; }
+.ev-seat.is-sel .b { fill: var(--lantern); fill-opacity: .9; }
+
+.ev-seatinfo {
+    margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: rgba(241,230,207,.08); color: var(--parchment); font-weight: 600; min-height: 44px;
+}
+.ev-seatinfo.is-warn { background: rgba(217,87,63,.2); }
+
+.ev-summary { position: sticky; top: 92px; background: var(--parchment); color: var(--ink); border-radius: 24px; padding: 24px; box-shadow: 0 18px 40px rgba(0,0,0,.45); }
+.ev-summary h2 { font-size: 1.4rem; margin-bottom: .2em; }
+.ev-summary-hint { margin: 0 0 14px; color: var(--muted-parchment); font-size: .95rem; }
+.ev-picked { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ev-picked li { background: #fff8e8; border: 1.5px solid rgba(74,47,27,.2); border-radius: 14px; padding: 10px 12px; }
+.ev-pk-top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.ev-pk-top b { font-size: 1.1rem; }
+.ev-pk-top small { color: var(--muted-parchment); flex: 1; }
+.ev-pk-x { border: 0; background: transparent; color: var(--muted-parchment); width: 28px; height: 28px; border-radius: 50%; cursor: pointer; display: grid; place-items: center; }
+.ev-pk-x:hover { background: rgba(74,47,27,.12); color: var(--ink); }
+.ev-pk-name { width: 100%; padding: 9px 12px; border-radius: 10px; border: 1.5px solid rgba(74,47,27,.3); background: #fff; font: inherit; color: var(--ink); }
+.ev-pk-name:focus { outline: 2px solid var(--wood); outline-offset: 1px; }
+.ev-pk-name.is-bad { border-color: var(--ev-bad); background: #fff1ee; }
+.ev-nopick { margin: 0; color: var(--muted-parchment); text-align: center; padding: 14px 0; }
+.ev-total { display: flex; justify-content: space-between; align-items: baseline; margin: 16px 0 10px; padding-top: 12px; border-top: 1px dashed rgba(74,47,27,.4); }
+.ev-total b { font: 800 1.6rem var(--font-display); }
+.ev-form-err { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: #fbe4df; color: #8a2f1d; font-weight: 600; }
+
+/* ---------- Ödəniş ---------- */
+.ev-pay { max-width: 600px; }
+.ev-pay-tickets { list-style: none; margin: 16px 0 6px; padding: 0; display: grid; gap: 8px; text-align: left; }
+.ev-pay-tickets li {
+    display: grid; grid-template-columns: 12px 44px 1fr auto; gap: 10px; align-items: center;
+    padding: 8px 12px; border-radius: 12px; background: #fff8e8; border: 1px solid rgba(74,47,27,.18);
+}
+.ev-pay-tickets .seat { font-weight: 800; }
+.ev-pay-tickets .who small { display: block; color: var(--muted-parchment); font-size: .8rem; }
+
+/* ---------- Bilet kartı ---------- */
+.ev-done-ic { display: inline-grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: rgba(47,158,106,.2); color: #6fd7a3; margin-bottom: 14px; }
+.ev-done-mail { color: var(--muted-dark); margin: 0 0 20px; text-align: center; }
+.ev-done-sum { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: center; margin: 22px 0; color: var(--muted-dark); }
+.ev-done-sum b { color: var(--parchment-2); }
+.ev-done-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.ev-done-actions form { margin: 0; }
+.ev-stage .btn-outline-dark { border-color: rgba(241,230,207,.55); color: var(--parchment); }
+.ev-stage .btn-outline-dark:hover { background: rgba(241,230,207,.1); }
+
+.ev-tk-list { display: grid; gap: 16px; }
+.ev-tk {
+    position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 190px; background: var(--parchment); color: var(--ink);
+    border-radius: 20px; box-shadow: 0 10px 24px rgba(0,0,0,.3); overflow: hidden; border-left: 8px solid var(--cat, var(--ev-standard));
+}
+.ev-tk::before, .ev-tk::after {
+    content: ""; position: absolute; right: 178px; width: 22px; height: 22px; border-radius: 50%; background: var(--bg-hole, #0c2236);
+}
+.ev-tk::before { top: -11px; }
+.ev-tk::after { bottom: -11px; }
+.ev-tk-main { padding: 18px 20px; border-right: 2px dashed rgba(74,47,27,.35); min-width: 0; }
+.ev-tk-head { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 6px; }
+.ev-tk-cat { background: var(--cat); color: #1a1208; font-weight: 800; font-size: .78rem; border-radius: 999px; padding: 2px 12px; }
+.ev-tk-no { font-variant-numeric: tabular-nums; color: var(--muted-parchment); font-weight: 700; font-size: .9rem; }
+.ev-tk h3 { font-size: 1.25rem; margin: 0 0 4px; }
+.ev-tk-when { margin: 0 0 10px; color: var(--muted-parchment); font-size: .95rem; }
+.ev-tk-dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px 14px; }
+.ev-tk-dl div { min-width: 0; }
+.ev-tk-dl dt { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted-parchment); }
+.ev-tk-dl dd { margin: 0; font-weight: 800; overflow-wrap: anywhere; }
+.ev-tk-state { margin: 12px 0 0; padding: 6px 12px; border-radius: 10px; font-weight: 700; font-size: .92rem; background: rgba(74,47,27,.1); }
+.ev-tk-state.is-bad { background: #fbe4df; color: #8a2f1d; }
+.ev-tk-qr { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 14px; background: #fff; }
+.ev-tk-qr img { width: 148px; height: 148px; image-rendering: pixelated; }
+.ev-tk-dl-link { font-size: .85rem; font-weight: 700; color: var(--wood-dark); }
+.ev-tk-qr-off { color: var(--muted-parchment); font-weight: 700; text-align: center; }
+.ev-tk.is-cancelled { filter: grayscale(.8); opacity: .8; }
+.ev-tk.is-cancelled .ev-tk-qr img { opacity: .15; }
+
+/* ---------- Profil: Event biletlərim ---------- */
+.ev-pf { padding-top: 28px; padding-bottom: 60px; }
+.ev-tabs { display: inline-flex; gap: 6px; background: rgba(74,47,27,.1); padding: 5px; border-radius: 999px; margin-bottom: 22px; }
+.ev-tabs button {
+    border: 0; background: transparent; padding: 8px 20px; border-radius: 999px; font: 700 1rem var(--font-body); color: var(--muted-parchment); cursor: pointer;
+}
+.ev-tabs button span { margin-left: 4px; opacity: .7; }
+.ev-tabs button.on { background: var(--wood-dark); color: var(--parchment); }
+
+.ev-order { margin-bottom: 30px; scroll-margin-top: 90px; }
+.ev-order.is-flash .ev-order-head { box-shadow: 0 0 0 3px var(--lantern); }
+.ev-order-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    background: var(--parchment); color: var(--ink); border-radius: 16px; padding: 12px 16px; margin-bottom: 12px; transition: box-shadow .3s;
+}
+.ev-order-head b { margin-right: 12px; }
+.ev-order-head span { color: var(--muted-parchment); }
+.ev-order-more { background: var(--parchment); border-radius: 16px; padding: 16px 18px; margin-bottom: 12px; }
+.ev-order-dl { margin: 0 0 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 18px; }
+.ev-order-dl dt { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted-parchment); }
+.ev-order-dl dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.ev-order-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.ev-order-actions form { margin: 0; }
+.ev-pf .ev-tk { --bg-hole: var(--parchment-2); box-shadow: 0 6px 18px rgba(74,47,27,.22); border-top: 1px solid rgba(74,47,27,.15); }
+
+/* ---------- Bilet yoxlanışı ---------- */
+.ev-verify-wrap { min-height: 70vh; }
+.ev-verify {
+    max-width: 520px; margin: 24px auto 0; text-align: center; background: var(--parchment); color: var(--ink);
+    border-radius: 28px; padding: 34px 30px; box-shadow: 0 18px 40px rgba(0,0,0,.45);
+}
+.ev-verify-ic { display: inline-grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; margin-bottom: 10px; }
+.ev-verify.is-valid .ev-verify-ic { background: rgba(47,158,106,.2); color: var(--ev-ok); }
+.ev-verify.is-used .ev-verify-ic { background: rgba(242,193,78,.3); color: var(--wood-dark); }
+.ev-verify.is-cancelled .ev-verify-ic, .ev-verify.is-invalid .ev-verify-ic { background: rgba(217,87,63,.18); color: var(--ev-bad); }
+.ev-verify h1 { font-size: 1.8rem; }
+.ev-verify-facts { text-align: left; margin: 18px 0; }
+.ev-verify .btn-outline-dark { border-color: var(--night); color: var(--night); }
+
+/* ---------- Giriş modalı və toast ---------- */
+.ev-modal { border: 0; border-radius: 26px; padding: 0; max-width: min(440px, calc(100% - 32px)); background: var(--parchment-2); color: var(--ink); box-shadow: 0 30px 70px rgba(0,0,0,.6); }
+.ev-modal::backdrop { background: rgba(5,10,20,.7); }
+.ev-modal-in { position: relative; padding: 32px 28px 28px; text-align: center; }
+.ev-modal-in h2 { font-size: 1.6rem; }
+.ev-modal-in p { color: var(--muted-parchment); margin: 0 0 20px; }
+.ev-modal-ic { display: inline-grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; background: rgba(138,90,50,.15); color: var(--wood-dark); margin-bottom: 12px; }
+.ev-modal-x { position: absolute; right: 14px; top: 14px; border: 0; background: transparent; width: 34px; height: 34px; border-radius: 50%; cursor: pointer; color: var(--muted-parchment); display: grid; place-items: center; }
+.ev-modal-x:hover { background: rgba(74,47,27,.12); }
+.ev-modal-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+.ev-toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px); opacity: 0; z-index: 1000; pointer-events: none;
+    background: var(--night); color: var(--parchment-2); border: 1px solid rgba(242,193,78,.6); padding: 12px 22px; border-radius: 999px; font-weight: 700;
+    box-shadow: 0 14px 30px rgba(0,0,0,.5); transition: opacity .2s, transform .2s;
+}
+.ev-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- Mobil ---------- */
+@media (max-width: 960px) {
+    .ev-dgrid, .ev-seatgrid { grid-template-columns: minmax(0, 1fr); }
+    .ev-ticketbox, .ev-summary { position: static; }
+}
+@media (max-width: 640px) {
+    .ev-block { padding: 20px 18px; }
+    .ev-tk { grid-template-columns: minmax(0, 1fr); }
+    .ev-tk::before, .ev-tk::after { display: none; }
+    .ev-tk-main { border-right: 0; border-bottom: 2px dashed rgba(74,47,27,.35); }
+    .ev-mapcard { padding: 14px 8px 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ev-card, .ev-toast, .ev-seat .s { transition: none; }
+}

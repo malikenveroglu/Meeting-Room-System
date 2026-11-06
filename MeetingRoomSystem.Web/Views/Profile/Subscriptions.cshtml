@@ -1,0 +1,177 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Profiles.ProfileSubscriptionsVM
+@using MeetingRoomSystem.Web.Utilities
+@using MeetingRoomSystem.Web.Utilities.Enums
+@using MeetingRoomSystem.Web.Utilities.Extensions
+
+@section Title {
+    Abunəliklərim
+}
+
+@{
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<partial name="_ProfileHero" model="Model" />
+
+<div class="pf-body container">
+    <partial name="_ProfileFlash" />
+
+    @if (Model.AwaitingPayment is { } ap)
+    {
+        <div class="pf-alert">
+            <div class="pf-alert-t">
+                <h3>@(Model.AwaitingIsTopUp ? "Fərqi ödəyin: dəyişiklik təsdiqləndi" : "Ödənişi tamamlayın: yer sizin üçün saxlanılır")</h3>
+                <span>@ap.Title · @BookingDisplay.When(ap) · @Model.AwaitingAmount.ToString("0.##") ₼@(Model.AwaitingIsTopUp ? " (əlavə ödəniş)" : "")</span>
+            </div>
+            <div class="pf-timer" data-pf-timer data-seconds="@Model.AwaitingSeconds">—</div>
+            <a class="btn btn-lantern" asp-controller="Payment" asp-action="Checkout" asp-route-id="@ap.Id">Ödənişə keç</a>
+        </div>
+    }
+
+    @if (Model.Items.Count > 0)
+    {
+        <partial name="_ProfileExport" model="@("Subscriptions")" />
+    }
+
+    @if (Model.Items.Count == 0)
+    {
+        <div class="pf-card">
+            <p class="pf-empty">
+                Hələ coworking abunəliyiniz yoxdur.
+                <a asp-controller="Coworking" asp-action="Subscribe">Abunə ol</a>
+            </p>
+        </div>
+    }
+    else
+    {
+        <div class="pf-subs">
+            @foreach (var it in Model.Items)
+            {
+                var b = it.Booking;
+                var pay = b.PaymentStatus ?? BookingPaymentStatus.NotRequired;
+                var canCancel = BookingDisplay.CanCancel(b, Model.NowBaku);
+                var awaiting = BookingDisplay.IsAwaitingPayment(b, DateTime.UtcNow);
+                var plan = b.Title.Replace(BookingDisplay.CoworkingTitlePrefix, "").TrimStart(' ', '·');
+                var badgeCss = it.State == "frozen" ? "off" : BookingDisplay.StatusCss(b.Status);
+                var stateText = it.State switch
+                {
+                    "active" => "Aktiv",
+                    "upcoming" => "Başlayacaq",
+                    "frozen" => "Dondurulub",
+                    "awaiting" => "Ödəniş gözlənilir",
+                    "pending" => "Təsdiq gözləyir",
+                    "ended" => "Bitib",
+                    _ => b.Status.Label(),
+                };
+                <article class="pf-card pf-sub-card @("pf-sub-" + it.State)">
+                    <div class="pf-sub-main">
+                        <div class="pf-sub-head">
+                            <h3>Coworking · @plan</h3>
+                            <span class="pf-st @badgeCss">@stateText</span>
+                            <partial name="_BookingInfoButton" model="b.Id" />
+                        </div>
+                        <ul class="pf-sub-facts">
+                            <li><span>Müddət</span><b>@BookingDisplay.When(b)</b></li>
+                            <li><span>Məbləğ</span><b>@b.TotalPrice.ToString("0.##") ₼</b></li>
+                            @if (pay != BookingPaymentStatus.NotRequired)
+                            {
+                                <li><span>Ödəniş</span><b>@pay.Label()</b></li>
+                            }
+                            @if (it.State == "frozen")
+                            {
+                                <li><span>Qalan müddət</span><b>@(b.FrozenRemainingDays ?? 0) gün</b></li>
+                            }
+                        </ul>
+                        @if (b.PendingChange is { } chg && b.Status == BookingStatus.Confirmed)
+                        {
+                            <p class="pf-sub">
+                                Plan yüksəltmə@(chg.Status == BookingChangeStatus.AwaitingPayment ? " təsdiqləndi, fərqin ödənişi gözlənilir" : " sorğusu admin təsdiqini gözləyir"):
+                                @(chg.PlanMonths is int pm ? pm + " ay, " : "")@chg.EndTime.ToString("dd.MM.yyyy") tarixinədək (+@chg.Difference.ToString("0.##") ₼)
+                            </p>
+                        }
+                        @if (b.Status is BookingStatus.Rejected or BookingStatus.Cancelled && !string.IsNullOrWhiteSpace(b.RejectionReason))
+                        {
+                            <p class="pf-sub">Səbəb: @b.RejectionReason</p>
+                        }
+                        <div class="pf-sub-actions">
+                            <button type="button" class="pf-link-btn" data-history="@b.Id">Tarixçə</button>
+                            @if (awaiting)
+                            {
+                                <a class="btn btn-lantern btn-sm" asp-controller="Payment" asp-action="Checkout" asp-route-id="@b.Id">Ödənişə keç</a>
+                            }
+                            @if (it.CanFreeze)
+                            {
+                                <form method="post" asp-controller="Profile" asp-action="FreezeSubscription" asp-route-id="@b.Id"
+                                      data-confirm="Abunəliyi dondurmaq istədiyinizə əminsiniz? Qalan günlər saxlanılacaq, yer digər istifadəçilər üçün açılacaq. Yenidən aktiv etmək üçün boş yer olmalıdır. Dondurma hüququ: @(2 - b.FreezeCount) dəfə.">
+                                    <button type="submit" class="btn btn-wood btn-sm">Dondur</button>
+                                </form>
+                            }
+                            @if (it.State == "frozen")
+                            {
+                                <form method="post" asp-controller="Profile" asp-action="UnfreezeSubscription" asp-route-id="@b.Id">
+                                    <button type="submit" class="btn btn-lantern btn-sm">Aktiv et</button>
+                                </form>
+                            }
+                            @if (it.CanRenew)
+                            {
+                                <a class="btn btn-wood btn-sm" asp-controller="Coworking" asp-action="Subscribe" asp-route-plan="@it.Months" asp-route-start="@it.RenewStart.ToString("yyyy-MM-dd")">Yenilə</a>
+                            }
+                            @if (BookingDisplay.IsChangeAwaitingPayment(b, DateTime.UtcNow))
+                            {
+                                <a class="btn btn-lantern btn-sm" asp-controller="Payment" asp-action="Checkout" asp-route-id="@b.Id">Fərqi ödə</a>
+                            }
+                            @if (b.PendingChange != null && b.Status == BookingStatus.Confirmed)
+                            {
+                                <form method="post" asp-controller="Booking" asp-action="WithdrawChange" asp-route-id="@b.Id"
+                                      data-confirm="Plan yüksəltmə sorğusunu geri çəkmək istədiyinizə əminsiniz? Abunəliyiniz cari planla davam edəcək.">
+                                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                    <button type="submit" class="pf-link-btn">Sorğunu geri çək</button>
+                                </form>
+                            }
+                            @foreach (var opt in it.UpgradeOptions)
+                            {
+                                <form method="post" asp-controller="Profile" asp-action="UpgradeSubscription" asp-route-id="@b.Id"
+                                      data-confirm="Abunəliyi @opt.Title planına yüksəltmək istəyirsiniz? Sorğu admin təsdiqinə gedəcək, təsdiqdən sonra yalnız @opt.Difference.ToString("0.##") ₼ fərqi ödəyəcəksiniz. Bitmə tarixi başlanğıcdan @opt.Months ay hesablanacaq.">
+                                    <input type="hidden" name="months" value="@opt.Months" />
+                                    <button type="submit" class="btn btn-wood btn-sm">@opt.Months aya yüksəlt (+@opt.Difference.ToString("0.##") ₼)</button>
+                                </form>
+                            }
+                            @if (canCancel)
+                            {
+                                <form method="post" asp-controller="Profile" asp-action="CancelBooking" asp-route-id="@b.Id"
+                                      data-confirm="@BookingDisplay.CancelConfirm(b, Model.NowBaku, Model.FullRefundHours)">
+                                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                    <button type="submit" class="pf-link-btn">Ləğv et</button>
+                                </form>
+                            }
+                        </div>
+                    </div>
+
+                    @if (it.State == "frozen")
+                    {
+                        <div class="pf-sub-qr"><small>Abunəlik dondurulub. QR aktiv ediləndən sonra yenidən görünəcək.</small></div>
+                    }
+                    else if (!string.IsNullOrEmpty(it.QrToken))
+                    {
+                        <div class="pf-sub-qr">
+                            <a href="/Qr/@it.QrToken" title="QR-ı böyüt" style="display:grid;justify-items:center;gap:6px;color:inherit;text-decoration:none">
+                                <img src="/Qr/@it.QrToken/image" width="132" height="132" alt="Giriş QR kodu" loading="lazy" />
+                                <small>@(it.State == "upcoming" ? "Başlama tarixindən etibarlıdır" : "Girişdə göstərin")</small>
+                            </a>
+                            <a class="btn btn-wood btn-sm" href="/Qr/@it.QrToken/image?download=true" download="coworking-qr.png">QR yüklə</a>
+                        </div>
+                    }
+                </article>
+            }
+        </div>
+    }
+
+    <p class="pf-note">Abunəlik admin təsdiqindən sonra 15 dəqiqə ərzində ödənilməlidir. Ödənilmiş abunəliyi başlamasına @Model.FullRefundHours saatdan çox qalıb ləğv etsəniz, məbləğ tam qaytarılır. Başlamış abunəliyi yalnız admin ləğv edə bilər. Abunəlik bitməyibsə, istənilən vaxt 6 və ya 12 aylıq plana yüksəldə bilərsiniz: yalnız qiymət fərqi ödənilir.</p>
+</div>
+
+@section Scripts {
+    <script src="~/js/profile.js" asp-append-version="true"></script>
+}
+
+@await Html.PartialAsync("_HistoryDialog")
+@await Html.PartialAsync("_BookingDetailsDialog")

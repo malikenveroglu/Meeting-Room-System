@@ -1,0 +1,513 @@
+﻿@model MeetingRoomSystem.Web.Models.PagedResultDto<MeetingRoomSystem.Web.Models.RoomDto>
+@inject IConfiguration Configuration
+@{
+    var search = ViewData["Search"] as string;
+    var floorId = ViewData["FloorId"] as long?;
+    var minCapacity = ViewData["MinCapacity"] as int?;
+    var maxCapacity = ViewData["MaxCapacity"] as int?;
+    var tier = ViewData["Tier"] as MeetingRoomSystem.Web.Utilities.Enums.RoomTier?;
+    var roomType = ViewData["RoomType"] as MeetingRoomSystem.Web.Utilities.Enums.RoomType?;
+    var minPrice = ViewData["MinPrice"] as decimal?;
+    var maxPrice = ViewData["MaxPrice"] as decimal?;
+    var minMonthPrice = ViewData["MinMonthPrice"] as decimal?;
+    var maxMonthPrice = ViewData["MaxMonthPrice"] as decimal?;
+    var selectedEquipmentIds = ViewData["SelectedEquipmentIds"] as List<long> ?? new();
+
+    var archivedSearch = ViewData["ArchivedSearch"] as string;
+    var archivedFloorId = ViewData["ArchivedFloorId"] as long?;
+    var archivedMinCapacity = ViewData["ArchivedMinCapacity"] as int?;
+    var archivedMaxCapacity = ViewData["ArchivedMaxCapacity"] as int?;
+    var archivedTier = ViewData["ArchivedTier"] as MeetingRoomSystem.Web.Utilities.Enums.RoomTier?;
+    var archivedMinPrice = ViewData["ArchivedMinPrice"] as decimal?;
+    var archivedMaxPrice = ViewData["ArchivedMaxPrice"] as decimal?;
+    var archivedMinMonthPrice = ViewData["ArchivedMinMonthPrice"] as decimal?;
+    var archivedMaxMonthPrice = ViewData["ArchivedMaxMonthPrice"] as decimal?;
+    var archivedSelectedEquipmentIds = ViewData["ArchivedSelectedEquipmentIds"] as List<long> ?? new();
+
+    var floors = ViewData["Floors"] as List<MeetingRoomSystem.Web.Models.FloorDto> ?? new();
+    var availableEquipment = ViewData["AvailableEquipment"] as List<MeetingRoomSystem.Web.Models.EquipmentDto> ?? new();
+    var archived = ViewData["ArchivedRooms"] as MeetingRoomSystem.Web.Models.PagedResultDto<MeetingRoomSystem.Web.Models.RoomDto>
+                   ?? new MeetingRoomSystem.Web.Models.PagedResultDto<MeetingRoomSystem.Web.Models.RoomDto>(new(), 1, 10, 0);
+    var apiBaseUrl = (Configuration["ApiBaseUrl"] ?? "https://localhost:7000/").TrimEnd('/');
+
+    var hasAdvancedFilters = minCapacity.HasValue || maxCapacity.HasValue || tier.HasValue || roomType.HasValue
+                              || minPrice.HasValue || maxPrice.HasValue || minMonthPrice.HasValue || maxMonthPrice.HasValue || selectedEquipmentIds.Count > 0;
+
+    var hasArchivedAdvancedFilters = archivedMinCapacity.HasValue || archivedMaxCapacity.HasValue || archivedTier.HasValue
+                              || archivedMinPrice.HasValue || archivedMaxPrice.HasValue || archivedMinMonthPrice.HasValue || archivedMaxMonthPrice.HasValue || archivedSelectedEquipmentIds.Count > 0;
+
+    var baseUrl = Url.Action("Index", "Rooms", new { area = "Admin" });
+
+    string BuildPageUrl(int p, int archP)
+    {
+        var qp = new List<string> { $"page={p}", $"archivedPage={archP}" };
+
+        if (!string.IsNullOrWhiteSpace(search)) qp.Add($"search={Uri.EscapeDataString(search)}");
+        if (floorId is > 0) qp.Add($"floorId={floorId}");
+        if (minCapacity is > 0) qp.Add($"minCapacity={minCapacity}");
+        if (maxCapacity is > 0) qp.Add($"maxCapacity={maxCapacity}");
+        if (tier.HasValue) qp.Add($"tier={(int)tier.Value}");
+        if (roomType.HasValue) qp.Add($"roomType={(int)roomType.Value}");
+        if (minPrice is > 0) qp.Add($"minPrice={minPrice}");
+        if (maxPrice is > 0) qp.Add($"maxPrice={maxPrice}");
+        if (minMonthPrice is > 0) qp.Add($"minMonthPrice={minMonthPrice}");
+        if (maxMonthPrice is > 0) qp.Add($"maxMonthPrice={maxMonthPrice}");
+        foreach (var eqId in selectedEquipmentIds) qp.Add($"equipmentIds={eqId}");
+
+        if (!string.IsNullOrWhiteSpace(archivedSearch)) qp.Add($"archivedSearch={Uri.EscapeDataString(archivedSearch)}");
+        if (archivedFloorId is > 0) qp.Add($"archivedFloorId={archivedFloorId}");
+        if (archivedMinCapacity is > 0) qp.Add($"archivedMinCapacity={archivedMinCapacity}");
+        if (archivedMaxCapacity is > 0) qp.Add($"archivedMaxCapacity={archivedMaxCapacity}");
+        if (archivedTier.HasValue) qp.Add($"archivedTier={(int)archivedTier.Value}");
+        if (archivedMinPrice is > 0) qp.Add($"archivedMinPrice={archivedMinPrice}");
+        if (archivedMaxPrice is > 0) qp.Add($"archivedMaxPrice={archivedMaxPrice}");
+        if (archivedMinMonthPrice is > 0) qp.Add($"archivedMinMonthPrice={archivedMinMonthPrice}");
+        if (archivedMaxMonthPrice is > 0) qp.Add($"archivedMaxMonthPrice={archivedMaxMonthPrice}");
+        foreach (var eqId in archivedSelectedEquipmentIds) qp.Add($"archivedEquipmentIds={eqId}");
+
+        return baseUrl + "?" + string.Join("&", qp);
+    }
+}
+
+@section Title {
+    Otaqlar
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Rooms</h3>
+    <a asp-area="Admin" asp-controller="Rooms" asp-action="Create" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>Yeni otaq
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <form method="get">
+            <input type="hidden" name="archivedPage" value="@archived.Page" />
+            <input type="hidden" name="archivedSearch" value="@archivedSearch" />
+            <input type="hidden" name="archivedFloorId" value="@archivedFloorId" />
+            <input type="hidden" name="archivedMinCapacity" value="@archivedMinCapacity" />
+            <input type="hidden" name="archivedMaxCapacity" value="@archivedMaxCapacity" />
+            <input type="hidden" name="archivedTier" value="@(archivedTier.HasValue ? ((int)archivedTier.Value).ToString() : "")" />
+            <input type="hidden" name="archivedMinPrice" value="@archivedMinPrice" />
+            <input type="hidden" name="archivedMaxPrice" value="@archivedMaxPrice" />
+            <input type="hidden" name="archivedMinMonthPrice" value="@archivedMinMonthPrice" />
+            <input type="hidden" name="archivedMaxMonthPrice" value="@archivedMaxMonthPrice" />
+            @foreach (var eqId in archivedSelectedEquipmentIds)
+            {
+                <input type="hidden" name="archivedEquipmentIds" value="@eqId" />
+            }
+
+            <div class="row g-2 align-items-end">
+                <div class="col-auto">
+                    <label class="form-label mb-1">Ad</label>
+                    <input type="text" name="search" value="@search" class="form-control" placeholder="Otaq adı ilə axtar..." />
+                </div>
+                <div class="col-auto">
+                    <label class="form-label mb-1">Mərtəbə</label>
+                    <select name="floorId" class="form-select">
+                        <option value="">Bütün mərtəbələr</option>
+                        @foreach (var floor in floors)
+                        {
+                            <option value="@floor.Id" selected="@(floorId == floor.Id)">@floor.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-auto">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#advancedFilters">
+                        <i class="bi bi-sliders me-1"></i>Ətraflı filtr
+                    </button>
+                </div>
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-search me-1"></i>Axtar
+                    </button>
+                </div>
+                @if (hasAdvancedFilters)
+                {
+                    <div class="col-auto">
+                        <a asp-area="Admin" asp-controller="Rooms" asp-action="Index" class="btn btn-outline-danger">
+                            <i class="bi bi-x-lg me-1"></i>Filtri sıfırla
+                        </a>
+                    </div>
+                }
+            </div>
+
+            <div class="collapse @(hasAdvancedFilters ? "show" : "")" id="advancedFilters">
+                <hr />
+                <div class="row g-3">
+                    <div class="col-6 col-md-3">
+                        <label class="form-label mb-1">Tutum (min)</label>
+                        <input type="number" min="0" name="minCapacity" value="@minCapacity" class="form-control" />
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label class="form-label mb-1">Tutum (maks)</label>
+                        <input type="number" min="0" name="maxCapacity" value="@maxCapacity" class="form-control" />
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label class="form-label mb-1">Qiymət/saat (min)</label>
+                        <input type="number" min="0" step="0.01" name="minPrice" value="@minPrice" class="form-control" />
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label class="form-label mb-1">Qiymət/saat (maks)</label>
+                        <input type="number" min="0" step="0.01" name="maxPrice" value="@maxPrice" class="form-control" />
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label class="form-label mb-1">Qiymət/ay (min)</label>
+                        <input type="number" min="0" step="0.01" name="minMonthPrice" value="@minMonthPrice" class="form-control" />
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label class="form-label mb-1">Qiymət/ay (maks)</label>
+                        <input type="number" min="0" step="0.01" name="maxMonthPrice" value="@maxMonthPrice" class="form-control" />
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label class="form-label mb-1">Növ</label>
+                        <select name="roomType" class="form-select">
+                            <option value="">Hamısı</option>
+                            @foreach (var typeOption in Enum.GetValues<MeetingRoomSystem.Web.Utilities.Enums.RoomType>().Where(rt => rt != MeetingRoomSystem.Web.Utilities.Enums.RoomType.Coworking))
+                            {
+                                <option value="@((int)typeOption)" selected="@(roomType == typeOption)">@typeOption.Label()</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label class="form-label mb-1">Səviyyə</label>
+                        <select name="tier" class="form-select">
+                            <option value="">Hamısı</option>
+                            @foreach (var tierOption in Enum.GetValues<MeetingRoomSystem.Web.Utilities.Enums.RoomTier>())
+                            {
+                                <option value="@((int)tierOption)" selected="@(tier == tierOption)">@tierOption</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-8">
+                        <label class="form-label mb-1">Avadanlıqlar</label>
+                        <div class="border rounded p-2" style="max-height: 120px; overflow-y: auto;">
+                            <div class="row">
+                                @foreach (var eq in availableEquipment)
+                                {
+                                    var isChecked = selectedEquipmentIds.Contains(eq.Id);
+                                    <div class="col-6 col-lg-4">
+                                        <div class="form-check">
+                                            <input type="checkbox" name="equipmentIds" value="@eq.Id"
+                                                   class="form-check-input" id="filter_eq_@eq.Id" checked="@isChecked" />
+                                            <label class="form-check-label" for="filter_eq_@eq.Id">@eq.Name</label>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th style="width: 70px;">Şəkil</th>
+                    <th>Ad</th>
+                    <th>Mərtəbə</th>
+                    <th>Tutum</th>
+                    <th>Növ</th>
+                    <th>Səviyyə</th>
+                    <th>Qiymət</th>
+                    <th>Avadanlıq</th>
+                    <th class="text-end" style="width: 160px;">Əməliyyatlar</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="9" class="text-center text-muted py-4">Heç bir otaq tapılmadı.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in Model.Items)
+                    {
+                        var mainPhoto = item.Photos.FirstOrDefault(p => p.IsMain) ?? item.Photos.FirstOrDefault();
+                        <tr>
+                            <td>
+                                @if (mainPhoto != null)
+                                {
+                                    <img src="@(apiBaseUrl + mainPhoto.PhotoUrl)" alt="@item.Name"
+                                         style="width:44px;height:44px;object-fit:cover;" class="rounded border" />
+                                }
+                                else
+                                {
+                                    <div class="d-flex align-items-center justify-content-center bg-body-secondary rounded border"
+                                         style="width:44px;height:44px;">
+                                        <i class="bi bi-image text-muted"></i>
+                                    </div>
+                                }
+                            </td>
+                            <td>@item.Name</td>
+                            <td>@item.FloorName</td>
+                            <td>@item.Capacity</td>
+                            <td>@item.Type.Label()</td>
+                            <td><span class="badge text-bg-secondary">@item.Tier</span></td>
+                            <td>@item.PriceLabel()</td>
+                            <td>
+                                @if (item.Equipment.Count == 0)
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                                else
+                                {
+                                    @string.Join(", ", item.Equipment.Select(e => e.Name))
+                                }
+                            </td>
+                            <td class="text-end">
+                                <button type="button" class="btn btn-sm btn-outline-secondary me-1" title="Otağın bronları"
+                                        data-bs-toggle="modal" data-bs-target="#roomBookingsModal"
+                                        data-room-name="@item.Name"
+                                        data-bookings-url="@Url.Action("Bookings", "Rooms", new { area = "Admin", id = item.Id })">
+                                    <i class="bi bi-info-circle"></i>
+                                </button>
+                                <a asp-area="Admin" asp-controller="Rooms" asp-action="Edit" asp-route-id="@item.Id"
+                                   class="btn btn-sm btn-outline-primary me-1" title="Redaktə et">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <form asp-area="Admin" asp-controller="Rooms" asp-action="Delete" asp-route-id="@item.Id"
+                                      method="post" class="d-inline"
+                                      data-confirm="«@item.Name» otağını silmək istədiyinizə əminsiniz?" onsubmit="return confirm(this.dataset.confirm);">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.TotalPages > 1)
+    {
+        <div class="card-footer">
+            <nav>
+                <ul class="pagination mb-0 justify-content-center">
+                    @for (var p = 1; p <= Model.TotalPages; p++)
+                    {
+                        <li class="page-item @(p == Model.Page ? "active" : "")">
+                            <a class="page-link" href="@BuildPageUrl(p, archived.Page)">@p</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        </div>
+    }
+</div>
+
+<div class="card mt-4">
+    <div class="card-header">
+        <h5 class="mb-2">Arxivlənmiş otaqlar</h5>
+        <form method="get">
+            <input type="hidden" name="page" value="@Model.Page" />
+            <input type="hidden" name="search" value="@search" />
+            <input type="hidden" name="floorId" value="@floorId" />
+            <input type="hidden" name="minCapacity" value="@minCapacity" />
+            <input type="hidden" name="maxCapacity" value="@maxCapacity" />
+            <input type="hidden" name="tier" value="@(tier.HasValue ? ((int)tier.Value).ToString() : "")" />
+            <input type="hidden" name="roomType" value="@(roomType.HasValue ? ((int)roomType.Value).ToString() : "")" />
+            <input type="hidden" name="minPrice" value="@minPrice" />
+            <input type="hidden" name="maxPrice" value="@maxPrice" />
+            <input type="hidden" name="minMonthPrice" value="@minMonthPrice" />
+            <input type="hidden" name="maxMonthPrice" value="@maxMonthPrice" />
+            @foreach (var eqId in selectedEquipmentIds)
+            {
+                <input type="hidden" name="equipmentIds" value="@eqId" />
+            }
+
+            <div class="row g-2 align-items-end">
+                <div class="col-auto">
+                    <label class="form-label mb-1">Ad</label>
+                    <input type="text" name="archivedSearch" value="@archivedSearch" class="form-control" placeholder="Otaq adı ilə axtar..." />
+                </div>
+                <div class="col-auto">
+                    <label class="form-label mb-1">Mərtəbə</label>
+                    <select name="archivedFloorId" class="form-select">
+                        <option value="">Bütün mərtəbələr</option>
+                        @foreach (var floor in floors)
+                        {
+                            <option value="@floor.Id" selected="@(archivedFloorId == floor.Id)">@floor.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-auto">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#archivedAdvancedFilters">
+                        <i class="bi bi-sliders me-1"></i>Ətraflı filtr
+                    </button>
+                </div>
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-search me-1"></i>Axtar
+                    </button>
+                </div>
+                @if (hasArchivedAdvancedFilters)
+                {
+                    <div class="col-auto">
+                        <a href="@BuildPageUrl(Model.Page, 1)" class="btn btn-outline-danger" onclick="event.preventDefault(); window.location.href='@Url.Action("Index", "Rooms", new { area = "Admin", page = Model.Page })';">
+                            <i class="bi bi-x-lg me-1"></i>Filtri sıfırla
+                        </a>
+                    </div>
+                }
+            </div>
+
+            <div class="collapse @(hasArchivedAdvancedFilters ? "show" : "")" id="archivedAdvancedFilters">
+                <hr />
+                <div class="row g-3">
+                    <div class="col-6 col-md-3">
+                        <label class="form-label mb-1">Tutum (min)</label>
+                        <input type="number" min="0" name="archivedMinCapacity" value="@archivedMinCapacity" class="form-control" />
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label class="form-label mb-1">Tutum (maks)</label>
+                        <input type="number" min="0" name="archivedMaxCapacity" value="@archivedMaxCapacity" class="form-control" />
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label class="form-label mb-1">Qiymət/saat (min)</label>
+                        <input type="number" min="0" step="0.01" name="archivedMinPrice" value="@archivedMinPrice" class="form-control" />
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label class="form-label mb-1">Qiymət/saat (maks)</label>
+                        <input type="number" min="0" step="0.01" name="archivedMaxPrice" value="@archivedMaxPrice" class="form-control" />
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label class="form-label mb-1">Qiymət/ay (min)</label>
+                        <input type="number" min="0" step="0.01" name="archivedMinMonthPrice" value="@archivedMinMonthPrice" class="form-control" />
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label class="form-label mb-1">Qiymət/ay (maks)</label>
+                        <input type="number" min="0" step="0.01" name="archivedMaxMonthPrice" value="@archivedMaxMonthPrice" class="form-control" />
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label class="form-label mb-1">Səviyyə</label>
+                        <select name="archivedTier" class="form-select">
+                            <option value="">Hamısı</option>
+                            @foreach (var tierOption in Enum.GetValues<MeetingRoomSystem.Web.Utilities.Enums.RoomTier>())
+                            {
+                                <option value="@((int)tierOption)" selected="@(archivedTier == tierOption)">@tierOption</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-8">
+                        <label class="form-label mb-1">Avadanlıqlar</label>
+                        <div class="border rounded p-2" style="max-height: 120px; overflow-y: auto;">
+                            <div class="row">
+                                @foreach (var eq in availableEquipment)
+                                {
+                                    var isChecked = archivedSelectedEquipmentIds.Contains(eq.Id);
+                                    <div class="col-6 col-lg-4">
+                                        <div class="form-check">
+                                            <input type="checkbox" name="archivedEquipmentIds" value="@eq.Id"
+                                                   class="form-check-input" id="archived_filter_eq_@eq.Id" checked="@isChecked" />
+                                            <label class="form-check-label" for="archived_filter_eq_@eq.Id">@eq.Name</label>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th style="width: 70px;">Şəkil</th>
+                    <th>Ad</th>
+                    <th>Mərtəbə</th>
+                    <th>Tutum</th>
+                    <th>Növ</th>
+                    <th>Səviyyə</th>
+                    <th>Avadanlıq</th>
+                    <th class="text-end" style="width: 140px;">Əməliyyat</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (archived.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-4">Heç bir arxivlənmiş otaq tapılmadı.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in archived.Items)
+                    {
+                        var mainPhoto = item.Photos.FirstOrDefault(p => p.IsMain) ?? item.Photos.FirstOrDefault();
+                        <tr class="text-muted">
+                            <td>
+                                @if (mainPhoto != null)
+                                {
+                                    <img src="@(apiBaseUrl + mainPhoto.PhotoUrl)" alt="@item.Name"
+                                         style="width:44px;height:44px;object-fit:cover;opacity:0.6;" class="rounded border" />
+                                }
+                                else
+                                {
+                                    <div class="d-flex align-items-center justify-content-center bg-body-secondary rounded border"
+                                         style="width:44px;height:44px;">
+                                        <i class="bi bi-image text-muted"></i>
+                                    </div>
+                                }
+                            </td>
+                            <td>@item.Name</td>
+                            <td>@item.FloorName</td>
+                            <td>@item.Capacity</td>
+                            <td>@item.Type.Label()</td>
+                            <td><span class="badge text-bg-secondary">@item.Tier</span></td>
+                            <td>
+                                @if (item.Equipment.Count == 0)
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                                else
+                                {
+                                    @string.Join(", ", item.Equipment.Select(e => e.Name))
+                                }
+                            </td>
+                            <td class="text-end">
+                                <button type="button" class="btn btn-sm btn-outline-secondary me-1" title="Otağın bronları"
+                                        data-bs-toggle="modal" data-bs-target="#roomBookingsModal"
+                                        data-room-name="@item.Name"
+                                        data-bookings-url="@Url.Action("Bookings", "Rooms", new { area = "Admin", id = item.Id })">
+                                    <i class="bi bi-info-circle"></i>
+                                </button>
+                                <form asp-area="Admin" asp-controller="Rooms" asp-action="Restore" asp-route-id="@item.Id"
+                                      method="post" class="d-inline"
+                                      data-confirm="«@item.Name» otağını yenidən aktivləşdirmək istədiyinizə əminsiniz?" onsubmit="return confirm(this.dataset.confirm);">
+                                    <button type="submit" class="btn btn-sm btn-outline-success" title="Aktivləşdir">
+                                        <i class="bi bi-arrow-counterclockwise me-1"></i>Aktivləşdir
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (archived.TotalPages > 1)
+    {
+        <div class="card-footer">
+            <nav>
+                <ul class="pagination mb-0 justify-content-center">
+                    @for (var p = 1; p <= archived.TotalPages; p++)
+                    {
+                        <li class="page-item @(p == archived.Page ? "active" : "")">
+                            <a class="page-link" href="@BuildPageUrl(Model.Page, p)">@p</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        </div>
+    }
+</div>
+
+@await Html.PartialAsync("_RoomBookingsModal")

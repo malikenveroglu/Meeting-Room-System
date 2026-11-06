@@ -1,0 +1,30 @@
+﻿<div class="modal fade" id="rejectModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form asp-area="Admin" asp-controller="Bookings" asp-action="Reject" method="post" class="modal-content">
+            <input type="hidden" name="id" id="rejectBookingId" />
+            <div class="modal-header">
+                <h5 class="modal-title">Sorğunu rədd et</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Bağla"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">«<span id="rejectBookingTitle"></span>» sorğusu rədd ediləcək.</p>
+                <label class="form-label" for="rejectReason">Rədd səbəbi</label>
+                <textarea name="reason" id="rejectReason" class="form-control" rows="3" maxlength="500" required></textarea>
+                <div class="form-text">Müştəri bu səbəbi görəcək. Maksimum 500 simvol.</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Bağla</button>
+                <button type="submit" class="btn btn-danger">Rədd et</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    document.getElementById('rejectModal').addEventListener('show.bs.modal', function (e) {
+        var btn = e.relatedTarget;
+        document.getElementById('rejectBookingId').value = btn.getAttribute('data-booking-id');
+        document.getElementById('rejectBookingTitle').textContent = btn.getAttribute('data-booking-title');
+        document.getElementById('rejectReason').value = '';
+    });
+</script>

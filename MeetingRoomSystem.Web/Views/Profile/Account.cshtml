@@ -1,0 +1,162 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Profiles.ProfileEditVM
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+
+@section Title {
+    Hesab
+}
+
+<partial name="_ProfileHero" model="Model" />
+
+@{
+    var apiBase = (Configuration["ApiBaseUrl"] ?? "https://localhost:7000/").TrimEnd('/');
+    var avatar = User.FindFirst("avatar_url")?.Value;
+}
+
+<div class="pf-body container">
+    <partial name="_ProfileFlash" />
+
+    <div class="pf-card">
+        <div class="pf-card-h"><h2>Profil şəkli</h2></div>
+        <div class="pf-avatar-row">
+            <div class="pf-avatar-prev" id="avatarPrev">
+                @if (!string.IsNullOrEmpty(avatar))
+                {
+                    <img src="@(apiBase + avatar)" alt="Profil şəkli" />
+                }
+                else
+                {
+                    <span>@Model.Initials</span>
+                }
+            </div>
+            <div class="pf-avatar-ctl">
+                <form asp-controller="Profile" asp-action="UploadAvatar" method="post" enctype="multipart/form-data" class="pf-avatar-form">
+                    <input type="file" name="avatar" id="avatarFile" accept="image/jpeg,image/png,image/webp" required />
+                    <button type="submit" class="btn btn-wood btn-sm">Şəkli yüklə</button>
+                </form>
+                <small class="pf-sub">JPG, PNG və ya WebP, ən çoxu 5 MB. Kvadrat şəkil daha yaxşı görünür.</small>
+                @if (!string.IsNullOrEmpty(avatar))
+                {
+                    <form asp-controller="Profile" asp-action="RemoveAvatar" method="post"
+                          onsubmit="return confirm('Profil şəklini silmək istədiyinizə əminsiniz?');">
+                        <button type="submit" class="pf-link-btn">Şəkli sil</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="pf-cols pf-cols-even">
+        <div class="pf-card">
+            <div class="pf-card-h"><h2>Şəxsi məlumatlar</h2></div>
+            <form asp-controller="Profile" asp-action="Account" method="post" class="pf-form">
+                <div asp-validation-summary="ModelOnly" class="field-error"></div>
+
+                <div class="form-row">
+                    <label for="Email">E-poçt</label>
+                    <input asp-for="Email" readonly />
+                </div>
+
+                <div class="form-row">
+                    <label for="Name">Ad</label>
+                    <input asp-for="Name" />
+                    <span asp-validation-for="Name" class="field-error"></span>
+                </div>
+
+                <div class="form-row">
+                    <label for="Surname">Soyad</label>
+                    <input asp-for="Surname" />
+                    <span asp-validation-for="Surname" class="field-error"></span>
+                </div>
+
+                <div class="form-row">
+                    <label for="Company">Şirkət (məcburi deyil)</label>
+                    <input asp-for="Company" autocomplete="organization" />
+                    <span asp-validation-for="Company" class="field-error"></span>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-wood">Yadda saxla</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="pf-card">
+            <div class="pf-card-h"><h2>Təhlükəsizlik</h2></div>
+            <p class="pf-note-in">Parolunuzu müntəzəm dəyişmək hesabınızı qoruyur.</p>
+            <div>
+                <a class="btn btn-outline-dark" asp-controller="Profile" asp-action="ChangePassword">Parolu dəyiş</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .pf-avatar-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 20px 28px;
+        align-items: center;
+    }
+
+    .pf-avatar-prev {
+        flex: 0 0 96px;
+        width: 96px;
+        height: 96px;
+        border-radius: 50%;
+        overflow: hidden;
+        background: var(--lantern);
+        color: var(--night);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--font-display);
+        font-weight: 800;
+        font-size: 2.2rem;
+    }
+
+        .pf-avatar-prev img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+    .pf-avatar-ctl {
+        flex: 1 1 260px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        align-items: flex-start;
+    }
+
+    .pf-avatar-form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+    }
+</style>
+
+@section Scripts {
+    <script>
+        (function () {
+            var input = document.getElementById('avatarFile');
+            var prev = document.getElementById('avatarPrev');
+            if (!input || !prev) return;
+            input.addEventListener('change', function () {
+                var f = input.files && input.files[0];
+                if (!f) return;
+                if (f.size > 5 * 1024 * 1024) {
+                    alert('Şəkil 5 MB-dan böyük ola bilməz.');
+                    input.value = '';
+                    return;
+                }
+                var img = document.createElement('img');
+                img.alt = 'Seçilmiş şəkil';
+                img.src = URL.createObjectURL(f);
+                prev.innerHTML = '';
+                prev.appendChild(img);
+            });
+        })();
+    </script>
+}

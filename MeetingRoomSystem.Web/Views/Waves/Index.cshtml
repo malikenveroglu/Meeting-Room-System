@@ -1,0 +1,61 @@
+﻿@section Title {
+    Dalğaları yoxla
+}
+
+<link rel="stylesheet" href="~/css/wave-game.css" asp-append-version="true" />
+
+<section class="page-head wv-head">
+    <div class="hero-stars" aria-hidden="true"></div>
+    <div class="hero-rain" aria-hidden="true"></div>
+    <div class="container">
+        <p class="eyebrow">Əyləncə</p>
+        <h1>Dalğaları <em>yoxla</em></h1>
+        <p>Ağsaqqal gəmini tufanın ortasında aparır. Qarşıdan gələn dalğaların üstündən tullan, sürət getdikcə artır.</p>
+    </div>
+</section>
+
+<section class="wv-sec">
+    <div class="container">
+        <div class="wv-wrap">
+            <div class="wv-stage" id="wvStage">
+                <canvas id="wvCanvas" width="960" height="540" aria-label="Nuh gəmisi oyunu"></canvas>
+
+                <button type="button" class="wv-fs" id="wvFs" aria-label="Tam ekran" title="Tam ekran (F)" aria-pressed="false">
+                    <svg class="i-in" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+                    <svg class="i-out" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg>
+                </button>
+
+                <div class="wv-ov" id="wvStart">
+                    <div class="wv-card">
+                        <h2>Tufanın <em>ortasında</em></h2>
+                        <p>Qarşıdan təhlükəli dalğalar gəlir, vaxtında tullan. Sürət yavaş başlayır və getdikcə artır.</p>
+                        <button type="button" class="btn btn-lantern" id="wvBtnStart">Yola çıx</button>
+                    </div>
+                </div>
+
+                <div class="wv-ov" id="wvOver" hidden>
+                    <div class="wv-card">
+                        <h2>Dalğa <em>aşırdı</em></h2>
+                        <div class="wv-stats">
+                            <div><b id="wvDist">0</b><span>Məsafə, m</span></div>
+                            <div><b id="wvBest">0</b><span>Rekord, m</span></div>
+                        </div>
+                        <button type="button" class="btn btn-lantern" id="wvBtnAgain">Yenidən cəhd et</button>
+                        <p>Space və ya ekrana toxun</p>
+                    </div>
+                </div>
+            </div>
+
+            <ul class="wv-keys" aria-label="İdarəetmə">
+                <li><kbd>Space</kbd> tullan <small>(basılı saxla: daha hündür)</small></li>
+                <li><kbd>F</kbd> tam ekran</li>
+                <li>Mobildə ekrana toxun</li>
+            </ul>
+            <p class="wv-note">Rekord yalnız bu brauzerdə saxlanılır.</p>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/wave-game.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,184 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Admin.LogsViewModel
+@{
+    string LevelBadge(string level) => level switch
+    {
+        "ERR" or "FTL" => "text-bg-danger",
+        "WRN" => "text-bg-warning",
+        _ => "text-bg-secondary",
+    };
+
+    string StatusClass(int? status) => status switch
+    {
+        >= 500 => "text-danger fw-semibold",
+        >= 400 => "text-warning-emphasis fw-semibold",
+        _ => "text-success",
+    };
+
+    bool filtered = !string.IsNullOrWhiteSpace(Model.RequestId);
+}
+
+@section Title {
+    Logs
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h3 class="mb-0">Logs</h3>
+        <small class="text-muted">Serverə gedən sorğular və xətalar. Web və API qeydləri eyni Sorğu ID ilə birləşir.</small>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-sm btn-outline-danger" asp-action="Index" asp-route-date="@Model.Date" asp-route-level="ERR"><i class="bi bi-x-octagon me-1"></i>Yalnız xətalar</a>
+        <a class="btn btn-sm btn-outline-warning" asp-action="Index" asp-route-date="@Model.Date" asp-route-level="WRN"><i class="bi bi-exclamation-triangle me-1"></i>Xəbərdarlıq və xətalar</a>
+        <a class="btn btn-sm btn-outline-secondary" asp-action="Index"><i class="bi bi-arrow-counterclockwise me-1"></i>Sıfırla</a>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" asp-action="Index" class="row g-2 align-items-end">
+            <div class="col-6 col-md-2">
+                <label class="form-label small mb-1" for="logDate">Tarix</label>
+                <input type="date" id="logDate" name="date" value="@Model.Date" class="form-control form-control-sm" />
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small mb-1" for="logSource">Mənbə</label>
+                <select id="logSource" name="source" class="form-select form-select-sm">
+                    <option value="all" selected="@(Model.Source == "all")">Web + API</option>
+                    <option value="web" selected="@(Model.Source == "web")">Yalnız Web</option>
+                    <option value="api" selected="@(Model.Source == "api")">Yalnız API</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small mb-1" for="logLevel">Səviyyə</label>
+                <select id="logLevel" name="level" class="form-select form-select-sm">
+                    <option value="" selected="@(Model.Level == "")">Hamısı</option>
+                    <option value="WRN" selected="@(Model.Level == "WRN")">Xəbərdarlıq və xəta</option>
+                    <option value="ERR" selected="@(Model.Level == "ERR")">Yalnız xəta</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small mb-1" for="logUser">İstifadəçi</label>
+                <input type="text" id="logUser" name="user" value="@Model.User" class="form-control form-control-sm" placeholder="ad" />
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small mb-1" for="logRequestId">Sorğu ID</label>
+                <input type="text" id="logRequestId" name="requestId" value="@Model.RequestId" class="form-control form-control-sm" placeholder="8f2a41c0" />
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small mb-1" for="logSearch">Axtar</label>
+                <input type="text" id="logSearch" name="search" value="@Model.Search" class="form-control form-control-sm" placeholder="/Rooms, 404…" />
+            </div>
+            <div class="col-12 d-flex flex-wrap align-items-center gap-3">
+                <div class="form-check mb-0">
+                    <input class="form-check-input" type="checkbox" id="logOnlyRequests" name="onlyRequests" value="true" checked="@Model.OnlyRequests" />
+                    <label class="form-check-label small" for="logOnlyRequests">Yalnız HTTP sorğuları</label>
+                </div>
+                <div class="form-check mb-0">
+                    <input class="form-check-input" type="checkbox" id="logOnlyBusiness" name="onlyBusiness" value="true" checked="@Model.OnlyBusiness" />
+                    <label class="form-check-label small" for="logOnlyBusiness">Yalnız biznes hadisələri</label>
+                </div>
+                <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-funnel me-1"></i>Süz</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (Model.ApiError)
+{
+    <div class="alert alert-warning py-2">API log-larını oxumaq alınmadı. API işləyir və admin kimi daxil olmusunuz?</div>
+}
+else if (!Model.WebFileFound && !Model.ApiFileFound)
+{
+    <div class="alert alert-info py-2">@Model.Date tarixi üçün log faylı tapılmadı.</div>
+}
+
+<div class="row g-2 mb-3">
+    <div class="col-6 col-md-3"><div class="border rounded p-2"><div class="small text-muted">Sorğu (göstərilən)</div><div class="fs-5">@Model.Requests</div></div></div>
+    <div class="col-6 col-md-3"><div class="border rounded p-2"><div class="small text-muted">Xəta</div><div class="fs-5 @(Model.Errors > 0 ? "text-danger" : "")">@Model.Errors</div></div></div>
+    <div class="col-6 col-md-3"><div class="border rounded p-2"><div class="small text-muted">Xəbərdarlıq</div><div class="fs-5">@Model.Warnings</div></div></div>
+    <div class="col-6 col-md-3"><div class="border rounded p-2"><div class="small text-muted">Orta müddət</div><div class="fs-5">@Model.AverageMs ms</div></div></div>
+</div>
+
+@if (filtered)
+{
+    <div class="alert alert-secondary py-2 d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-link-45deg me-1"></i>Sorğu ID <code>@Model.RequestId</code> üzrə bütün qeydlər (Web və API).</span>
+        <a class="btn btn-sm btn-outline-secondary" asp-action="Index" asp-route-date="@Model.Date">Bağla</a>
+    </div>
+}
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Vaxt</th>
+                        <th>Səv.</th>
+                        <th>Mənbə</th>
+                        <th>Sorğu ID</th>
+                        <th>İstifadəçi</th>
+                        <th>Sorğu / mesaj</th>
+                        <th class="text-end">Status</th>
+                        <th class="text-end">ms</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in Model.Entries)
+                    {
+                        <tr>
+                            <td class="text-nowrap small">@e.Time.ToString("HH:mm:ss.fff")</td>
+                            <td><span class="badge @LevelBadge(e.Level)">@e.Level</span></td>
+                            <td><span class="badge @(e.Source == "api" ? "text-bg-info" : "text-bg-primary")">@e.Source.ToUpperInvariant()</span></td>
+                            <td class="text-nowrap">
+                                @if (!string.IsNullOrEmpty(e.RequestId))
+                                {
+                                    <a asp-action="Index" asp-route-date="@Model.Date" asp-route-requestId="@e.RequestId" asp-route-source="all"><code>@e.RequestId</code></a>
+                                }
+                            </td>
+                            <td class="small">@(e.User ?? "")</td>
+                            <td class="small" style="min-width: 260px; word-break: break-word;">
+                                @if (e.Status == null)
+                                {
+                                    if (e.Context == "BusinessLog")
+                                    {
+                                        <span class="badge text-bg-success me-1">Biznes</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">@e.Context ·</span>
+                                    }
+                                    @e.Message
+                                }
+                                else
+                                {
+                                    @e.Message
+                                }
+                                @if (!string.IsNullOrEmpty(e.Exception))
+                                {
+                                    <details class="mt-1">
+                                        <summary class="text-danger">Xəta detalı</summary>
+                                        <pre class="small mb-0" style="white-space: pre-wrap;">@e.Exception</pre>
+                                    </details>
+                                }
+                            </td>
+                            <td class="text-end"><span class="@StatusClass(e.Status)">@(e.Status?.ToString() ?? "")</span></td>
+                            <td class="text-end text-nowrap">@(e.ElapsedMs?.ToString() ?? "")</td>
+                        </tr>
+                    }
+                    @if (!Model.Entries.Any())
+                    {
+                        <tr><td colspan="8" class="text-center text-muted py-4">Bu süzgəclə qeyd tapılmadı.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card-footer small text-muted">
+        @Model.Entries.Count qeyd göstərilir (ən yenilər birinci), süzgəcə uyğun cəmi @Model.TotalMatched.
+        @if (Model.TotalMatched > Model.Entries.Count)
+        {
+            <span>Daha dar tarix, istifadəçi və ya Sorğu ID ilə süzün.</span>
+        }
+    </div>
+</div>

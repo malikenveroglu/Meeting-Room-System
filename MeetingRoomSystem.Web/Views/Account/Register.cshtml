@@ -1,0 +1,66 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Accounts.RegisterVM
+@{
+    Layout = "_AuthLayout";
+    ViewData["Wide"] = true;
+}
+
+@section Title {
+    Qeydiyyat
+}
+
+<h1>Gəmiyə bilet al</h1>
+<p class="auth-sub">Qeydiyyatdan keç, qiymətləri və təqvimi gör.</p>
+
+<form asp-controller="Account" asp-action="Register" method="post">
+    <div asp-validation-summary="ModelOnly" class="auth-error"></div>
+
+    <div class="auth-two">
+        <div class="auth-row">
+            <label asp-for="Name" class="auth-label">Ad</label>
+            <input asp-for="Name" class="auth-input" autofocus />
+            <span asp-validation-for="Name" class="auth-error"></span>
+        </div>
+        <div class="auth-row">
+            <label asp-for="Surname" class="auth-label">Soyad</label>
+            <input asp-for="Surname" class="auth-input" />
+            <span asp-validation-for="Surname" class="auth-error"></span>
+        </div>
+    </div>
+
+    <div class="auth-row">
+        <label asp-for="Username" class="auth-label">İstifadəçi adı</label>
+        <input asp-for="Username" class="auth-input" autocomplete="username" />
+        <span asp-validation-for="Username" class="auth-error"></span>
+    </div>
+
+    <div class="auth-row">
+        <label asp-for="Email" class="auth-label">E-poçt</label>
+        <input asp-for="Email" class="auth-input" autocomplete="email" />
+        <span asp-validation-for="Email" class="auth-error"></span>
+    </div>
+
+    <div class="auth-row">
+        <label asp-for="Company" class="auth-label">Şirkət <small>(məcburi deyil)</small></label>
+        <input asp-for="Company" class="auth-input" autocomplete="organization" />
+        <span asp-validation-for="Company" class="auth-error"></span>
+    </div>
+
+    <div class="auth-two">
+        <div class="auth-row">
+            <label asp-for="Password" class="auth-label">Parol</label>
+            <input asp-for="Password" class="auth-input" autocomplete="new-password" />
+            <span asp-validation-for="Password" class="auth-error"></span>
+        </div>
+        <div class="auth-row">
+            <label asp-for="ConfirmPassword" class="auth-label">Təkrar parol</label>
+            <input asp-for="ConfirmPassword" class="auth-input" autocomplete="new-password" />
+            <span asp-validation-for="ConfirmPassword" class="auth-error"></span>
+        </div>
+    </div>
+
+    <p class="auth-note">Parol ən azı 6 simvoldan ibarət olmalıdır. Qeydiyyatdan sonra e-poçtuna təsdiq linki göndəriləcək, link 24 saat etibarlıdır.</p>
+
+    <button type="submit" class="auth-btn">Qeydiyyatdan keç</button>
+</form>
+
+<p class="auth-alt">Artıq hesabın var? <a asp-controller="Account" asp-action="Login">Daxil ol</a></p>

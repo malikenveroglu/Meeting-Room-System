@@ -1,0 +1,79 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Events.EventCheckoutVM
+@using MeetingRoomSystem.Web.Utilities
+
+@section Title {
+    Bilet ödənişi
+}
+
+@{
+    var o = Model.Order;
+    var error = TempData["EventError"] as string;
+}
+
+<link rel="stylesheet" href="~/css/events.css" asp-append-version="true" />
+
+<section class="detail-wrap detail">
+    <div class="container">
+        <div class="bkp-done pay-card ev-pay" id="payCard" data-seconds="@Model.SecondsLeft" data-event="@o.EventId" data-order="@o.Id">
+            @if (o.IsDemo)
+            {
+                <span class="pay-demo">DEMO ÖDƏNİŞ · real pul çəkilmir</span>
+            }
+            <h1>Bilet ödənişi</h1>
+            <p class="bkp-done-lead">Yerlər sizin üçün saxlanılır. Ödənişi vaxtında tamamlasanız, biletlər və QR kodlar e-poçtunuza göndəriləcək.</p>
+
+            @if (!string.IsNullOrEmpty(error))
+            {
+                <div class="ct-err" role="alert">@error</div>
+            }
+
+            <div class="pay-amount">@o.Amount.ToString("0.00") <span class="cur">₼</span></div>
+
+            <ul class="bkp-facts bkp-done-facts">
+                <li><span>Tədbir</span><b>@o.EventTitle</b></li>
+                <li><span>Vaxt</span><b>@EventDisplay.DateLong(o.StartTime), @o.StartTime.ToString("HH:mm")</b></li>
+                <li><span>Zal</span><b>@o.HallName</b></li>
+                <li><span>Qalan vaxt</span><b id="payTimer" class="pay-timer">—</b></li>
+            </ul>
+
+            <ul class="ev-pay-tickets">
+                @foreach (var t in o.Tickets)
+                {
+                    <li class="cat-@EventDisplay.CategoryKey(t.Category)">
+                        <span class="dot" aria-hidden="true"></span>
+                        <span class="seat">@t.SeatLabel</span>
+                        <span class="who">@t.HolderName<small>@t.Category</small></span>
+                        <b>@EventDisplay.Money(t.Price)</b>
+                    </li>
+                }
+            </ul>
+
+            <form method="post" asp-action="Complete" asp-route-orderId="@o.Id" class="pay-actions">
+                <button type="submit" name="success" value="true" class="btn btn-lantern">Ödənişi tamamla</button>
+                <button type="submit" name="success" value="false" class="btn btn-outline">Uğursuz ödənişi simulyasiya et</button>
+            </form>
+
+            <p class="pay-policy">Vaxt bitərsə, yerlər azad olunur və sifariş bağlanır. Alınmış biletlər ləğv edilmir; tədbir ləğv olunarsa, ödəniş tam qaytarılır.</p>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        (function () {
+            var card = document.getElementById('payCard');
+            var out = document.getElementById('payTimer');
+            if (!card || !out) return;
+            var left = parseInt(card.getAttribute('data-seconds'), 10) || 0;
+            var orderId = card.getAttribute('data-order');
+            function pad(n) { return (n < 10 ? '0' : '') + n; }
+            function tick() {
+                if (left <= 0) { out.textContent = '00:00'; window.location.href = '/Events/Checkout/' + orderId; return; }
+                out.textContent = pad(Math.floor(left / 60)) + ':' + pad(left % 60);
+                left--;
+                setTimeout(tick, 1000);
+            }
+            tick();
+        })();
+    </script>
+}

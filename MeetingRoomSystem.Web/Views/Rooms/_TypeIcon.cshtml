@@ -1,0 +1,19 @@
+﻿@model MeetingRoomSystem.Web.Utilities.Enums.RoomType
+@using MeetingRoomSystem.Web.Utilities.Enums
+
+@if (Model == RoomType.ConferenceHall)
+{
+    <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 50h48M14 50V30l18-12 18 12v20M24 50V38h16v12" /><circle cx="32" cy="28" r="3" /></svg>
+}
+else if (Model == RoomType.MeetingRoom)
+{
+    <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="26" width="44" height="14" rx="4" /><path d="M16 40v10M48 40v10M20 20a4 4 0 1 0 0-.1M44 20a4 4 0 1 0 0-.1M32 18a4 4 0 1 0 0-.1" /></svg>
+}
+else if (Model == RoomType.Office)
+{
+    <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="10" width="36" height="44" rx="3" /><path d="M22 20h6M36 20h6M22 30h6M36 30h6M28 54V42h8v12" /></svg>
+}
+else
+{
+    <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 44h44M14 44V34a6 6 0 0 1 6-6h24a6 6 0 0 1 6 6v10M18 44v8M46 44v8M22 22h20" /></svg>
+}

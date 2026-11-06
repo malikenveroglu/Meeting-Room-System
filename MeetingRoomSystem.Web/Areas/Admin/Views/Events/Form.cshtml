@@ -1,0 +1,298 @@
+﻿@model MeetingRoomSystem.Web.ViewModels.Admin.Events.EventFormVM
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@using MeetingRoomSystem.Web.Utilities
+
+@{
+    var isEdit = Model.Id.HasValue;
+    var locked = Model.HasSales;
+    var apiBase = (Configuration["ApiBaseUrl"] ?? "https://localhost:7000/").TrimEnd('/');
+    var img = EventDisplay.ImageUrl(Model.ImageUrl, apiBase);
+    ViewData["Title"] = isEdit ? "Tədbiri redaktə et" : "Yeni tədbir";
+}
+
+@section Title {
+    @(isEdit ? "Tədbiri redaktə et" : "Yeni tədbir")
+}
+
+@section Styles {
+    <style>
+        .ev-rows {
+            display: grid;
+            gap: 6px;
+            max-height: 420px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .ev-row {
+            display: grid;
+            grid-template-columns: 34px 1fr auto;
+            gap: 10px;
+            align-items: center;
+        }
+
+            .ev-row .lbl {
+                font-weight: 700;
+                text-align: center;
+            }
+
+            .ev-row .cnt {
+                color: var(--bs-secondary-color);
+                font-size: .9rem;
+            }
+
+            .ev-row .btn {
+                min-width: 84px;
+            }
+
+                .ev-row .btn.on-V {
+                    background: #C2478B;
+                    border-color: #C2478B;
+                    color: #fff;
+                }
+
+                .ev-row .btn.on-P {
+                    background: #F2C14E;
+                    border-color: #F2C14E;
+                    color: #2B1A0E;
+                }
+
+                .ev-row .btn.on-S {
+                    background: #5FA8D3;
+                    border-color: #5FA8D3;
+                    color: #0A1424;
+                }
+
+        .ev-dot {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+            margin-right: 6px;
+        }
+    </style>
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h3 class="mb-0">@(isEdit ? $"Tədbiri redaktə et ({Model.Code})" : "Yeni tədbir")</h3>
+    <a asp-area="Admin" asp-controller="Events" asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Siyahı</a>
+</div>
+
+@if (!isEdit)
+{
+    <div class="alert alert-info">
+        Təşkilatçı Əlaqə səhifəsində <strong>«Event təşkili»</strong> mövzusu ilə göndərdiyi məlumata əsasən tədbiri burada yaradın.
+        Yaradılanda zal tədbir müddətində avtomatik bağlanır.
+    </div>
+}
+@if (locked)
+{
+    <div class="alert alert-warning">
+        Bilet satışı başlayıb. Zal, vaxt, tutum, sıra kateqoriyaları, qiymətlər və pay dəyişdirilə bilməz.
+        Yalnız başlıq, təsvir, proqram, natiq, təşkilatçı və şəkil dəyişdirilə bilər.
+    </div>
+}
+
+<form asp-area="Admin" asp-controller="Events" asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@Model.Id"
+      method="post" enctype="multipart/form-data" id="evForm" data-locked="@(locked ? "1" : "0")">
+    <div asp-validation-summary="All" class="alert alert-danger"></div>
+
+    <div class="row g-3">
+        <div class="col-lg-8">
+            <div class="card mb-3">
+                <div class="card-header fw-semibold">Əsas məlumat</div>
+                <div class="card-body row g-3">
+                    <div class="col-md-8">
+                        <label asp-for="Title" class="form-label"></label>
+                        <input asp-for="Title" class="form-control" maxlength="200" />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="Category" class="form-label"></label>
+                        <select asp-for="Category" class="form-select">
+                            @foreach (var c in Model.Categories)
+                            {
+                                <option value="@c" selected="@(c == Model.Category)">@c</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="Description" class="form-label"></label>
+                        <textarea asp-for="Description" class="form-control" rows="5" maxlength="4000" placeholder="Tədbir haqqında. Hər abzas yeni sətirdə."></textarea>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="ProgramText" class="form-label"></label>
+                        <textarea asp-for="ProgramText" class="form-control font-monospace" rows="5" maxlength="2000" placeholder="18:00|Qeydiyyat və qarşılama&#10;18:30|Açılış çıxışı&#10;19:15|Panel müzakirə"></textarea>
+                        <div class="form-text">Hər sətir: <code>SAAT|Mətn</code>. Məsələn <code>18:30|Açılış çıxışı</code>.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="SpeakerName" class="form-label"></label>
+                        <input asp-for="SpeakerName" class="form-control" maxlength="150" />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="SpeakerTitle" class="form-label"></label>
+                        <input asp-for="SpeakerTitle" class="form-control" maxlength="200" />
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="SpeakerBio" class="form-label"></label>
+                        <textarea asp-for="SpeakerBio" class="form-control" rows="4" maxlength="1500" placeholder="Natiqin təcrübəsi, əsas nailiyyətləri, çıxışın mövzusu haqqında qısa məlumat"></textarea>
+                        <div class="form-text">İctimai səhifədə «Natiq» bölməsində göstərilir.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="OrganizerName" class="form-label"></label>
+                        <input asp-for="OrganizerName" class="form-control" maxlength="200" />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="OrganizerContact" class="form-label"></label>
+                        <input asp-for="OrganizerContact" class="form-control" maxlength="300" placeholder="Telefon və ya e-poçt (ictimai göstərilmir)" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-3">
+                <div class="card-header fw-semibold">Zal və vaxt</div>
+                <div class="card-body row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="RoomId" class="form-label"></label>
+                        @if (locked)
+                        {
+                            <input type="hidden" asp-for="RoomId" />
+                            <select class="form-select" disabled>
+                                @foreach (var h in Model.Halls)
+                                {
+                                    <option selected="@(h.Id == Model.RoomId)">@h.Name (@h.Capacity yer)</option>
+                                }
+                            </select>
+                        }
+                        else
+                        {
+                            <select asp-for="RoomId" class="form-select" id="evHall">
+                                <option value="0">— Konfrans zalı seçin —</option>
+                                @foreach (var h in Model.Halls)
+                                {
+                                    <option value="@h.Id" data-capacity="@h.Capacity" selected="@(h.Id == Model.RoomId)">@h.Name (@h.Capacity yer)</option>
+                                }
+                            </select>
+                        }
+                        @if (Model.Halls.Count == 0)
+                        {
+                            <div class="form-text text-danger">Konfrans zalı tipli otaq yoxdur. Əvvəl Rooms bölməsində yaradın.</div>
+                        }
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Capacity" class="form-label"></label>
+                        <input asp-for="Capacity" type="number" min="10" max="400" class="form-control" id="evCapacity" readonly="@locked" />
+                        <div class="form-text" id="evCapHint">10–400 yer, zalın tutumunu aşa bilməz.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="StartTime" class="form-label"></label>
+                        <input asp-for="StartTime" type="datetime-local" class="form-control" value="@Model.StartTime.ToString("yyyy-MM-ddTHH:mm")" readonly="@locked" />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="EndTime" class="form-label"></label>
+                        <input asp-for="EndTime" type="datetime-local" class="form-control" value="@Model.EndTime.ToString("yyyy-MM-ddTHH:mm")" readonly="@locked" />
+                    </div>
+                    <div class="col-12 form-text mt-0">Vaxt Bakı vaxtı ilədir. Tədbir 24 saatdan uzun ola bilməz. Zal həmin vaxtda başqa bronla məşğul olmamalıdır.</div>
+                </div>
+            </div>
+
+            <div class="card mb-3">
+                <div class="card-header fw-semibold">Qiymətlər və oturacaq sxemi</div>
+                <div class="card-body">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label asp-for="VipPrice" class="form-label"></label>
+                            <div class="input-group">
+                                <input asp-for="VipPrice" inputmode="decimal" class="form-control" id="evVip" readonly="@locked" />
+                                <span class="input-group-text">₼</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="PremiumPrice" class="form-label"></label>
+                            <div class="input-group">
+                                <input asp-for="PremiumPrice" inputmode="decimal" class="form-control" id="evPremium" readonly="@locked" />
+                                <span class="input-group-text">₼</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="StandardPrice" class="form-label"></label>
+                            <div class="input-group">
+                                <input asp-for="StandardPrice" inputmode="decimal" class="form-control" id="evStandard" readonly="@locked" />
+                                <span class="input-group-text">₼</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <input type="hidden" asp-for="RowCategories" id="evRowCats" />
+
+                    <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+                        <strong class="me-2">Sıra kateqoriyaları</strong>
+                        @if (!locked)
+                        {
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-ev-preset="default">Standart bölgü</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-ev-preset="S">Hamısı Standart</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-ev-preset="P">Hamısı Premium</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-ev-preset="V">Hamısı VIP</button>
+                        }
+                    </div>
+                    <div class="form-text mb-2">A sırası səhnəyə ən yaxın sıradır. Hər sıra üçün kateqoriyanı seçin. Qiyməti 0 olan kateqoriyada sıra ola bilməz.</div>
+
+                    <div id="evRows" class="ev-rows"></div>
+
+                    <div class="table-responsive mt-3">
+                        <table class="table table-sm mb-0">
+                            <thead><tr><th>Kateqoriya</th><th class="text-end">Yer</th><th class="text-end">Qiymət</th><th class="text-end">Maksimum satış</th></tr></thead>
+                            <tbody id="evSummary"></tbody>
+                            <tfoot><tr><th>Cəmi</th><th class="text-end" id="evSumSeats">0</th><th></th><th class="text-end" id="evSumRevenue">0.00 ₼</th></tr></tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card mb-3">
+                <div class="card-header fw-semibold">Dərc</div>
+                <div class="card-body">
+                    <div class="form-check form-switch mb-2">
+                        <input asp-for="Publish" class="form-check-input" />
+                        <label asp-for="Publish" class="form-check-label"></label>
+                    </div>
+                    <div class="form-text mb-3">Qaralama ictimai saytda görünmür və bilet satılmır.</div>
+
+                    <label asp-for="OrganizerSharePercent" class="form-label"></label>
+                    <div class="input-group mb-1">
+                        <input asp-for="OrganizerSharePercent" type="number" min="0" max="100" class="form-control" id="evShare" readonly="@locked" />
+                        <span class="input-group-text">%</span>
+                    </div>
+                    <div class="form-text">Bilet gəlirindən təşkilatçıya gedən pay. Qalanı bizim gəlirdir. Adətən 50.</div>
+                </div>
+            </div>
+
+            <div class="card mb-3">
+                <div class="card-header fw-semibold">Şəkil</div>
+                <div class="card-body">
+                    @if (img != null)
+                    {
+                        <img src="@img" alt="Tədbir şəkli" class="img-fluid rounded mb-2" />
+                        <div class="form-check mb-2">
+                            <input asp-for="RemoveImage" class="form-check-input" />
+                            <label asp-for="RemoveImage" class="form-check-label">Mövcud şəkli sil</label>
+                        </div>
+                    }
+                    <input asp-for="Image" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control" id="evImage" />
+                    <div class="form-text">jpg, png və ya webp, ən çoxu 5 MB. Geniş (16:9) şəkil məsləhətdir, tədbir səhifəsinin fonu olacaq.</div>
+                    <img id="evImagePreview" class="img-fluid rounded mt-2" alt="" hidden />
+                </div>
+            </div>
+
+            <div class="d-grid gap-2">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>@(isEdit ? "Yadda saxla" : "Yarat")</button>
+                <a asp-area="Admin" asp-controller="Events" asp-action="Index" class="btn btn-outline-secondary">Ləğv et</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="~/js/admin-events.js" asp-append-version="true"></script>
+}
